@@ -160,7 +160,7 @@ async def test_codex_rules_is_off_the_server(mcp):
 )
 async def test_a_field_states_the_limit_the_service_holds(mcp, tool, field, limit):
     [listed] = [t for t in await mcp.list_tools() if t.name == tool]
-    stated = listed.inputSchema["properties"][field]["description"]
+    stated = listed.input_schema["properties"][field]["description"]
 
     assert re.search(rf"up to {limit:,} characters".replace(",", " "), stated), stated
 

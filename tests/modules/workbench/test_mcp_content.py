@@ -188,7 +188,7 @@ async def test_field_is_a_required_argument_of_every_content_tool(mcp):
     """No default field: a call that does not say which field is not assembled at all."""
     for tool in await mcp.list_tools():
         if tool.name.startswith("content_"):
-            assert "field" in tool.inputSchema["required"], tool.name
+            assert "field" in tool.input_schema["required"], tool.name
 
 
 # ── every field × every action ────────────────────────────────────────────────

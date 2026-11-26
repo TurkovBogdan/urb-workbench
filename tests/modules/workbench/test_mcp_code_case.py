@@ -164,7 +164,7 @@ async def test_every_code_parameter_of_every_tool_is_covered(mcp):
     declared = {
         (tool.name, param)
         for tool in tools
-        for param in tool.inputSchema.get("properties", {})
+        for param in tool.input_schema.get("properties", {})
         if param.endswith("code") or param.endswith("codes") or param.startswith("place_")
     }
     covered = {(tool, param) for tool, params, _ in CASES for param in params}

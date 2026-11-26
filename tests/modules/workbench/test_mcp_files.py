@@ -16,8 +16,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from fastmcp.exceptions import ToolError
-from mcp.shared.exceptions import McpError
+from fastmcp.exceptions import McpError, ToolError
 from sqlalchemy import update
 
 from src.core.database import write_scope
@@ -644,7 +643,7 @@ async def test_the_resource_shows_a_picture_as_a_picture(mcp, call, task, shot):
 
     [content] = await mcp.read_resource(uri)
 
-    assert content.mimeType == "image/png"
+    assert content.mime_type == "image/png"
     assert base64.b64decode(content.blob) == PNG
 
 

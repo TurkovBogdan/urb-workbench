@@ -371,7 +371,7 @@ async def test_both_tools_state_the_description_limit_up_front(mcp, tool):
     """The agent learns the number from the schema, not from its first refusal."""
     tools = {t.name: t for t in await mcp.list_tools()}
 
-    described = tools[tool].inputSchema["properties"]["description"]["description"]
+    described = tools[tool].input_schema["properties"]["description"]["description"]
 
     assert f"{GROUP_DESCRIPTION_MAX} characters" in described
 

@@ -120,7 +120,7 @@ async def test_bound_tool_takes_no_workspace_argument(mcp):
     """The argument is absent from the SCHEMA, not just the code: else the model invents it."""
     tools = {tool.name: tool for tool in await mcp.list_tools()}
 
-    assert "workspace" not in str(tools["groups_list"].inputSchema.get("properties", {}))
+    assert "workspace" not in str(tools["groups_list"].input_schema.get("properties", {}))
 
 
 async def test_groups_come_from_the_bound_workspace_only(call, workspace):
@@ -175,7 +175,7 @@ async def test_no_agent_dto_leaks_its_prose_into_the_schema(mcp):
     can notice: no functional test turns red over an extra description.
     """
     for tool in await mcp.list_tools():
-        schema = tool.outputSchema or {}
+        schema = tool.output_schema or {}
         assert "description" not in schema, f"{tool.name}: the response DTO carries a docstring"
         for name, nested in (schema.get("$defs") or {}).items():
             assert "description" not in nested, f"{tool.name}/{name}: a nested DTO has a docstring"

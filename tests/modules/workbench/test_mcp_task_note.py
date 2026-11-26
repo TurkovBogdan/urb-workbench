@@ -166,7 +166,7 @@ async def test_an_entry_quoted_by_the_retired_note_word_is_refused_by_every_tool
     swept = {
         (tool.name, name)
         for tool in await mcp.list_tools()
-        for name in tool.inputSchema.get("properties", {})
+        for name in tool.input_schema.get("properties", {})
         if name in _NOTE_OR_JOURNAL
     }
 

@@ -28,7 +28,7 @@ async def bound(call, workspace):
 async def test_task_update_offers_parent_code(mcp):
     tools = {tool.name: tool for tool in await mcp.list_tools()}
 
-    described = tools["task_update"].inputSchema["properties"]["parent_code"]["description"]
+    described = tools["task_update"].input_schema["properties"]["parent_code"]["description"]
 
     assert "top-level task" in described
 
