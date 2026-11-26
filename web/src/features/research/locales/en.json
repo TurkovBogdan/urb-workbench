@@ -1,0 +1,408 @@
+{
+  "nav": "Researches",
+  "nav_groups": "Groups",
+  "back": {
+    "researches": "To the researches",
+    "research": "To the research",
+    "area": "To the area"
+  },
+  "action": {
+    "rename": "Rename",
+    "open_new_tab": "Open in a new tab"
+  },
+  "filter": {
+    "deleted": "Deleted",
+    "show_deleted": "Show deleted"
+  },
+  "trash": {
+    "deleted": "In the trash",
+    "restore": "Restore",
+    "purge": "Delete for good",
+    "purge_title": "Delete for good"
+  },
+  "list_view": {
+    "table": "Table",
+    "grouped": "Tiles by group"
+  },
+  "search": {
+    "scope_researches": "Search the group's researches too",
+    "scope_bodies": "Search the researches' texts",
+    "scope": {
+      "body": "Search the research's text",
+      "areas_and_notes": "Search the areas and notes",
+      "sources": "Search the sources' material — all the fetched text, the answer is noticeably slower"
+    },
+    "haystack": {
+      "body": "text",
+      "areas_and_notes": "areas and notes",
+      "sources": "sources"
+    }
+  },
+  "sort": {
+    "label": "Sort",
+    "asc": "Ascending",
+    "desc": "Descending",
+    "by": {
+      "created_at": "Created",
+      "updated_at": "Updated",
+      "title": "Title",
+      "area_count": "Number of areas",
+      "query_count": "Number of searches",
+      "document_count": "Number of sources"
+    }
+  },
+  "field": {
+    "updated_at": "Updated"
+  },
+  "research": {
+    "col": {
+      "research": "Research",
+      "areas": "Areas",
+      "queries": "Searches",
+      "sources": "Sources",
+      "kept": "Kept",
+      "filtered": "Filtered out",
+      "errored": "Not fetched",
+      "updated_at": "Updated",
+      "created_at": "Created"
+    },
+    "filter": {
+      "query_deep": "Search the researches' descriptions and texts",
+      "query_labels": "Search the researches' descriptions",
+      "query_hint": "Searching the research's title, description and text — areas and notes included, sources not.",
+      "query_hint_labels": "Searching only the researches' titles and descriptions — what is written inside is not read.",
+      "query_scope_base": "Title, description"
+    },
+    "action": {
+      "actions": "Actions",
+      "open": "Open",
+      "open_group": "Open the group",
+      "set_group": "Put into a group",
+      "move_group": "Change the group",
+      "unset_group": "Take out of the group",
+      "delete": "Delete the research"
+    },
+    "rename": {
+      "title": "Change the title",
+      "field": "Title"
+    },
+    "detach": {
+      "title": "Taking out of the group",
+      "text": "Take the research “{title}” out of the group “{group}”? It can be put back into the group later."
+    },
+    "group": {
+      "file_title": "Put into a group",
+      "move_title": "Change the group",
+      "field": "Group"
+    },
+    "delete": {
+      "title": "Deleting a research",
+      "text": "The research “{title}” goes to the trash with everything under it.",
+      "along": {
+        "areas": "areas: {count}",
+        "queries": "searches: {count}",
+        "sources": "sources: {count}"
+      },
+      "reversible": "It can be brought back: switch on Deleted and pick Restore in the research's menu.",
+      "submit": "Delete"
+    },
+    "purge": {
+      "text": "“{title}” leaves the database for good together with its areas, searches, sources and notes. It cannot be restored."
+    },
+    "trash": {
+      "note": "The research is in the trash with everything under it. While it is there, it cannot be edited."
+    },
+    "list": {
+      "title": "Researches",
+      "description": "Researches: areas, searches, sources and notes.",
+      "empty": "No researches found"
+    },
+    "detail": {
+      "title": "Research",
+      "title_label": "Research title",
+      "brief": "Description",
+      "description_label": "Short description",
+      "no_description": "No description yet.",
+      "search": "Search the research",
+      "found": "Items found: {n}",
+      "searching": "searching the texts…",
+      "body": "Research",
+      "no_body": "The research's text is not written yet.",
+      "areas": "Research areas",
+      "no_areas": "The research has no areas yet.",
+      "notes": "Notes",
+      "no_notes": "The research has no notes yet."
+    }
+  },
+  "area": {
+    "detail": {
+      "title": "Research area",
+      "title_label": "Area title",
+      "brief": "Description",
+      "description_label": "Short description",
+      "no_description": "No description yet.",
+      "search": "Search the area",
+      "found": "Items found: {n}",
+      "task": "The area's brief",
+      "objective": "Objective",
+      "scope": "Scope",
+      "expectations": "Expected result",
+      "body": "The area's result",
+      "no_body": "The area's result is not written yet.",
+      "queries": "Searches",
+      "no_queries": "The area has no searches yet."
+    },
+    "purge": {
+      "text": "“{title}” leaves the database for good together with its searches and sources. It cannot be restored."
+    },
+    "trash": {
+      "note": "The area is in the trash with its searches and sources. While it is there, it cannot be edited."
+    }
+  },
+  "doc": {
+    "section": "Sources",
+    "col": {
+      "title": "Material",
+      "status": "Status",
+      "relevance": "Relevance",
+      "updated_at": "Updated"
+    },
+    "filter": {
+      "query": "Search the title and address",
+      "status": "Status",
+      "relevance": "Relevance"
+    },
+    "relevance": {
+      "high": "High (8–10)",
+      "medium": "Medium (4–7)",
+      "low": "Low (1–3)",
+      "unrated": "Not rated"
+    },
+    "action": {
+      "actions": "Actions",
+      "open_card": "Open",
+      "open_source": "Open the source",
+      "open_page": "Page in content search",
+      "refetch_one": "Fetch again",
+      "refetch_broken": "Fetch again"
+    },
+    "refetch": {
+      "done": "The material came",
+      "failed": "The material could not be fetched"
+    },
+    "bulk": {
+      "title": "Fetch the material again",
+      "loading": "Counting what is missing…",
+      "empty": "Every source has its material — nothing to fix.",
+      "summary": "Pages not fetched: {pages}. Sources waiting for them: {sources}.",
+      "shared": "sources: {n}",
+      "start": "Fetch",
+      "stop": "Stop",
+      "progress": "Done: {done} of {total}",
+      "fetched": "Fetched: {n}",
+      "failed": "No material: {n}"
+    },
+    "empty": "No documents"
+  },
+  "query": {
+    "detail": {
+      "title": "Search",
+      "sources": "Sources",
+      "no_sources": "The search found no sources.",
+      "open_run": "Run in content search"
+    },
+    "purge": {
+      "text": "The search “{query}” leaves the database for good together with its sources. It cannot be restored."
+    },
+    "trash": {
+      "note": "The search is in the trash with its sources."
+    }
+  },
+  "note": {
+    "kind": {
+      "result": "Conclusion",
+      "idea": "Hypothesis",
+      "question": "Question",
+      "memory": "Observation",
+      "decision": "Decision",
+      "clarification": "Premise"
+    },
+    "detail": {
+      "title": "Note",
+      "title_label": "Note title",
+      "brief": "Description",
+      "description_label": "Short description",
+      "no_description": "No description yet.",
+      "search": "Search the note",
+      "found": "Items found: {n}",
+      "body": "Note text",
+      "no_body": "The note's text is not written yet."
+    },
+    "purge": {
+      "text": "“{title}” leaves the database for good. It cannot be restored."
+    },
+    "trash": {
+      "note": "The note is in the trash. While it is there, it cannot be edited."
+    }
+  },
+  "source": {
+    "status": {
+      "pending": "Not reviewed",
+      "kept": "Kept",
+      "filtered": "Filtered out",
+      "error": "Error"
+    },
+    "detail": {
+      "title": "Source",
+      "brief": "About the source",
+      "search": "Search the source",
+      "found": "Items found: {n}",
+      "relevance": "Relevance",
+      "url": "Address",
+      "no_url": "No address saved",
+      "summary": "What it is good for",
+      "note": "Review note",
+      "open_source": "Open the source",
+      "open_page": "Page in content search",
+      "body": "Material",
+      "no_body": "No material saved — open the source."
+    },
+    "trash": {
+      "note": "The source is in the trash with its search, area or research and comes back with them."
+    }
+  },
+  "group": {
+    "list": {
+      "title": "Research groups",
+      "description": "The registry's groups: a research belongs to one at most.",
+      "add": "New group"
+    },
+    "search": {
+      "label": "Search the groups' and researches' descriptions",
+      "label_groups_only": "Search the groups' descriptions",
+      "empty": "Nothing found"
+    },
+    "card": {
+      "researches": "research | researches",
+      "worked_at": "Last work in the group",
+      "actions": "Actions",
+      "delete": "Delete"
+    },
+    "sort": {
+      "by": {
+        "research_updated_at": "Researches updated",
+        "sort": "Position",
+        "title": "Title",
+        "research_count": "Number of researches",
+        "created_at": "Created"
+      }
+    },
+    "detail": {
+      "title": "Group",
+      "description": "The researches of this group.",
+      "empty": "This group has no researches yet",
+      "empty_search": "Nothing found in this group"
+    },
+    "select": {
+      "label": "Group",
+      "all": "All groups",
+      "search": "Group name",
+      "loading": "Loading the groups…",
+      "empty": "No groups yet"
+    },
+    "ungrouped": {
+      "title": "No group",
+      "description": "Researches not put into any group yet."
+    },
+    "form": {
+      "title": "Edit the group",
+      "name": "Title",
+      "description": "Short description",
+      "look": "Icon and colour",
+      "sort": "Position",
+      "sort_hint": "Higher — further up the list",
+      "create_title": "New group"
+    },
+    "delete": {
+      "title": "Deleting a group",
+      "empty": "The group is empty — delete it?",
+      "with_researches": "The group holds {n} research. What becomes of it? | The group holds {n} researches. What becomes of them?",
+      "action": {
+        "detach": "Take them out of the group",
+        "move": "Move them to a group",
+        "delete": "Delete them with the group"
+      },
+      "move_to": "Where to move",
+      "researches_to_trash": "The researches go to the trash with all their areas, searches, sources and notes.",
+      "reversible": "Deleting can be undone: the group goes to the trash and can be restored from there.",
+      "submit": "Delete the group"
+    },
+    "purge": {
+      "text": "The group “{title}” leaves the database for good. It cannot be restored."
+    },
+    "trash": {
+      "note": "The group is in the trash. While it is there, it cannot be changed."
+    }
+  },
+  "fetch_error": {
+    "route_unavailable": "Route not ready",
+    "engine_unreachable": "Engine unreachable",
+    "engine_timeout": "Engine timed out",
+    "engine_rate_limited": "Engine rate limit",
+    "engine_rejected": "Engine rejected the request",
+    "engine_error": "Engine error",
+    "not_found": "No such page",
+    "access_denied": "Access denied",
+    "blocked": "Bot protection",
+    "rate_limited": "Site rate limit",
+    "upstream_error": "Site answered with an error",
+    "upstream_down": "Site unavailable",
+    "timeout": "Page did not load",
+    "empty": "No text",
+    "unsupported": "Not a page",
+    "fetch_failed": "Not fetched",
+    "too_large": "Too large",
+    "abandoned": "Attempt abandoned"
+  },
+  "error": {
+    "group": {
+      "not_found": "Group not found",
+      "deleted": "The group is deleted — restore it first",
+      "not_deleted": "The group is not deleted — nothing to restore",
+      "move_target_required": "Pick the group to move the researches to",
+      "move_target_self": "The researches cannot move to the group being deleted"
+    },
+    "research": {
+      "not_found": "Research not found",
+      "deleted": "The research is deleted — restore it first",
+      "not_deleted": "The research is not deleted — nothing to restore"
+    },
+    "area": {
+      "not_found": "Area not found",
+      "deleted": "The area is deleted — restore it first",
+      "not_deleted": "The area is not deleted — nothing to restore"
+    },
+    "note": {
+      "not_found": "Note not found",
+      "deleted": "The note is deleted — restore it first",
+      "not_deleted": "The note is not deleted — nothing to restore"
+    },
+    "query": {
+      "not_found": "Search not found",
+      "deleted": "The search is deleted — restore it first",
+      "not_deleted": "The search is not deleted — nothing to restore"
+    },
+    "source": {
+      "not_found": "Source not found",
+      "status_unknown": "No such source status",
+      "no_content": "The source has no content: its page did not download, there is nothing to review"
+    },
+    "route": {
+      "not_ready": "No fetch route is ready: switch a connection on under Integrations"
+    },
+    "field": {
+      "too_long": "The text is longer than {limit} characters — shorten it",
+      "control_character": "The text holds a control character {control} — remove it"
+    }
+  }
+}
