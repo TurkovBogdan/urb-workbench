@@ -1,0 +1,167 @@
+{
+  "nav": "Интеграции",
+  "page": {
+    "title": "Интеграции",
+    "description": "Ключи и баланс внешних сервисов"
+  },
+  "group": {
+    "search": {
+      "name": "Сервисы поиска",
+      "description": "Сервисы для поиска контента по текстовому запросу"
+    },
+    "scraping": {
+      "name": "Получение контента страниц",
+      "description": "Сервисы для получения контента страниц"
+    },
+    "models": {
+      "name": "Модели",
+      "description": "Провайдеры LLM"
+    },
+    "other": {
+      "name": "Прочее",
+      "description": "Сервисы без группы"
+    }
+  },
+  "connector": {
+    "tavily": {
+      "description": "Веб-поиск и извлечение страниц.",
+      "field": {
+        "api_key": {
+          "label": "API-ключ",
+          "description": "Получить: [app.tavily.com](https://app.tavily.com/home)"
+        }
+      }
+    },
+    "firecrawl": {
+      "description": "Скрапинг, поиск и обход сайтов.",
+      "field": {
+        "api_key": {
+          "label": "API-ключ",
+          "description": "Получить: [firecrawl.dev](https://www.firecrawl.dev/app/api-keys)"
+        }
+      }
+    },
+    "xai": {
+      "description": "Grok: веб-поиск и поиск по X.",
+      "field": {
+        "api_key": {
+          "label": "API-ключ",
+          "description": "Получить: [console.x.ai](https://console.x.ai)"
+        },
+        "management_api_key": {
+          "label": "Management-ключ",
+          "description": "Для баланса. Создать: [console.x.ai](https://console.x.ai) → Settings → Management Keys"
+        }
+      }
+    },
+    "openrouter": {
+      "description": "Шлюз к LLM разных провайдеров.",
+      "field": {
+        "api_key": {
+          "label": "API-ключ",
+          "description": "Получить: [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)"
+        }
+      }
+    },
+    "simple_web_scraper": {
+      "description": "Локальный скрапер страниц в markdown.",
+      "field": {
+        "base_url": {
+          "label": "Адрес демона",
+          "description": "Развернуть: [github.com/TurkovBogdan/simple-web-scraper](https://github.com/TurkovBogdan/simple-web-scraper)"
+        },
+        "api_key": {
+          "label": "Токен",
+          "description": "Пусто — без авторизации"
+        }
+      }
+    }
+  },
+  "action": {
+    "refresh": "Обновить",
+    "connect_service": "Подключить {name}",
+    "configure_service": "Настроить подключение к {name}",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "delete": "Удалить",
+    "check_service": "Проверить {name}"
+  },
+  "connection": {
+    "add": "Добавить",
+    "untitled": "Подключение {n}",
+    "count": "Подключений: {n}"
+  },
+  "status": {
+    "ok": "Готов",
+    "error": "Ошибка",
+    "disabled": "Выключен",
+    "unconfigured": "Не настроен",
+    "undecryptable": "Не расшифровывается",
+    "absent": "Не подключён",
+    "loading": "Загрузка"
+  },
+  "status_hint": {
+    "disabled": "Подключение выключено",
+    "unconfigured": "Не заполнены обязательные поля",
+    "undecryptable": "Ключи не расшифровываются: мастер-ключ SECRETS_KEY пропал или сменился"
+  },
+  "form": {
+    "title": "Подключение к {name}",
+    "connection_title": {
+      "label": "Название",
+      "placeholder": "Например, «Через VPN»"
+    },
+    "enabled_on": "Подключение включено",
+    "enabled_off": "Подключение выключено"
+  },
+  "remove": {
+    "title": "Удалить подключение?",
+    "text": "«{name}» удалится вместе с ключами."
+  },
+  "check": {
+    "ok": "Ответил за {ms} мс",
+    "failed": "Проверка не прошла"
+  },
+  "balance": {
+    "used_percent": "{percent}% использовано",
+    "metric": {
+      "credits": "Кредиты",
+      "balance": "Баланс",
+      "key_limit": "Лимит ключа"
+    },
+    "unsupported": "Баланс недоступен",
+    "unlimited": "Без лимитов",
+    "unconfigured": "Сервис не подключён"
+  },
+  "empty": "Интеграций нет",
+  "setting": {
+    "balance_timeout": {
+      "label": "Таймаут запроса баланса, с",
+      "description": "Сколько ждать ответа сервиса"
+    }
+  },
+  "error": {
+    "access": {
+      "not_found": "Подключение не найдено: его уже удалили",
+      "undecryptable": "Ключи подключения не расшифровываются: мастер-ключ SECRETS_KEY пропал или сменился",
+      "unconfigured": "Подключение не настроено: записи нет или не заполнены обязательные поля",
+      "disabled": "Подключение выключено"
+    },
+    "connector": {
+      "unknown": "Коннектор «{connector}» не зарегистрирован"
+    },
+    "check": {
+      "unsupported": "У {name} нет проверки: ни баланса, ни своей пробы"
+    },
+    "poll": {
+      "deadline": "Сервис не ответил за отведённое время"
+    },
+    "service": {
+      "http_error": "Сервис ответил HTTP {status} ({host})",
+      "unreachable": "Сервис недоступен: {error}"
+    },
+    "balance": {
+      "management_key_missing": "Баланс неизвестен: требуется Management-ключ"
+    }
+  }
+}

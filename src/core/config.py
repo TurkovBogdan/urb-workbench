@@ -136,10 +136,8 @@ class Config(BaseSettings):
 
     # ── SECRETS — master key for encrypting values in the DB ───────────────
     # The installation key (32 bytes, base64url) that wraps the keys of encrypted
-    # records. It has NO consumer right now: the only one was core_connectors,
-    # removed 2026-09-20. The key is still issued on first start
-    # (core_setup/env_file.py) and waits for its next consumer — declaring it anew
-    # costs more than keeping it. Empty is not a startup error but the
+    # records — the access records of core_connectors. It is issued on first start
+    # (core_setup/env_file.py). Empty is not a startup error but the
     # "encryption off" state. It lives in the environment, not in the DB: it is
     # what opens the DB. dev and stable have different keys; the ENV settings
     # page does NOT edit it.

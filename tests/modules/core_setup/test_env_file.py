@@ -211,17 +211,15 @@ def test_a_key_that_could_not_be_written_is_not_taken_into_use(env, monkeypatch)
 
 
 @pytest.mark.pure
-def test_the_generated_master_key_keeps_its_declared_format(env):
-    """32 random bytes in unpadded base64url — what the generator's docstring promises.
-
-    The format used to be checked against the encryption layer that consumed the key
-    (``core_connectors``); that module is gone, the contract has no other side, so what remains to
-    check is the promise itself. When a consumer returns, the test goes back to it, not this shape.
-    """
-    import base64
+def test_the_generated_master_key_is_accepted_by_the_encryption_layer(env):
+    """The key's format is declared in two modules — the generator here and the encryption layer of
+    ``core_connectors``, which consumes it; this test holds them together."""
+    from src.core.config import get_config
+    from src.modules.core_connectors.access import crypto
 
     env_file.ensure_generated(_fake_config())
-    key = env_file.read_values(["SECRETS_KEY"])["SECRETS_KEY"]
+    get_config.cache_clear()
 
-    assert "=" not in key
-    assert len(base64.urlsafe_b64decode(key + "=" * (-len(key) % 4))) == 32
+    assert crypto.encryption_enabled() is True
+    wrapped, version = crypto.new_data_key()
+    assert crypto.unwrap_data_key(wrapped, version)
