@@ -1,0 +1,86 @@
+{
+ "created_at": 1790397467,
+ "completed_at": 1790397469,
+ "id": "bb6b680c-c782-977c-89ef-a28249a22e61",
+ "max_output_tokens": 200,
+ "model": "grok-4.3",
+ "object": "response",
+ "output": [
+  {
+   "id": "rs_bb6b680c-c782-977c-89ef-a28249a22e61",
+   "summary": [
+    {
+     "text": "Preparing a brief greeting for Bogdan.",
+     "type": "summary_text"
+    }
+   ],
+   "type": "reasoning",
+   "status": "completed"
+  },
+  {
+   "content": [
+    {
+     "type": "output_text",
+     "text": "Hello, Bogdan.",
+     "logprobs": [],
+     "annotations": []
+    }
+   ],
+   "id": "msg_bb6b680c-c782-977c-89ef-a28249a22e61",
+   "role": "assistant",
+   "type": "message",
+   "status": "completed"
+  }
+ ],
+ "parallel_tool_calls": true,
+ "previous_response_id": null,
+ "reasoning": {
+  "effort": "low",
+  "summary": "detailed"
+ },
+ "temperature": 0.7,
+ "text": {
+  "format": {
+   "type": "text"
+  }
+ },
+ "tool_choice": "auto",
+ "tools": [],
+ "top_p": 0.95,
+ "usage": {
+  "input_tokens": 206,
+  "input_tokens_details": {
+   "cached_tokens": 128
+  },
+  "output_tokens": 174,
+  "output_tokens_details": {
+   "reasoning_tokens": 170
+  },
+  "total_tokens": 380,
+  "num_sources_used": 0,
+  "num_server_side_tools_used": 0,
+  "cost_in_usd_ticks": 5581000,
+  "context_details": {
+   "input_tokens": 206,
+   "output_tokens": 182
+  }
+ },
+ "user": null,
+ "incomplete_details": null,
+ "status": "completed",
+ "store": false,
+ "metadata": {
+  "system_fingerprint": "fp_eb3c003fc66c14ed"
+ },
+ "background": false,
+ "service_tier": "default",
+ "truncation": "disabled",
+ "top_logprobs": 0,
+ "presence_penalty": 0.0,
+ "frequency_penalty": 0.0,
+ "prompt_cache_key": null,
+ "max_tool_calls": null,
+ "safety_identifier": null,
+ "error": null,
+ "instructions": "Answer in one short sentence."
+}

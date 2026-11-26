@@ -1,0 +1,102 @@
+{
+ "created_at": 1790397476,
+ "completed_at": 1790397478,
+ "id": "059e09ce-9edc-9e19-a567-7ee97d985a96",
+ "max_output_tokens": null,
+ "model": "grok-4.3",
+ "object": "response",
+ "output": [
+  {
+   "id": "rs_059e09ce-9edc-9e19-a567-7ee97d985a96",
+   "summary": [
+    {
+     "text": "The user wants the capital of France in JSON format.",
+     "type": "summary_text"
+    }
+   ],
+   "type": "reasoning",
+   "status": "completed"
+  },
+  {
+   "content": [
+    {
+     "type": "output_text",
+     "text": "{\"city\":\"Paris\",\"country\":\"France\"}",
+     "logprobs": [],
+     "annotations": []
+    }
+   ],
+   "id": "msg_059e09ce-9edc-9e19-a567-7ee97d985a96",
+   "role": "assistant",
+   "type": "message",
+   "status": "completed"
+  }
+ ],
+ "parallel_tool_calls": true,
+ "previous_response_id": null,
+ "reasoning": {
+  "effort": "low",
+  "summary": "detailed"
+ },
+ "temperature": 0.7,
+ "text": {
+  "format": {
+   "type": "json_schema",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "city": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "city",
+     "country"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "tool_choice": "auto",
+ "tools": [],
+ "top_p": 0.95,
+ "usage": {
+  "input_tokens": 249,
+  "input_tokens_details": {
+   "cached_tokens": 192
+  },
+  "output_tokens": 142,
+  "output_tokens_details": {
+   "reasoning_tokens": 133
+  },
+  "total_tokens": 391,
+  "num_sources_used": 0,
+  "num_server_side_tools_used": 0,
+  "cost_in_usd_ticks": 4646500,
+  "context_details": {
+   "input_tokens": 249,
+   "output_tokens": 150
+  }
+ },
+ "user": null,
+ "incomplete_details": null,
+ "status": "completed",
+ "store": false,
+ "metadata": {
+  "system_fingerprint": "fp_eb3c003fc66c14ed"
+ },
+ "background": false,
+ "service_tier": "default",
+ "truncation": "disabled",
+ "top_logprobs": 0,
+ "presence_penalty": 0.0,
+ "frequency_penalty": 0.0,
+ "prompt_cache_key": null,
+ "max_tool_calls": null,
+ "safety_identifier": null,
+ "error": null,
+ "instructions": null
+}

@@ -1,0 +1,339 @@
+{
+  "nav": "Models",
+  "nav_prompts": "System prompts",
+  "nav_chats": "Chats",
+  "chats": {
+    "page": {
+      "title": "Chats",
+      "description": "Conversations with language models: the model, the system prompt and the MCP servers change as the chat goes",
+      "chat": "Chat"
+    },
+    "action": {
+      "new": "New chat",
+      "delete": "Delete chat",
+      "delete_confirm": "Delete",
+      "settings": "Settings"
+    },
+    "filter": {
+      "search": "Chat title"
+    },
+    "col": {
+      "title": "Chat",
+      "model": "Model",
+      "turns": "Messages",
+      "last_activity": "Activity",
+      "created": "Created"
+    },
+    "list": {
+      "empty": "No chats yet",
+      "empty_filtered": "Nothing found",
+      "untitled": "Untitled",
+      "failed": "{n} failure | {n} failures"
+    },
+    "feed": {
+      "empty": "Write the first message",
+      "readonly": "This is not a chat: the session was written by a module this installation lacks — it cannot be written to from here",
+      "you": "You",
+      "reasoning": "Reasoning",
+      "thinking": "The model is thinking…",
+      "failed": "The call failed: {error}",
+      "no_model": "No model chosen",
+      "image": "Picture",
+      "prompt_set": "System prompt: {title}",
+      "prompt_cleared": "No system prompt",
+      "prompt_gone": "Prompt {code} is no longer in the library — the next message will be refused"
+    },
+    "settings": {
+      "title": "Chat settings",
+      "model": "Model",
+      "no_models": "No enabled chat models — sync the registry on the «Models» page",
+      "prompt": "System prompt",
+      "prompt_none": "No system prompt",
+      "prompt_hint": "From «System prompts»; the text is taken anew for every message",
+      "prompt_missing": "Prompt {code} is gone — the next message will be refused. Choose another or clear the field",
+      "prompt_gone": "deleted from the library",
+      "no_prompts": "No prompts — create them in «System prompts»",
+      "temperature": "Temperature",
+      "temperature_hint": "0 is deterministic, higher is more varied",
+      "temperature_range": "A number from {min} to {max}",
+      "max_tokens": "Answer length, tokens",
+      "max_tokens_hint": "The answer's ceiling, reasoning included",
+      "max_tokens_range": "An integer from {min} to {max}",
+      "default": "Default",
+      "note": "Changes apply from the next message. Empty temperature and answer length take the module's settings."
+    },
+    "mcp": {
+      "title": "MCP servers",
+      "refresh": "Reread the servers",
+      "no_servers": "The installation has no MCP servers",
+      "tools": "{n} tool | {n} tools",
+      "server_error": "The server does not answer: {error}",
+      "missing": "Switched on in the chat, but the installation has no such server now — the model will not see it",
+      "note": "The model sees every tool of the switched-on servers from the next step; a tool of a server switched off mid-turn does not run."
+    },
+    "tools": {
+      "duration": "{ms} ms",
+      "error": "Error",
+      "running": "Running…",
+      "no_result": "No result recorded",
+      "arguments": "Arguments",
+      "result": "Result",
+      "interrupted": "The turn stopped after tool calls with no answer from the model. Write to let it continue",
+      "stopped_limit": "The model used up its steps per message ({n}). Write to let it continue"
+    },
+    "attach": {
+      "button": "Attach a picture",
+      "remove": "Remove the picture",
+      "drop": "Release to attach the picture",
+      "too_many": "No more than {max} pictures in one message",
+      "too_big": "{name}: heavier than {max} MB",
+      "not_image": "{name}: not a picture"
+    },
+    "cost": {
+      "tokens": "input {input} · cache {cached} · output {output}"
+    },
+    "form": {
+      "title": "New chat",
+      "no_models": "No enabled chat models — sync the registry on the «Models» page",
+      "name": "Title",
+      "name_hint": "Optional: without it the chat is named after the first message",
+      "mcp_hint": "Without servers the chat only talks. The set can be changed on the chat page",
+      "create": "Create"
+    },
+    "delete": {
+      "title": "Delete the chat?",
+      "text": "Chat «{title}» is deleted with all its messages and the call journal"
+    }
+  },
+  "prompts": {
+    "page": {
+      "title": "System prompts",
+      "description": "Prompts by group. Order and group change by dragging the handle on the left"
+    },
+    "action": {
+      "add_group": "Add a group"
+    },
+    "filter": {
+      "query": "Code, title, description or text",
+      "group": "Group"
+    },
+    "empty": {
+      "title": "No groups yet",
+      "hint": "A prompt always lies in a group — start with one",
+      "nothing_found": "Nothing matches the filter"
+    },
+    "sort_hint": "The bigger, the higher in the list. 500 by default",
+    "group": {
+      "actions": "Group actions",
+      "add_prompt": "Add a system prompt",
+      "edit": "Edit",
+      "move_up": "Move up",
+      "move_down": "Move down",
+      "delete": "Delete",
+      "expand": "Expand the group",
+      "collapse": "Collapse the group",
+      "empty": "No prompts — add one or drag it here"
+    },
+    "row": {
+      "drag": "Drag the prompt",
+      "actions": "Prompt actions",
+      "edit": "Edit",
+      "move_up": "Move up",
+      "move_down": "Move down",
+      "delete": "Delete"
+    },
+    "group_form": {
+      "create_title": "New group",
+      "edit_title": "Group",
+      "title": "Title",
+      "description": "Description",
+      "sort": "Sort",
+      "look": "Icon and colour"
+    },
+    "form": {
+      "create_title": "New system prompt",
+      "edit_title": "System prompt",
+      "group": "Group",
+      "code": "Code",
+      "code_hint": "The key code takes the prompt by: lower-case Latin, digits, _ . -",
+      "code_used": "{n} chat takes the prompt by this code — changing the code moves it to the new one | {n} chats take the prompt by this code — changing the code moves them to the new one",
+      "code_rule": "Only lower-case Latin, digits and _ . -, a letter or a digit first",
+      "title": "Title",
+      "description": "Description",
+      "text": "Prompt text",
+      "text_too_long": "Longer than {max} characters — shorten the text",
+      "sort": "Sort"
+    },
+    "delete": {
+      "group_title": "Delete the group?",
+      "group_text": "Group «{name}» will disappear. A group that is not empty cannot be deleted — move or delete its prompts first.",
+      "prompt_title": "Delete the system prompt?",
+      "prompt_text": "Prompt «{name}» ({code}) will be deleted for good. Code that takes it will no longer find it.",
+      "prompt_chats": "{n} chat takes it: its next message will be refused until another prompt is chosen. | {n} chats take it: their next message will be refused until another prompt is chosen."
+    }
+  },
+  "page": {
+    "title": "LLM models",
+    "description": "The registry of language models: what they can do, what they cost. Prices are $ per 1M tokens. Filled by syncing with the providers"
+  },
+  "action": {
+    "sync": "Sync",
+    "reset_all": "Reset all",
+    "delete": "Delete"
+  },
+  "filter": {
+    "search": "Model or code",
+    "provider": "Provider",
+    "state": "State",
+    "state_on": "Enabled",
+    "state_off": "Disabled",
+    "kind": "Kind",
+    "kind_chat": "Chat",
+    "kind_other": "Other"
+  },
+  "col": {
+    "model": "Model",
+    "input": "Takes",
+    "function": "Functions",
+    "structured": "JSON",
+    "reasoning": "Reasoning",
+    "context": "Context",
+    "prices": "Input · cache · output"
+  },
+  "modality": {
+    "text": "text",
+    "image": "image",
+    "audio": "audio",
+    "video": "video"
+  },
+  "bool": {
+    "yes": "Yes",
+    "no": "No",
+    "unknown": "Unknown"
+  },
+  "provider_access": {
+    "missing": "Access to {name} is not set up — syncs and calls will be refused. Fill in the record in «Integrations»"
+  },
+  "sync": {
+    "done": "Sync: {total} models, {added} added, {updated} filled in",
+    "failed": "The provider refused: {error}"
+  },
+  "empty": "No models. Press «Sync» to fetch the providers' catalogues",
+  "empty_filtered": "Nothing matches the filter",
+  "disabled_hint": "Disabled — not offered in the model choice",
+  "dialog": {
+    "title": "Model {code}",
+    "description": "An empty value means «unknown»: the sync fills it in and leaves filled values alone",
+    "enabled": "Enabled",
+    "section_input": "Takes",
+    "section_output": "Gives",
+    "section_supports": "Can do",
+    "section_numbers": "Context and prices",
+    "chat": "Chat",
+    "function": "Function calling",
+    "structured": "Strict JSON",
+    "reasoning": "Reasoning",
+    "temperature": "Temperature",
+    "context_window": "Context window, tokens",
+    "price_input": "Input, $ per 1M",
+    "cached_price_input": "Cached input, $ per 1M",
+    "price_output": "Output, $ per 1M",
+    "not_negative": "Not below zero",
+    "positive_int": "An integer above zero"
+  },
+  "delete": {
+    "title": "Delete the model?",
+    "text": "{code} leaves the registry. The next sync adds it again if the provider still offers it"
+  },
+  "error": {
+    "provider": {
+      "unknown": "Provider «{provider}» is not connected",
+      "http_error": "The provider answered HTTP {status}: {body}",
+      "unreachable": "The provider is unreachable: {error}"
+    },
+    "model": {
+      "not_found": "Model {code} is not in the registry",
+      "unavailable": "Model {code} is not among the enabled ones in the registry",
+      "enabled_required": "Whether a model is enabled is never unknown"
+    },
+    "session": {
+      "not_found": "Chat #{session_id} does not exist: it was deleted",
+      "not_a_chat": "Session #{session_id} is not a chat ({type}): it cannot be written to from here",
+      "type_unknown": "Unknown chat type «{type}»",
+      "sort_unknown": "Unknown order «{sort}»",
+      "direction_unknown": "Unknown direction «{direction}»",
+      "model_required": "A chat always has a model — choose one",
+      "servers_required": "To switch every server off, clear each switch"
+    },
+    "turn": {
+      "empty": "An empty message: neither text nor pictures",
+      "model_not_chosen": "The chat was opened without a model — choose one in the chat settings",
+      "unsupported": "The provider does not take this request: {detail}"
+    },
+    "image": {
+      "too_many": "No more than {max} pictures in one message",
+      "too_large": "{name}: heavier than {max_mb} MB",
+      "model_refuses": "Model {model} takes no pictures",
+      "unreadable": "{name}: the file does not read as a picture",
+      "unfittable": "{name}: does not fit into {max_mb} MB even at a side of {min_side} px",
+      "not_stored": "{name}: the storage did not take the picture"
+    },
+    "system_prompt": {
+      "missing": "System prompt {code} is no longer in the library — choose another or clear it",
+      "not_found": "Prompt #{prompt_id} does not exist: it was deleted",
+      "code_taken": "Code «{code}» is already taken by another prompt",
+      "after_itself": "A prompt cannot be put under itself",
+      "neighbour_missing": "The list is stale — refresh the page"
+    },
+    "group": {
+      "not_found": "Group #{group_id} does not exist: it was deleted",
+      "not_empty": "Group «{title}» holds {count} prompts. Move or delete them before deleting the group",
+      "already_first": "Group «{title}» is already first",
+      "already_last": "Group «{title}» is already last"
+    },
+    "field": {
+      "not_nullable": "These fields take no empty value: {fields}"
+    }
+  },
+  "setting": {
+    "temperature": {
+      "label": "Temperature",
+      "description": "0 is deterministic, higher is more varied. Applies when neither the chat nor the call sets its own."
+    },
+    "max_tokens": {
+      "label": "Answer length, tokens",
+      "description": "The answer's ceiling, the model's reasoning included. Applies when neither the chat nor the call sets its own."
+    },
+    "max_concurrent": {
+      "label": "Concurrent calls",
+      "description": "How many provider calls run at once across the whole process."
+    },
+    "agent_max_iterations": {
+      "label": "Agent steps per message",
+      "description": "How many times within one message the model with tools calls them and reads the answer. At the limit the turn stops; the next message continues it."
+    },
+    "image_max_per_message": {
+      "label": "Pictures per message",
+      "description": "No more can be attached to one chat message."
+    },
+    "image_upload_max_mb": {
+      "label": "Picture upload ceiling, MB",
+      "description": "A heavier file is not taken at all, before any preparation."
+    },
+    "image_max_side": {
+      "label": "Longer side of a picture for the model, px",
+      "description": "A bigger picture is scaled down before sending. The original in the storage stays untouched."
+    },
+    "image_max_mb": {
+      "label": "Picture weight for the model, MB",
+      "description": "A heavier prepared picture is recompressed and scaled down until it fits. xAI takes up to 20 MB."
+    }
+  },
+  "task": {
+    "sync_models": {
+      "name": "LLM: sync the model registry",
+      "short": "Model sync",
+      "description": "Fetches the model catalogue of every configured provider: adds new models and fills the empty fields of known ones. Manual edits are not overwritten."
+    }
+  }
+}
