@@ -75,7 +75,7 @@ def select_kill_targets(
     launchers = [
         process
         for process in processes
-        if not is_protected(process) and _serves_this_checkout(process, checkout)
+        if not is_protected(process) and serves_this_checkout(process, checkout)
     ]
 
     targets = [KillTarget(process, MATCH_LAUNCHER) for process in launchers]
@@ -124,7 +124,8 @@ def argv_is_vetoed(argv: Iterable[str]) -> bool:
     return any(marker in token for token in argv for marker in VETO_ARGV_MARKERS)
 
 
-def _serves_this_checkout(process: Process, checkout: Path) -> bool:
+def serves_this_checkout(process: Process, checkout: Path) -> bool:
+    """Whether the process launches this checkout's entry point as a service, by `cwd` and argv."""
     if process.cwd != checkout:
         return False
     entry_index = _entry_token_index(process.argv, checkout)
@@ -168,4 +169,5 @@ __all__ = [
     "argv_is_vetoed",
     "descendants",
     "select_kill_targets",
+    "serves_this_checkout",
 ]
