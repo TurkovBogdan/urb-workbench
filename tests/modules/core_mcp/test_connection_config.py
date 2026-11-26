@@ -10,17 +10,29 @@ from src.modules.core_mcp.api import _stdio_config
 
 
 def _server(code="research", *, pin_code=False, token="", workspace=""):
-    return json.loads(
+    [server] = json.loads(
         _stdio_config(code, pin_code=pin_code, token=token, workspace=workspace)
-    )["mcpServers"][f"urb-{code}"]
+    )["mcpServers"].values()
+    return server
+
+
+def _entry_name(code: str) -> str:
+    [name] = json.loads(_stdio_config(code, pin_code=True, token="", workspace=""))["mcpServers"]
+    return name
 
 
 @pytest.mark.pure
 def test_stdio_config_names_the_server_with_the_brand_not_the_bare_code():
     """In a client the server sits among others — a bare ``workbench`` doesn't say whose it is."""
-    config = json.loads(_stdio_config("workbench", pin_code=False, token="", workspace=""))
+    assert _entry_name("workbench") == "urb-workbench"
 
-    assert list(config["mcpServers"]) == ["urb-workbench"]
+
+@pytest.mark.pure
+def test_another_server_is_named_as_a_suffix_to_the_application():
+    """``urb-research`` is the parent project's name, which a client often has connected too: the
+    research server of this installation is ``urb-workbench-research``."""
+    assert _entry_name("research") == "urb-workbench-research"
+    assert _entry_name("other") == "urb-workbench-other"
 
 
 @pytest.mark.pure
