@@ -2,6 +2,70 @@
 
 English · [Русский](docs/changelog/ru.md)
 
+## [Unreleased]
+
+### Added
+
+#### Integrations
+
+- A new "Integrations" page under "Settings": connections to external services — Tavily, Firecrawl, SimpleWebScraper, OpenRouter and xAI — with their keys and balance.
+- Services are grouped into search services, fetching page content and models. A card shows the service's state and balance; "Check" probes the access.
+- A service can have several connections, say direct and through a VPN; the first one is the default. A new connection opens as its own tab, and the first one is named "Primary" at once.
+- Keys are stored encrypted with the installation's master key (`SECRETS_KEY`) and never leave the server.
+- The cards appear at once, and each loads its balance and state by itself: a slow service holds only its own card. A key limit and a balance read as one block; a service without limits says "No limits".
+- The new `core_connectors` module holds the connections and the connectors.
+
+#### Content search
+
+- A new "Content search" section. "Queries" runs a search with Tavily, Firecrawl or Grok (xAI) and fetches the pages found as markdown; "Pages" lists every fetched page with its text and its fetch attempts.
+- Pages are fetched by the primary engine, and what it could not fetch — a blocked, unavailable or empty page — goes to the fallback one. Domain zones keep a site to one of the two.
+- The primary and the fallback engine are chosen in "Modules" among the connections of "Integrations": a service with two connections offers both.
+- A failed attempt names its reason — "Access denied", "Bot protection", "No such page" and others — with the site's HTTP status.
+- `SEARCH@` and `PAGE@` codes in a text become pills with a preview.
+- A search or a page left unfinished by a stopped server is closed by a background job, with a reason, once its time is up.
+- A page that failed for a temporary reason — a timeout, an unreachable site or engine, a rate limit — is fetched again on its own after a pause: five minutes, then twice as long, up to an hour. How many times is "Fetch retries" in "Modules", once by default. SimpleWebScraper loads a retried page more patiently, until the network goes quiet.
+- "Fetch again" on a page and in the row menu of "Pages" fetches it by hand — by the module settings or through a route you pick; "Fetch the missing again" on a query fetches every page of it that has no text, piece by piece, with counters.
+- A waiting page shows its reason and when it is retried; the attempt of a retry is marked "Retry N".
+- The new `content_search` module holds the searches and the pages.
+
+#### Research
+
+- A new "Research" section. "Groups" shows the groups researches are filed in as cards with an icon, a colour and a count; "Researches" lists the researches as a table or as tiles, with a search in their texts, their areas and notes, and the material of their sources.
+- A research page shows the description, the text, the areas, the notes and every source; an area — its brief, its result, its searches and sources; a source — its status, relevance, the review note and the fetched material, with a link to the page in "Content search".
+- The agent runs a research through its own MCP server `research`: it opens a research, splits the topic into areas, searches the web for each area, reviews every source found and writes the text citing the sources it kept. Searching and fetching go through "Content search".
+- A search that failed reaches the agent with its reason and does not pass for an empty result; an empty query is refused before anything is sent.
+- `RESEARCH@`, `AREA@`, `QUERY@`, `SOURCE@`, `RESEARCHNOTE@` and `RESEARCHGROUP@` codes in a text become pills with a preview.
+- Deleting moves a research, an area, a search, a note or a group to the trash together with what is under it. "Deleted" shows what is there; from there it is restored or deleted for good.
+- Sources whose material did not come can be fetched again — one, or all of a research or an area, piece by piece.
+- A source whose page did not come with the search is marked as failed, even if "Content search" will try the page again later. Fetching again takes the text "Content search" already has without downloading it, and a source without text cannot be reviewed.
+- The agent sees why a source's page did not come and when "Content search" tries it again. A research, an area or a search that does not exist or lies in the trash is refused instead of answered with an empty list.
+- A title, a description or a brief longer than its limit is refused with its length and the limit instead of being cut short. A text with a control character is refused too — a line break or a tab in a title, a NUL character anywhere.
+- When the agent rewrites a section of a text, the blank lines before the next heading stay as they were: the same edit made twice leaves the same text.
+- A research can be saved as PDF.
+- Open pages update by themselves while the agent writes.
+- The new `research` module holds the researches; the `research` MCP server sits in the `workbench` module next to the `workbench` one.
+
+#### Language models
+
+- A new "LLM" section. "Chats" talks with a language model through an xAI connection of "Integrations": the model, the system prompt, the temperature, the answer length and the MCP servers change as the chat goes.
+- A message carries text and pictures — attached, pasted or dropped onto the chat. The original goes into the storage; the model gets a copy scaled down to the limits set in "Modules".
+- A chat can switch on the installation's own MCP servers, `workbench` and `research`: the model calls their tools, and the chat shows every call with its arguments and result. A workspace the model picks in one chat does not change in another.
+- The chat shows what every answer cost, by the provider's bill or by the registry's prices.
+- "Models" is the registry of language models: what each takes and can do, its context and its prices. "Sync" fetches the provider's catalogue: new models are added, empty fields are filled, manual edits stay.
+- "System prompts" keeps prompts by group; order and group change by dragging. A chat takes a prompt by its code, and the chat marks where its prompt changed.
+- Every model call is journaled — tokens, time, the reason of a failure — so a chat goes on from the same place after a restart.
+- The new `llm_providers` module holds the calls, the registry, the prompts and the chats; it brings the Pillow and jsonschema dependencies.
+
+### Changed
+
+- The bridge `--mcp-stdio` without a server code still opens `workbench`, so existing client entries keep working; the research server takes `--mcp-stdio=research`. The "MCP servers" page suggests `urb-workbench-research` for it and pins the code in both entries.
+- An agent connected through the bridge `--mcp-stdio` now receives the server's instructions — the research pipeline, the rules of reviewing and citing sources, the workspace binding — and the application's version instead of the MCP library's.
+- Dependencies are updated to their latest versions: fastmcp 4 on the MCP Python SDK 2 (the `2026-07-28` protocol; clients of earlier versions keep working), FastAPI 0.165, Starlette 1.10, Uvicorn 0.54, websockets 17, SQLAlchemy 2.1, Alembic 1.20, pydantic 2.14, cryptography 50 and the rest. MCP clients connected before the update reconnect: their bridges keep running the old code.
+
+### Fixed
+
+- `./run.sh stop` stops a `./run.sh dev` session whole — the backend, its `uv` wrapper and Vite — without `--stop-unregistered`.
+
 ## [0.10.16] — 2026-10-28
 
 ### Added
