@@ -96,3 +96,19 @@ async def test_prune_drops_abandoned_bindings_and_keeps_live_ones(db):
     assert await session.prune() == 1
     assert await store.get("mcp_session:long-gone") is None
     assert await session.active_code() == workspace.code
+
+
+async def test_forget_drops_one_session_s_binding_and_keeps_the_others(db):
+    """A session that will not come back — a deleted chat's — lets its binding go at once, not in
+    a month."""
+    workspace = await workspace_create(title="Работа")
+    await session.bind(workspace.code)
+    store = module_store("workspace")
+    await store.set(
+        "mcp_session:llm_providers-chat-7", {"workspace": workspace.code, "at": utc_now().isoformat()}
+    )
+
+    await session.forget("llm_providers-chat-7")
+
+    assert await store.get("mcp_session:llm_providers-chat-7") is None
+    assert await session.active_code() == workspace.code
