@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
+from fastapi.routing import iter_route_contexts
 
 from src.apps.app.modules import build_modules
 from src.core.app_factory import create_app
@@ -38,9 +39,9 @@ def test_the_assembled_app_serves_the_route_under_the_storage_zone_and_takes_not
 
     view = [
         (route.path, method)
-        for route in app.routes
-        for method in getattr(route, "methods", ())
-        if getattr(route, "endpoint", None) is not None
+        for route in iter_route_contexts(app.routes)
+        for method in route.methods or ()
+        if route.endpoint is not None
         and route.endpoint.__module__.startswith("src.modules.core_storage_view")
     ]
     assert sorted(view) == [

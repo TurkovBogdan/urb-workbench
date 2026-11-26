@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
+from fastapi.routing import iter_route_contexts
 
 from src.apps.app.modules import build_modules
 from src.core.app_factory import create_app
@@ -40,7 +41,9 @@ def test_the_module_comes_after_the_storage_and_before_the_serving_and_the_data_
 def test_the_assembled_app_takes_uploads_at_one_address_and_nowhere_else():
     app = create_app(modules=build_modules(), config=Config())
 
-    routes = {(route.path, method) for route in app.routes for method in getattr(route, "methods", ())}
+    routes = {
+        (route.path, method) for route in iter_route_contexts(app.routes) for method in route.methods or ()
+    }
     assert ("/storage/upload", "POST") in routes
     assert ("/storage/upload", "PUT") in routes
     # An import's archive is not a stored file: it waits in ``tmp/transfer`` for its plan, and its

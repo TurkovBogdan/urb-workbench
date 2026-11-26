@@ -41,10 +41,12 @@ def seen() -> list[dict]:
 
 
 def test_the_route_is_mounted_in_the_assembled_internal_zone():
+    from fastapi.routing import iter_route_contexts
+
     from src.apps.app.modules import build_modules
     from src.core.router.internal import build_internal_zone
 
-    paths = {route.path for route in build_internal_zone(build_modules()).routes}
+    paths = {route.path for route in iter_route_contexts(build_internal_zone(build_modules()).routes)}
 
     assert "/core/lookup/preview" in paths
 

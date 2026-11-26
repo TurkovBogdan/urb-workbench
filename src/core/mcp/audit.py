@@ -19,7 +19,7 @@ from src.core.loggers import get_logger
 
 if TYPE_CHECKING:
     from fastmcp.server.middleware import CallNext, MiddlewareContext
-    from fastmcp.tools.tool import ToolResult
+    from fastmcp.tools import ToolResult
 
 _LOG = get_logger("mcp/audit")
 _ARGS_MAX = 200  # truncate the argument summary so the log does not bloat

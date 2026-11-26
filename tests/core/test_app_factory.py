@@ -5,7 +5,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
+from fastapi.routing import iter_route_contexts
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from src.core.app_factory import create_app
@@ -72,21 +73,21 @@ def test_module_without_config_not_added(config: Config):
 @pytest.mark.pure
 def test_configure_is_called(config: Config):
     app = create_app(modules=[AuthStubModule(), _StubModule()], config=config)
-    paths = [r.path for r in app.routes if hasattr(r, "path")]
+    paths = [r.path for r in iter_route_contexts(app.routes) if r.path]
     assert "/api/stub/ping" in paths
 
 
 @pytest.mark.pure
 def test_server_disabled_skips_core_zone():
     app = create_app(modules=[], config=Config(server_enabled=False))
-    paths = [r.path for r in app.routes if hasattr(r, "path")]
+    paths = [r.path for r in iter_route_contexts(app.routes) if r.path]
     assert not any(p.startswith("/internal/core") for p in paths)
 
 
 @pytest.mark.pure
 def test_server_enabled_mounts_core_zone():
     app = create_app(modules=[AuthStubModule()], config=Config(server_enabled=True))
-    paths = [r.path for r in app.routes if hasattr(r, "path")]
+    paths = [r.path for r in iter_route_contexts(app.routes) if r.path]
     assert any(p.startswith("/internal/core") for p in paths)
 
 
@@ -159,7 +160,7 @@ def test_swagger_and_openapi_disabled():
         app = create_app(modules=[AuthStubModule()], config=Config(server_enabled=enabled))
         assert app.docs_url is None
         assert app.openapi_url is None
-        paths = [r.path for r in app.routes if hasattr(r, "path")]
+        paths = [r.path for r in iter_route_contexts(app.routes) if r.path]
         assert not any(p in ("/docs", "/openapi.json") for p in paths)
 
 
@@ -184,11 +185,41 @@ def test_unknown_guard_kind_raises_on_build():
         )
 
 
+def _router_with_an_unknown_guard() -> APIRouter:
+    from src.core.router import guard
+
+    router = APIRouter()
+
+    @router.get("/x")
+    @guard("nope")
+    async def _x():
+        return {}
+
+    return router
+
+
+class _BadZoneGuardModule(Module):
+    name = "bad_zone"
+    internal_router = _router_with_an_unknown_guard()
+    internal_router_prefix = "/bad-zone"
+
+
+@pytest.mark.pure
+def test_unknown_guard_kind_in_a_zone_router_raises_on_build():
+    """A module's routes reach the app inside the zone's included routers, a tree since
+    FastAPI 0.137: a check that reads only the top of ``app.routes`` would let the typo ship."""
+    with pytest.raises(RuntimeError, match=r'"nope"\) @ /internal/bad-zone/x'):
+        create_app(
+            modules=[AuthStubModule(), _BadZoneGuardModule()],
+            config=Config(server_enabled=True),
+        )
+
+
 @pytest.mark.pure
 def test_server_disabled_still_registers_tasks():
     """Scheduler-only mode: configure() (and task registration) always runs."""
     app = create_app(modules=[_StubModule()], config=Config(server_enabled=False))
-    paths = [r.path for r in app.routes if hasattr(r, "path")]
+    paths = [r.path for r in iter_route_contexts(app.routes) if r.path]
     # the stub's route is added in configure directly (not in a zone) — it exists even without
     # the API zone; the point: configure was called (tasks would register the same way).
     assert "/api/stub/ping" in paths

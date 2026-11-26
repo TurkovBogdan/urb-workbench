@@ -39,7 +39,9 @@ async def test_cors_headers_on_preflight():
 
 @pytest.mark.pure
 def test_health_route_registered():
+    from fastapi.routing import iter_route_contexts
+
     from src.apps.app.server import app
 
-    paths = {r.path for r in app.routes if hasattr(r, "path")}
+    paths = {r.path for r in iter_route_contexts(app.routes)}
     assert "/internal/health" in paths

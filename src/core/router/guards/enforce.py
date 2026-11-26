@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+from fastapi.routing import iter_route_contexts
 from starlette.requests import HTTPConnection
 
 from src.core.router.guards.registry import GuardFn, GuardRegistry
@@ -67,19 +68,20 @@ def validate_guard_rules(app, registry: GuardRegistry, *, defaults=()) -> None:
     kinds (``defaults``). An unregistered kind ⇒ ``RuntimeError`` at
     startup ("a guard must be registered before use"). The decorator
     runs at import, so the check lives here, after the registry is assembled.
+
+    The routes are walked as a tree: since FastAPI 0.137 an included router stays in
+    ``app.routes`` as one node, and every module route sits inside a zone's included router.
     """
     unknown: list[str] = []
     for kind in defaults:
         if not registry.has(kind):
             unknown.append(f'default "{kind}"')
-    for route in app.routes:
-        endpoint = getattr(route, "endpoint", None)
-        if endpoint is None:
+    for route in iter_route_contexts(app.routes):
+        if route.endpoint is None:
             continue
-        for rule in guard_rules(endpoint):
+        for rule in guard_rules(route.endpoint):
             if not registry.has(rule[0]):
-                path = getattr(route, "path", "?")
-                unknown.append(f'@guard("{rule[0]}") @ {path}')
+                unknown.append(f'@guard("{rule[0]}") @ {route.path or "?"}')
     if unknown:
         raise RuntimeError(
             "guard kinds not registered in the registry: " + ", ".join(unknown)
