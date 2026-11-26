@@ -58,6 +58,9 @@
     "data": "Data",
     "tasks": "Tasks",
     "codex": "Knowledge base",
+    "research": "Research",
+    "content_search": "Content search",
+    "llm": "LLM",
     "settings": "Settings",
     "about": "About",
     "development": "Development"
@@ -330,7 +333,14 @@
           "JOURNAL": "Entry code",
           "NOTE": "Note code",
           "FILE": "File code",
-          "IMAGE": "File code"
+          "IMAGE": "File code",
+          "SEARCH": "Query code",
+          "PAGE": "Page code",
+          "RESEARCHGROUP": "Group code",
+          "RESEARCH": "Research code",
+          "AREA": "Area code",
+          "RESEARCHNOTE": "Note code",
+          "QUERY": "Search code"
         },
         "download": "Download"
       }

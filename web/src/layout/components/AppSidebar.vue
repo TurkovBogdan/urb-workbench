@@ -9,7 +9,7 @@ import { useLayoutStore } from '../store'
 import { useSettingsStore } from '@/stores/settings'
 import { useAppStore } from '@/stores/app'
 import { isGroup, isSection, type NavEntry, type NavLink, type NavSection, type NavSectionEntry } from '@/shared/nav'
-import { IconPalette, IconServerCog, IconClock, IconServerBolt, IconTypography, IconInfoCircle, IconChecklist, IconSitemap, IconBook2, IconAdjustments } from '@tabler/icons-vue'
+import { IconPalette, IconServerCog, IconClock, IconServerBolt, IconTypography, IconInfoCircle, IconChecklist, IconSitemap, IconBook2, IconAdjustments, IconPlugConnected, IconSearch, IconWorldWww, IconCategory, IconTelescope, IconMessages, IconBrain, IconMessageCog } from '@tabler/icons-vue'
 
 const layout = useLayoutStore()
 const settings = useSettingsStore()
@@ -43,6 +43,10 @@ const navSections: NavSection[] = [
   // (TASK@8EAB179834).
   { kind: 'section', code: 'codex', labelKey: 'common.nav.codex', order: 25 },
   { kind: 'section', code: 'mcp', labelKey: 'common.nav.mcp', order: 30 },
+  // Right above the material it is built of: a research's sources are content search's pages.
+  { kind: 'section', code: 'research', labelKey: 'common.nav.research', order: 35 },
+  { kind: 'section', code: 'content_search', labelKey: 'common.nav.content_search', order: 40 },
+  { kind: 'section', code: 'llm', labelKey: 'common.nav.llm', order: 45 },
   { kind: 'section', code: 'settings', labelKey: 'common.nav.settings', order: 50 },
   { kind: 'section', code: 'about', labelKey: 'common.nav.about', order: 60 },
   { kind: 'section', code: 'development', labelKey: 'common.nav.development', order: 70, devOnly: true },
@@ -57,7 +61,19 @@ const navEntries: NavSectionEntry[] = [
   { section: 'codex', order: 10, path: '/codex/materials', label: 'Knowledge base', labelKey: 'codex.nav_materials', icon: IconBook2 },
   { section: 'codex', order: 20, path: '/codex/available', label: 'Manage', labelKey: 'codex.nav_available', icon: IconAdjustments },
   { section: 'mcp', order: 10, path: '/mcp-servers', label: 'MCP servers', labelKey: 'core_mcp.nav', icon: IconServerBolt },
+  // A research and a group open under the registry's prefix; an area, a query, a note and a source
+  // live under prefixes of their own (the shared detail frame) and are part of the registry too.
+  { section: 'research', order: 10, path: '/research/groups', label: 'Groups', labelKey: 'research.nav_groups', icon: IconCategory },
+  { section: 'research', order: 20, path: '/research/researches', activeOn: ['/research/areas', '/research/queries', '/research/notes', '/research/sources'], label: 'Researches', labelKey: 'research.nav', icon: IconTelescope },
+  // A run and a page open under their list's prefix, so the prefixes light the items by themselves.
+  { section: 'content_search', order: 10, path: '/content-search/queries', label: 'Queries', labelKey: 'content_search.nav_queries', icon: IconSearch },
+  { section: 'content_search', order: 20, path: '/content-search/pages', label: 'Pages', labelKey: 'content_search.nav_pages', icon: IconWorldWww },
+  // A chat's page lies under the chats' prefix and lights the item by itself.
+  { section: 'llm', order: 10, path: '/llm/chats', label: 'Chats', labelKey: 'llm_providers.nav_chats', icon: IconMessages },
+  { section: 'llm', order: 20, path: '/llm/models', label: 'Models', labelKey: 'llm_providers.nav', icon: IconBrain },
+  { section: 'llm', order: 30, path: '/llm/system-prompts', label: 'System prompts', labelKey: 'llm_providers.nav_prompts', icon: IconMessageCog },
   { section: 'settings', order: 10, path: '/settings/interface', label: 'Interface', labelKey: 'settings.interface.nav', icon: IconTypography },
+  { section: 'settings', order: 20, path: '/integrations', label: 'Integrations', labelKey: 'core_connectors.nav', icon: IconPlugConnected },
   { section: 'settings', order: 30, path: '/settings/modules', label: 'Modules', labelKey: 'settings.nav_modules', icon: IconAdjustments },
   { section: 'settings', order: 40, path: '/monitoring', label: 'Job monitoring', labelKey: 'core_monitoring.nav', icon: IconClock },
   { section: 'settings', order: 50, path: '/settings/core', label: 'Server', labelKey: 'setup.nav', icon: IconServerCog },

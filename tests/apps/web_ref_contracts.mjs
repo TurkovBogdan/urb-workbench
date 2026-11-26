@@ -19,7 +19,10 @@ const scenarios = {
   every_backend_type_is_in_the_vocabulary() {
     assert.deepEqual(
       [...REF_TYPES].sort(),
-      ['CODEX', 'FILE', 'IMAGE', 'JOURNAL', 'NOTE', 'STAGE', 'TASK', 'TASKGROUP', 'WORKSPACE'],
+      [
+        'AREA', 'CODEX', 'FILE', 'IMAGE', 'JOURNAL', 'NOTE', 'PAGE', 'QUERY', 'RESEARCH', 'RESEARCHGROUP',
+        'RESEARCHNOTE', 'SEARCH', 'SOURCE', 'STAGE', 'TASK', 'TASKGROUP', 'WORKSPACE',
+      ],
     )
   },
 
@@ -31,6 +34,13 @@ const scenarios = {
 
   a_group_code_is_a_group_not_a_task() {
     assert.deepEqual(scan(`TASKGROUP@${HASH}`), [['TASKGROUP', HASH]])
+  },
+
+  // The research words start with one another: a group and a note of a research are neither a
+  // research nor a task's note.
+  a_research_group_or_note_is_not_a_research() {
+    assert.deepEqual(scan(`RESEARCHGROUP@${HASH}`), [['RESEARCHGROUP', HASH]])
+    assert.deepEqual(scan(`RESEARCHNOTE@${HASH}`), [['RESEARCHNOTE', HASH]])
   },
 
   several_codes_in_one_text_are_all_found() {
@@ -54,7 +64,7 @@ const scenarios = {
   },
 
   an_unknown_type_is_plain_text() {
-    assert.deepEqual(scan(`GROUP@${HASH} RESEARCH@${HASH}`), [])
+    assert.deepEqual(scan(`GROUP@${HASH} SHELF@${HASH}`), [])
     assert.equal(parseRefCode(`GROUP@${HASH}`), null)
   },
 
@@ -62,6 +72,12 @@ const scenarios = {
   // still becomes a pill of the word's tail. Flips when a boundary is added to REF_CODE.
   a_code_glued_to_a_word_is_read_from_its_tail() {
     assert.deepEqual(scan(`SUBTASK@${HASH}`), [['TASK', HASH]])
+  },
+
+  // The leftmost match wins, so a word of the vocabulary is read whole rather than by its tail: a
+  // research code, once a red `SEARCH` pill of its tail, is a research.
+  a_word_of_the_vocabulary_is_read_whole() {
+    assert.deepEqual(scan(`RESEARCH@${HASH}`), [['RESEARCH', HASH]])
   },
 
   a_whole_span_is_exactly_one_code() {
@@ -75,6 +91,14 @@ const scenarios = {
     assert.equal(refPath(`TASKGROUP@${HASH}`), '/tasks/groups')
     assert.equal(refPath(`WORKSPACE@${HASH}`), '/workspaces')
     assert.equal(refPath(`CODEX@${HASH}`), `/codex/materials/CODEX@${HASH}`)
+    assert.equal(refPath(`SEARCH@${HASH}`), `/content-search/queries/SEARCH@${HASH}`)
+    assert.equal(refPath(`PAGE@${HASH}`), `/content-search/pages/PAGE@${HASH}`)
+    assert.equal(refPath(`RESEARCHGROUP@${HASH}`), `/research/researches/RESEARCHGROUP@${HASH}`)
+    assert.equal(refPath(`RESEARCH@${HASH}`), `/research/researches/RESEARCH@${HASH}`)
+    assert.equal(refPath(`AREA@${HASH}`), `/research/areas/AREA@${HASH}`)
+    assert.equal(refPath(`RESEARCHNOTE@${HASH}`), `/research/notes/RESEARCHNOTE@${HASH}`)
+    assert.equal(refPath(`QUERY@${HASH}`), `/research/queries/QUERY@${HASH}`)
+    assert.equal(refPath(`SOURCE@${HASH}`), `/research/sources/SOURCE@${HASH}`)
     for (const type of ['STAGE', 'JOURNAL', 'NOTE', 'FILE', 'IMAGE']) {
       assert.equal(refPath(`${type}@${HASH}`), null, `${type} waits for its preview`)
     }
@@ -84,7 +108,7 @@ const scenarios = {
     assert.ok(refIsFile(`FILE@${HASH}`))
     assert.ok(refIsFile(`IMAGE@${HASH}`))
     assert.ok(refIsFile(`image@${HASH}`), 'a lower-case prefix is still a file')
-    for (const type of ['TASKGROUP', 'TASK', 'STAGE', 'JOURNAL', 'NOTE', 'WORKSPACE', 'CODEX']) {
+    for (const type of REF_TYPES.filter((type) => type !== 'FILE' && type !== 'IMAGE')) {
       assert.ok(!refIsFile(`${type}@${HASH}`), type)
     }
   },

@@ -37,6 +37,7 @@ EXEMPT = {
     "views/errors/NotFoundView.vue",
     "features/codex/views/CodexEditorView.vue",
     "features/codex/views/CodexPrintView.vue",
+    "features/research/views/ResearchPrintView.vue",
     "features/tasks/views/TaskNotePrintView.vue",
 }
 

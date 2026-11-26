@@ -1,10 +1,11 @@
 import { useI18n } from 'vue-i18n'
 import type { FieldDescriptor, ChoiceOption } from '@/shared/settings-fields'
 
-// Field label/description and choice-option labels live on the backend (the `Field`
-// metadata in `core._settings`). Same policy as task name/description: the backend does
-// NOT send a key — the frontend derives it from the stable `(module, field key)` identity
-// and falls back to the backend literal.
+// Field label/description, the caption of its group and choice-option labels live on the
+// backend (the `Field` metadata in `core._settings`). Same policy as task name/description: the
+// backend does NOT send a key — the frontend derives it from the stable `(module, field key)`
+// identity and falls back to the backend literal. A group caption is translated per field, so
+// every field of a group carries the same `group` text and the fields still meet in one block.
 //
 // Lookup order:
 //   1. `<module>.setting.<key>.<field>` — the module's own feature dictionary
@@ -29,6 +30,7 @@ export function useSettingLabels() {
       ...field,
       label: pick(module, field.key, 'label', field.label),
       description: pick(module, field.key, 'description', field.description),
+      group: field.group && pick(module, field.key, 'group', field.group),
     }
     if ('options' in field && Array.isArray(field.options)) {
       ;(out as { options: ChoiceOption[] }).options = field.options.map((o) => ({

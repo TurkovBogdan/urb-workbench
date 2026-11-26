@@ -7,8 +7,12 @@ import { setupChunkReload } from './reload'
 import { designSystemRoutes } from './design-system'
 import { aboutRoutes } from '../features/about/routes'
 import { codexRoutes } from '../features/codex/routes'
+import { contentSearchRoutes } from '../features/content_search/routes'
+import { coreConnectorsRoutes } from '../features/core_connectors/routes'
 import { coreMcpRoutes } from '../features/core_mcp/routes'
 import { coreMonitoringRoutes } from '../features/core_monitoring/routes'
+import { llmProvidersRoutes } from '../features/llm_providers/routes'
+import { researchRoutes } from '../features/research/routes'
 import { settingsRoutes } from '../features/settings/routes'
 import { setupRoutes } from '../features/setup/routes'
 import { tasksRoutes } from '../features/tasks/routes'
@@ -37,8 +41,12 @@ const router = createRouter({
     // vue-router's ranking: a static segment outweighs a param (see features/tasks/routes.ts).
     ...tasksRoutes,
     ...codexRoutes,
+    ...researchRoutes,
+    ...contentSearchRoutes,
+    ...llmProvidersRoutes,
     ...workspacesRoutes,
     ...settingsRoutes,
+    ...coreConnectorsRoutes,
     ...setupRoutes,
     ...aboutRoutes,
     // Catch-all 404 — kept LAST so it can't shadow any route declared above it.

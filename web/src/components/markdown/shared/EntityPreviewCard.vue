@@ -23,6 +23,7 @@ import { useRouter } from 'vue-router'
 import {
   IconAlertCircle,
   IconBook,
+  IconCategory,
   IconCheck,
   IconCopy,
   IconDownload,
@@ -31,10 +32,17 @@ import {
   IconFileText,
   IconLayoutGrid,
   IconListCheck,
+  IconListSearch,
   IconNotebook,
+  IconNotes,
   IconPhoto,
+  IconSearch,
   IconSitemap,
   IconSquareCheck,
+  IconTarget,
+  IconTelescope,
+  IconWorldSearch,
+  IconWorldWww,
 } from '@tabler/icons-vue'
 import { downloadHref, downloadName, startDownload } from '@/components/files/download'
 import { useClipboard } from '@/composables/useClipboard'
@@ -53,6 +61,14 @@ const TYPE_ICONS: Record<RefType, Component> = {
   CODEX: IconBook,
   FILE: IconFile,
   IMAGE: IconPhoto,
+  SEARCH: IconSearch,
+  PAGE: IconWorldWww,
+  RESEARCHGROUP: IconCategory,
+  RESEARCH: IconTelescope,
+  AREA: IconTarget,
+  RESEARCHNOTE: IconNotes,
+  QUERY: IconListSearch,
+  SOURCE: IconWorldSearch,
 }
 
 const ICON = { size: 16, strokeWidth: 1.8 }
