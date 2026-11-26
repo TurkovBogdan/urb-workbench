@@ -1,0 +1,210 @@
+{
+  "nav": "Content search",
+  "nav_queries": "Queries",
+  "nav_pages": "Pages",
+  "action": {
+    "refresh": "Refresh",
+    "clear_filters": "Clear filters",
+    "create": "New search",
+    "refetch": "Fetch again",
+    "refetch_unfetched": "Fetch the missing again"
+  },
+  "status": {
+    "pending": "Waiting",
+    "processing": "Running",
+    "done": "Done",
+    "error": "Error"
+  },
+  "query": {
+    "col": {
+      "query": "Query",
+      "search_engine": "Search engine",
+      "status": "Status",
+      "created_at": "Created"
+    },
+    "field": {
+      "search_engine": "Search engine",
+      "fetch_route": "Page fetching",
+      "fetch_by_settings": "By the module settings",
+      "created_at": "Created",
+      "finished_at": "Finished"
+    },
+    "filter": {
+      "query": "Search the query text",
+      "search_engine": "Search engine",
+      "status": "Status"
+    },
+    "list": {
+      "title": "Queries",
+      "description": "Searches run by the engines and their results.",
+      "empty": "No queries"
+    },
+    "detail": {
+      "title": "Query",
+      "results": "Results",
+      "no_results": "The query has no results."
+    },
+    "create": {
+      "title": "New search",
+      "query": "Query text",
+      "query_ph": "What to look for…",
+      "pages": "Pages",
+      "submit": "Run",
+      "cancel": "Cancel",
+      "not_ready": "no access"
+    }
+  },
+  "page": {
+    "col": {
+      "url": "Page",
+      "host": "Host",
+      "status": "Status",
+      "created_at": "Created",
+      "fetched_at": "Fetched"
+    },
+    "field": {
+      "fetched_at": "Fetched",
+      "size": "Size: {n} chars",
+      "revision": "Revision {n}",
+      "retry_at": "Retry not before {time}"
+    },
+    "filter": {
+      "query": "Search the address",
+      "status": "Status"
+    },
+    "list": {
+      "title": "Pages",
+      "description": "The pages found and their text in markdown.",
+      "empty": "No pages",
+      "retry_in": "retry {when}",
+      "row_menu": "Page actions"
+    },
+    "detail": {
+      "title": "Page",
+      "no_content": "No text yet.",
+      "fetches": "Fetch attempts",
+      "no_fetches": "The page has not been fetched yet.",
+      "in_progress": "Running",
+      "fetched": "Fetched",
+      "retry_round": "Retry {n}"
+    },
+    "refetch": {
+      "route": "Fetch route",
+      "by_settings": "By the module settings"
+    }
+  },
+  "refetch": {
+    "title": "Fetch the missing again",
+    "loading": "Gathering the pages without text…",
+    "empty": "Every page of this query has its text.",
+    "summary": "Pages without text: {n}. They go in pieces of {size}.",
+    "progress": "{done} of {total}",
+    "fetched": "Fetched: {n}",
+    "queued": "Queued: {n}",
+    "failed": "Not fetched: {n}",
+    "start": "Fetch",
+    "stop": "Stop"
+  },
+  "fetch_error": {
+    "route_unavailable": "Route not ready",
+    "engine_unreachable": "Engine unreachable",
+    "engine_timeout": "Engine timed out",
+    "engine_rate_limited": "Engine rate limit",
+    "engine_rejected": "Engine rejected the request",
+    "engine_error": "Engine error",
+    "not_found": "No such page",
+    "access_denied": "Access denied",
+    "blocked": "Bot protection",
+    "rate_limited": "Site rate limit",
+    "upstream_error": "Site answered with an error",
+    "upstream_down": "Site unavailable",
+    "timeout": "Page did not load",
+    "empty": "No text",
+    "unsupported": "Not a page",
+    "fetch_failed": "Not fetched",
+    "too_large": "Too large",
+    "abandoned": "Attempt abandoned"
+  },
+  "setting": {
+    "search_engine": {
+      "label": "Search engine",
+      "description": "Finds the links for a query. The pages themselves are fetched by the primary engine.",
+      "group": "Search",
+      "option": {
+        "tavily": "Tavily",
+        "firecrawl": "Firecrawl",
+        "xai": "Grok (xAI)"
+      }
+    },
+    "fetch_engine": {
+      "label": "Primary engine",
+      "description": "Fetches the pages found.",
+      "group": "Page fetching"
+    },
+    "fetch_engine_fallback": {
+      "label": "Fallback engine",
+      "description": "Fetches what the primary did not: blocked, unavailable and empty pages. Pages that do not exist (404) are not repeated.",
+      "group": "Page fetching",
+      "option": {
+        "none": "None"
+      }
+    },
+    "fetch_retries": {
+      "label": "Fetch retries",
+      "description": "How many times a page that failed for a temporary reason — the site or the engine did not answer, a timeout, a rate limit — is fetched again: the first time after five minutes, then after a pause twice as long, up to an hour. 0 — never.",
+      "group": "Page fetching"
+    },
+    "fetch_engine_zones": {
+      "label": "Primary engine only",
+      "description": "If the primary does not fetch such a page, it does not go to the fallback. For example: example.com with its subdomains, .org.",
+      "group": "Domain zones"
+    },
+    "fetch_engine_fallback_zones": {
+      "label": "Fallback engine only",
+      "description": "The primary engine does not touch these domains. Without a fallback the list does nothing. For example: .ru, .su.",
+      "group": "Domain zones"
+    },
+    "default_pages": {
+      "label": "Pages per search",
+      "description": "How many links to take from the results when a search sets no number of its own.",
+      "group": "Limits"
+    },
+    "max_concurrent_searches": {
+      "label": "Searches at once",
+      "description": "Per search engine. Over this number a search waits for its turn instead of failing.",
+      "group": "Limits"
+    },
+    "fetch_concurrency": {
+      "label": "Fetch requests at once",
+      "description": "Per search. How many pages go into one request depends on the engine.",
+      "group": "Limits"
+    }
+  },
+  "task": {
+    "reaper": {
+      "name": "Abandoned searches",
+      "short": "Abandoned searches",
+      "description": "Every minute: closes the searches and pages a stopped process left waiting or running longer than their term, with the reason."
+    },
+    "retry": {
+      "name": "Fetch retries",
+      "short": "Fetch retries",
+      "description": "Every minute: fetches again the pages that failed for a temporary reason once their pause is over, the oldest first, and closes the ones that have no retries left."
+    }
+  },
+  "error": {
+    "query": {
+      "not_found": "Query not found"
+    },
+    "page": {
+      "not_found": "Page not found",
+      "busy": "The page is being fetched right now — try again when the attempt is over"
+    },
+    "engine": {
+      "unknown": "No such engine or route"
+    },
+    "route": {
+      "not_ready": "No fetch route is ready: switch a connection on under Integrations or choose another route"
+    }
+  }
+}
