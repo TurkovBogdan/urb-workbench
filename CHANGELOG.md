@@ -56,6 +56,14 @@ English · [Русский](docs/changelog/ru.md)
 - Every model call is journaled — tokens, time, the reason of a failure — so a chat goes on from the same place after a restart.
 - The new `llm_providers` module holds the calls, the registry, the prompts and the chats; it brings the Pillow and jsonschema dependencies.
 
+#### Agents
+
+- A new "Agents" section: Claude Code sessions run by the local `claude` CLI under your own login. A session has its working directory, model, permission mode and set of MCP servers.
+- The agent's answer, its reasoning and tool calls with their results appear in the feed as it works; a tool that needs permission asks in the feed, and a turn can be interrupted.
+- The installation's `workbench` and `research` servers can be given to a session, starting in a chosen workspace; your own servers from the Claude Code settings only when the session asks for them.
+- Sessions and their feeds are kept: after a restart the conversation goes on from the same place.
+- The new `claude_code` module holds the sessions; it brings the claude-agent-sdk dependency, built from source without its own CLI.
+
 ### Changed
 
 - The bridge `--mcp-stdio` without a server code still opens `workbench`, so existing client entries keep working; the research server takes `--mcp-stdio=research`. The "MCP servers" page suggests `urb-workbench-research` for it and pins the code in both entries.
