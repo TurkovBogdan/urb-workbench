@@ -1,1 +1,0 @@
-import{db as n,d5 as l,da as o,dd as s,ev as u,dr as d,dB as f}from"./index-C2-jzOgo.js";const e=f(null);function c(){return e}function r(t){const a=d(!1);n(()=>{a.value=!0}),l(()=>{a.value=!0}),o(()=>{a.value=!1}),s(()=>{a.value=!1}),u(()=>{a.value&&(e.value=t())})}export{c as d,r as u};

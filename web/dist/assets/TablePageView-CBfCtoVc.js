@@ -1,0 +1,36 @@
+import{bX as v,e7 as h,bK as y,eA as u,bJ as e,bS as i,dR as a,dJ as o,bl as _,ah as w,b1 as C,aU as V,br as S,du as g,bG as T,dh as k,bq as x}from"./index-CNE6B31a.js";import{P as R}from"./PageHeader-DRXrVdjY.js";import{T as E}from"./TablePaginationBar-Ce2SwOzX.js";import{C as b}from"./CodeBlock-CMC22Ld3.js";import{V as P}from"./VDataTable-Bt9SyAXL.js";import"./SectionHeader-Cm0fYZep.js";import"./VSkeletonLoader-C5J2pgIi.js";import"./pagination-g1p9OMKG.js";import"./VSelect-Cmtf30be.js";import"./VSelectionControl-K4pMrW53.js";import"./VChip-C78PX1PH.js";import"./VPagination-CyRDpNz5.js";import"./IconCopy-2suc3EC4.js";import"./VTable-C_yCjpL3.js";const z={class:"ds-page"},B={class:"ds-section"},D={class:"mb-3"},H={class:"ds-note"},I={class:"filter-panel"},A={class:"ds-section"},U={class:"mb-3"},N={class:"ds-card"},L={class:"ds-row"},M={class:"ds-part"},q={class:"ds-row"},G={class:"ds-part"},J={class:"ds-row"},O={class:"ds-part"},W={class:"ds-row"},F={class:"ds-part"},K={class:"ds-section"},X={class:"mb-3"},$={class:"ds-note"},j=`<!-- The filter panel sits INSIDE the table card: rows have no frame of their own,
+     so the panel and the rows live in one card, separated by a divider. -->
+<VCard variant="outlined" rounded="lg">
+  <div class="filter-panel">…filter fields…</div>
+  <VDivider />
+
+  <VDataTable
+    :headers="headers"
+    :items="store.items"
+    :loading="store.loading"
+    :items-per-page="store.pageSize"
+    item-value="code"
+    density="comfortable"
+    hover
+    hide-default-footer
+    :no-data-text="emptyText"
+    @click:row="open"
+  />
+
+  <TablePaginationBar
+    :page="store.page"
+    :page-size="store.pageSize"
+    :total="store.total"
+    :page-count="store.pageCount"
+    @update:page="onPageChange"
+    @update:page-size="onPageSizeChange"
+  />
+</VCard>`,Q=`<!-- Tiles: each card is its own frame, and a wrapping card would give a frame inside a frame.
+     So the panel and the pagination get THEIR OWN cards, and the grid sits on bare canvas. -->
+<VCard variant="outlined" rounded="lg" class="filter-panel mb-3">…filter fields…</VCard>
+
+<div class="cards__grid">…tiles…</div>
+
+<VCard variant="outlined" rounded="lg" class="mt-3">
+  <TablePaginationBar … :divider="false" />
+</VCard>`,Y=v({__name:"TablePageView",setup(Z){const{t}=h(),m=[{code:"RESEARCH@8c1f…",title:"Ubuntu 26.04 LTS: initial setup",areas:6,sources:27,updated:"27.08.2026 23:48"},{code:"RESEARCH@2a0d…",title:"Typography and the spacing system",areas:8,sources:11,updated:"27.08.2026 08:22"},{code:"RESEARCH@8913…",title:"Markdown render engine for the frontend",areas:7,sources:9,updated:"27.08.2026 08:22"},{code:"RESEARCH@c176…",title:"Global error screens for the portal",areas:4,sources:0,updated:"27.08.2026 08:21"}],f=[{title:t("design-system.section.table-page.column.title"),key:"title"},{title:t("design-system.section.table-page.column.areas"),key:"areas",width:90,align:"end"},{title:t("design-system.section.table-page.column.sources"),key:"sources",width:110,align:"end"},{title:t("design-system.section.table-page.column.updated"),key:"updated",width:190}],l=g(""),r=g(1),d=g(25),p=T(()=>{const c=l.value.trim().toLowerCase();return c?m.filter(s=>s.title.toLowerCase().includes(c)):m});return(c,s)=>(k(),y(S,null,{default:u(()=>[e("div",z,[i(R,{title:a(t)("design-system.page.table-page.title"),description:a(t)("design-system.page.table-page.description"),"back-to":"/design-system"},null,8,["title","description"]),e("section",B,[e("h6",D,o(a(t)("design-system.section.table-page.assembled")),1),e("p",H,o(a(t)("design-system.section.table-page.assembled_note")),1),i(V,{variant:"outlined",rounded:"lg"},{default:u(()=>[e("div",I,[i(_,{modelValue:l.value,"onUpdate:modelValue":s[0]||(s[0]=n=>l.value=n),label:a(t)("design-system.section.table-page.filter"),"prepend-inner-icon":a(w),variant:"outlined",density:"comfortable","hide-details":"",clearable:""},null,8,["modelValue","label","prepend-inner-icon"])]),i(C),i(P,{headers:f,items:p.value,"items-per-page":d.value,"item-value":"code",density:"comfortable",hover:"","hide-default-footer":"","no-data-text":a(t)("design-system.section.table-page.empty")},null,8,["items","items-per-page","no-data-text"]),i(E,{page:r.value,"page-size":d.value,total:p.value.length,"page-count":Math.max(1,Math.ceil(p.value.length/d.value)),"onUpdate:page":s[1]||(s[1]=n=>r.value=n),"onUpdate:pageSize":s[2]||(s[2]=n=>{d.value=n,r.value=1})},null,8,["page","page-size","total","page-count"])]),_:1})]),e("section",A,[e("h6",U,o(a(t)("design-system.section.table-page.parts")),1),e("div",N,[e("div",L,[s[3]||(s[3]=e("span",{class:"ds-tag"},"filters",-1)),e("p",M,o(a(t)("design-system.section.table-page.part.filters")),1),s[4]||(s[4]=e("span",{class:"ds-spec"},"VCard > .filter-panel",-1))]),e("div",q,[s[5]||(s[5]=e("span",{class:"ds-tag"},"head",-1)),e("p",G,o(a(t)("design-system.section.table-page.part.head")),1),s[6]||(s[6]=e("span",{class:"ds-spec"},"11px / uppercase",-1))]),e("div",J,[s[7]||(s[7]=e("span",{class:"ds-tag"},"rows",-1)),e("p",O,o(a(t)("design-system.section.table-page.part.rows")),1),s[8]||(s[8]=e("span",{class:"ds-spec"},"hover, @click:row",-1))]),e("div",W,[s[9]||(s[9]=e("span",{class:"ds-tag"},"footer",-1)),e("p",F,o(a(t)("design-system.section.table-page.part.footer")),1),s[10]||(s[10]=e("span",{class:"ds-spec"},"TablePaginationBar",-1))])])]),e("section",K,[e("h6",X,o(a(t)("design-system.section.table-page.placement")),1),e("p",$,o(a(t)("design-system.section.table-page.placement_note")),1),i(b,{code:j,lang:"vue"}),s[11]||(s[11]=e("div",{class:"ds-gap"},null,-1)),i(b,{code:Q,lang:"vue"})])])]),_:1}))}}),ue=x(Y,[["__scopeId","data-v-0e2915e0"]]);export{ue as default};
