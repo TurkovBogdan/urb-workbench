@@ -9,6 +9,7 @@ import { IconChevronRight } from '@tabler/icons-vue'
 // a borderless heading row; card — a surface-hi fill in the header.
 // `color`/`activeColor` override the header color (title + chevron) at rest and
 // on hover — for specific interfaces; when unset → the variant's theme colors.
+// `dense` tightens the header and content for stacks of many small spoilers.
 type Variant = 'default' | 'minimal' | 'card'
 
 const model = defineModel<boolean>({ default: false })
@@ -16,6 +17,7 @@ const model = defineModel<boolean>({ default: false })
 const props = withDefaults(defineProps<{
   title?: string
   variant?: Variant
+  dense?: boolean
   disabled?: boolean
   color?: string
   activeColor?: string
@@ -37,7 +39,7 @@ function toggle() {
 <template>
   <div
     class="spoiler"
-    :class="[`spoiler--${variant}`, { 'spoiler--open': model, 'spoiler--disabled': disabled }]"
+    :class="[`spoiler--${variant}`, { 'spoiler--open': model, 'spoiler--disabled': disabled, 'spoiler--dense': dense }]"
     :style="colorVars"
   >
     <button
@@ -47,7 +49,7 @@ function toggle() {
       :aria-expanded="model"
       @click="toggle"
     >
-      <IconChevronRight class="spoiler__chevron" :size="16" :stroke-width="2" />
+      <IconChevronRight class="spoiler__chevron" :size="dense ? 14 : 16" :stroke-width="2" />
       <span class="spoiler__title">
         <slot name="title">{{ title }}</slot>
       </span>
@@ -184,5 +186,31 @@ function toggle() {
 
 .spoiler--minimal .spoiler__content {
   padding: 4px 0 8px 24px;
+}
+
+.spoiler--dense .spoiler__head {
+  gap: 6px;
+  padding: 3px 8px;
+}
+
+.spoiler--dense .spoiler__title {
+  font-size: 12px;
+}
+
+.spoiler--dense .spoiler__content {
+  padding: 0 8px 6px 28px;
+  font-size: 12px;
+}
+
+.spoiler--dense.spoiler--card .spoiler__content {
+  padding-top: 6px;
+}
+
+.spoiler--dense.spoiler--minimal .spoiler__head {
+  padding: 2px 0;
+}
+
+.spoiler--dense.spoiler--minimal .spoiler__content {
+  padding: 2px 0 6px 20px;
 }
 </style>
