@@ -6,6 +6,7 @@ import { setupRoutePrefetch } from './prefetch'
 import { setupChunkReload } from './reload'
 import { designSystemRoutes } from './design-system'
 import { aboutRoutes } from '../features/about/routes'
+import { claudeCodeRoutes } from '../features/claude_code/routes'
 import { codexRoutes } from '../features/codex/routes'
 import { contentSearchRoutes } from '../features/content_search/routes'
 import { coreConnectorsRoutes } from '../features/core_connectors/routes'
@@ -44,6 +45,7 @@ const router = createRouter({
     ...researchRoutes,
     ...contentSearchRoutes,
     ...llmProvidersRoutes,
+    ...claudeCodeRoutes,
     ...workspacesRoutes,
     ...settingsRoutes,
     ...coreConnectorsRoutes,

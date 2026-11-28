@@ -15,6 +15,7 @@
   "module": {
     "no_fields": "This module has no user settings.",
     "title": {
+      "claude_code": "Claude Code agents",
       "content_search": "Content search",
       "core_connectors": "Integrations",
       "core_storage": "File storage",
@@ -22,6 +23,7 @@
       "llm_providers": "Language models"
     },
     "description": {
+      "claude_code": "Claude Code sessions run by the local claude CLI under the person's login: a live process per session, the stream of its answer, permission questions, the saved feed. Here — the CLI path, the new session defaults and the processes' life.",
       "content_search": "Finds links with search engines and fetches the pages as markdown — with the primary engine, and what it could not fetch, with the fallback one.",
       "core_connectors": "Connections to external services: keys, statuses, balance. Here — the time for polling the services; the connections themselves are on the “Integrations” page.",
       "core_storage": "File registration, dedup by content, ownership, soft deletion and cleanup.",

@@ -9,7 +9,7 @@ import { useLayoutStore } from '../store'
 import { useSettingsStore } from '@/stores/settings'
 import { useAppStore } from '@/stores/app'
 import { isGroup, isSection, type NavEntry, type NavLink, type NavSection, type NavSectionEntry } from '@/shared/nav'
-import { IconPalette, IconServerCog, IconClock, IconServerBolt, IconTypography, IconInfoCircle, IconChecklist, IconSitemap, IconBook2, IconAdjustments, IconPlugConnected, IconSearch, IconWorldWww, IconCategory, IconTelescope, IconMessages, IconBrain, IconMessageCog } from '@tabler/icons-vue'
+import { IconPalette, IconServerCog, IconClock, IconServerBolt, IconTypography, IconInfoCircle, IconChecklist, IconSitemap, IconBook2, IconAdjustments, IconPlugConnected, IconSearch, IconWorldWww, IconCategory, IconTelescope, IconMessages, IconBrain, IconMessageCog, IconTerminal2 } from '@tabler/icons-vue'
 
 const layout = useLayoutStore()
 const settings = useSettingsStore()
@@ -47,6 +47,7 @@ const navSections: NavSection[] = [
   { kind: 'section', code: 'research', labelKey: 'common.nav.research', order: 35 },
   { kind: 'section', code: 'content_search', labelKey: 'common.nav.content_search', order: 40 },
   { kind: 'section', code: 'llm', labelKey: 'common.nav.llm', order: 45 },
+  { kind: 'section', code: 'agents', labelKey: 'common.nav.agents', order: 47 },
   { kind: 'section', code: 'settings', labelKey: 'common.nav.settings', order: 50 },
   { kind: 'section', code: 'about', labelKey: 'common.nav.about', order: 60 },
   { kind: 'section', code: 'development', labelKey: 'common.nav.development', order: 70, devOnly: true },
@@ -72,6 +73,8 @@ const navEntries: NavSectionEntry[] = [
   { section: 'llm', order: 10, path: '/llm/chats', label: 'Chats', labelKey: 'llm_providers.nav_chats', icon: IconMessages },
   { section: 'llm', order: 20, path: '/llm/models', label: 'Models', labelKey: 'llm_providers.nav', icon: IconBrain },
   { section: 'llm', order: 30, path: '/llm/system-prompts', label: 'System prompts', labelKey: 'llm_providers.nav_prompts', icon: IconMessageCog },
+  // A session's page lies under the sessions' prefix and lights the item by itself.
+  { section: 'agents', order: 10, path: '/agents/sessions', label: 'Sessions', labelKey: 'claude_code.nav', icon: IconTerminal2 },
   { section: 'settings', order: 10, path: '/settings/interface', label: 'Interface', labelKey: 'settings.interface.nav', icon: IconTypography },
   { section: 'settings', order: 20, path: '/integrations', label: 'Integrations', labelKey: 'core_connectors.nav', icon: IconPlugConnected },
   { section: 'settings', order: 30, path: '/settings/modules', label: 'Modules', labelKey: 'settings.nav_modules', icon: IconAdjustments },

@@ -1,0 +1,169 @@
+{
+  "nav": "Sessions",
+  "sessions": {
+    "page": {
+      "title": "Agent sessions",
+      "description": "Claude Code sessions run by the local claude CLI under your login: the project directory, the MCP servers and the feed of each session"
+    },
+    "action": {
+      "new": "New session"
+    },
+    "col": {
+      "title": "Session",
+      "cwd": "Directory",
+      "model": "Model",
+      "status": "Status",
+      "turns": "Messages",
+      "activity": "Activity"
+    },
+    "list": {
+      "empty": "No sessions yet",
+      "untitled": "Untitled"
+    },
+    "form": {
+      "title": "New session",
+      "create": "Create"
+    }
+  },
+  "session": {
+    "page": {
+      "title": "Session"
+    },
+    "default_model": "CLI default model",
+    "live": "Process running",
+    "settings": "Session settings",
+    "settings_hint": "New settings apply from the next message: the running process stops and resumes the conversation with them.",
+    "settings_saved": "Settings saved",
+    "action": {
+      "settings": "Settings",
+      "stop": "Stop the process",
+      "delete": "Delete",
+      "interrupt": "Interrupt"
+    },
+    "delete": {
+      "title": "Delete the session?",
+      "text": "The session “{title}” is deleted together with its feed. The Claude Code transcript in ~/.claude stays."
+    }
+  },
+  "status": {
+    "idle": "Waiting for a message",
+    "running": "Working",
+    "waiting": "Waiting for permission",
+    "error": "Error"
+  },
+  "mode": {
+    "default": "Ask",
+    "acceptEdits": "Edits without asking",
+    "plan": "Plan only",
+    "dontAsk": "Don't ask, deny",
+    "bypassPermissions": "No checks",
+    "auto": "Auto"
+  },
+  "mode_hint": {
+    "default": "Before a tool that needs permission, the agent asks you in the feed.",
+    "acceptEdits": "File edits and simple filesystem commands without asking; the rest is asked.",
+    "plan": "The agent only reads and makes a plan, changes nothing.",
+    "dontAsk": "Whatever would be asked is denied without asking.",
+    "bypassPermissions": "No questions and no checks. Only for a directory you can afford to lose.",
+    "auto": "The CLI's classifier decides on permissions instead of you."
+  },
+  "fields": {
+    "title": "Title",
+    "title_hint": "Optional: without it the session is named after the first message",
+    "cwd": "Working directory",
+    "cwd_hint": "An absolute path to the project directory: the agent reads and edits files there",
+    "model": "Model",
+    "model_hint": "An alias (opus, sonnet, haiku) or a model id. Empty — the CLI's default model",
+    "permission_mode": "Permission mode",
+    "mcp": "The installation's MCP servers",
+    "mcp_hint": "The agent gets their tools on top of its own",
+    "mcp_none": "The installation has no MCP servers",
+    "inherit_mcp": "Also the servers of the Claude Code settings",
+    "inherit_mcp_hint": "Your servers from ~/.claude.json and the project's .mcp.json. Unchecked — the agent gets only the ones chosen above",
+    "workspace": "Workspace for workbench",
+    "workspace_hint": "The workbench server starts with this workspace. Empty — the agent picks one itself",
+    "system_prompt_append": "System prompt addition",
+    "system_prompt_append_hint": "Appended to Claude Code's system prompt"
+  },
+  "cli": {
+    "found": "CLI {version} · {path}",
+    "missing": "The claude CLI is not found: {error}. Set its path in the module settings."
+  },
+  "feed": {
+    "empty": "Write the first message",
+    "you": "You",
+    "subagent": "Subagent · {model}",
+    "subagent_task": "Subagent task",
+    "thinking": "Reasoning",
+    "tool_error": "Error",
+    "arguments": "Arguments",
+    "result": "Result",
+    "permission": "Permission question",
+    "permission_tool": "The agent asks permission for {tool}",
+    "allow": "Allow",
+    "deny": "Deny",
+    "allowed": "Allowed",
+    "denied": "Denied",
+    "unanswered": "Not answered",
+    "result_done": "Turn done · {cost} · {time} · steps: {steps}",
+    "result_error": "The turn ended with an error {subtype}",
+    "result_interrupted": "The turn was interrupted",
+    "started": "Process started: {details}",
+    "working": "The agent is working…",
+    "placeholder": "Message to the agent…",
+    "seconds": "{s} s"
+  },
+  "error": {
+    "session": {
+      "not_found": "There is no session #{id}",
+      "busy": "Session #{id} is still running a turn — wait for it or interrupt it"
+    },
+    "cwd": {
+      "invalid": "There is no directory “{cwd}” — an absolute path to an existing directory is needed"
+    },
+    "permission": {
+      "mode_unknown": "Unknown permission mode “{mode}”",
+      "not_pending": "This question is no longer waiting for an answer"
+    },
+    "server": {
+      "unknown": "The installation has no MCP server “{code}”"
+    },
+    "turn": {
+      "empty": "The message is empty",
+      "not_running": "There is nothing to interrupt now"
+    },
+    "runtime": {
+      "limit": "Every process is busy with a turn — wait until one is free"
+    }
+  },
+  "setting": {
+    "cli_path": {
+      "label": "Path to the claude CLI",
+      "description": "Empty — claude from PATH or ~/.local/bin."
+    },
+    "default_model": {
+      "label": "Default model",
+      "description": "An alias (opus, sonnet, haiku) or a model id for a new session. Empty — the CLI's default model."
+    },
+    "default_permission_mode": {
+      "label": "Default permission mode",
+      "description": "What a new session asks about before a tool runs.",
+      "option": {
+        "default": "Ask",
+        "acceptEdits": "Edits without asking",
+        "plan": "Plan only",
+        "dontAsk": "Don't ask, deny",
+        "bypassPermissions": "No checks",
+        "auto": "Auto"
+      }
+    },
+    "idle_minutes": {
+      "label": "Minutes before an idle process stops",
+      "description": "The next message starts the process again and resumes the conversation."
+    },
+    "max_live": {
+      "label": "Live processes at once",
+      "description": "A message to one more session stops an idle process; if all are busy with turns, it is refused."
+    }
+  }
+}
