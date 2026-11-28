@@ -3,8 +3,8 @@
 The application's modules are stacked, and the stack is what lets one be removed or added without
 touching its neighbours:
 
-- level 1 — ``workspace``, ``notes``, ``content_search``, ``llm_providers``: the base entities,
-  importing no application module;
+- level 1 — ``workspace``, ``notes``, ``content_search``, ``llm_providers``, ``claude_code``: the
+  base entities, importing no application module;
 - level 2 — ``tasks``, ``codex``, ``research``: domains on top of them;
 - level 3 — ``workbench``: the agent surface, built on every domain below it.
 
@@ -39,6 +39,7 @@ LEVELS = {
     "notes": 1,
     "content_search": 1,
     "llm_providers": 1,
+    "claude_code": 1,
     "tasks": 2,
     "codex": 2,
     "research": 2,

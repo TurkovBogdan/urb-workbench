@@ -8,6 +8,7 @@ match what the server actually brings up.
 from __future__ import annotations
 
 from src.core.module import Module
+from src.modules.claude_code import ClaudeCodeModule
 from src.modules.codex import CodexModule
 from src.modules.content_search import ContentSearchModule
 from src.modules.core_changes import CoreChangesModule
@@ -50,6 +51,7 @@ def build_modules() -> list[Module]:
     fetching the pages as markdown through the engines of ``core_connectors``,
     ``llm_providers`` — language model calls through the connectors of ``core_connectors``, their
     journal, the model registry, system prompts and chats,
+    ``claude_code`` — Claude Code sessions run by the local CLI, with their saved feeds,
     ``tasks`` — the task store inside a workspace (groups, task tree, plan and journal),
     ``codex`` — development rules shared across projects, mounted into workspaces,
     ``research`` — researches with areas, searches, reviewed sources and notes over the runs and
@@ -59,7 +61,7 @@ def build_modules() -> list[Module]:
     A new module — add an instance to the list.
 
     **The order is dependencies, not taste.** Level-1 modules (``workspace``, ``notes``,
-    ``content_search``, ``llm_providers``) come
+    ``content_search``, ``llm_providers``, ``claude_code``) come
     before the ones that reference them: the ``configure()`` of the modules above registers their
     counters in the workspace, and there is nothing to register into in a module not yet built.
     ``workbench`` (level 3) is last: it serves every domain module below it. Between other modules'
@@ -91,6 +93,7 @@ def build_modules() -> list[Module]:
         NotesModule(),
         ContentSearchModule(),
         LlmProvidersModule(),
+        ClaudeCodeModule(),
         TasksModule(),
         CodexModule(),
         ResearchModule(),
