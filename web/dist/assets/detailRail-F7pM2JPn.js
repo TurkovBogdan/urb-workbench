@@ -1,1 +1,0 @@
-import{de as n,d8 as l,dd as u,dg as o,ez as s,du as d,dE as f}from"./index-CNE6B31a.js";const a=f(null);function c(){return a}function r(t){const e=d(!1);n(()=>{e.value=!0}),l(()=>{e.value=!0}),u(()=>{e.value=!1}),o(()=>{e.value=!1}),s(()=>{e.value&&(a.value=t())})}export{c as d,r as u};
