@@ -53,7 +53,6 @@
     }
   },
   "nav": {
-    "mcp": "MCP",
     "workspace": "Workspace",
     "data": "Data",
     "tasks": "Tasks",
@@ -61,7 +60,7 @@
     "research": "Research",
     "content_search": "Content search",
     "settings": "Settings",
-    "about": "About",
+    "app": "Application",
     "development": "Development"
   },
   "action": {
