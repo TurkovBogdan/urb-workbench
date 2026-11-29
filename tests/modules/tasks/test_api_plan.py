@@ -17,7 +17,6 @@ from src.modules.tasks.constants import (
     STATUS_DONE,
     TYPE_EXTENDED,
 )
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks.crud import journal as journal_crud
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import stage as stage_crud
@@ -258,7 +257,7 @@ async def test_task_detail_lists_the_live_notes_in_order_without_their_text(clie
     first = await note_crud.task_note_add(task_code=task.code, title="Схема", body="длинный текст")
     gone = await note_crud.task_note_add(task_code=task.code, title="Черновик")
     second = await note_crud.task_note_add(task_code=task.code, title="Разбор", description="Когда")
-    await notes_crud.note_delete(gone.code)
+    await note_crud.task_note_delete(gone.code)
 
     notes = (await client.get(f"{TASKS}/{task.code}")).json()["notes"]
 

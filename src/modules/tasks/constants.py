@@ -18,8 +18,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from src.modules.notes.constants import NOTE_CODE_PREFIX as NOTES_CODE_PREFIX
-
 # ── presentation code prefixes (the boundary, NOT storage — see tasks.codes) ──
 # The DB holds a bare hex code; the type word is put on at output and stripped at input.
 # There is no workspace prefix here: that entity belongs to the ``workspace`` module, and its type
@@ -32,8 +30,9 @@ GROUP_CODE_PREFIX = "TASKGROUP"
 TASK_CODE_PREFIX = "TASK"
 STAGE_CODE_PREFIX = "STAGE"
 JOURNAL_CODE_PREFIX = "JOURNAL"
-# A task note is a document of the ``notes`` module linked to a task; its code is that module's.
-NOTE_CODE_PREFIX = NOTES_CODE_PREFIX
+# A task note — a markdown document written at a task. The documents of the former ``notes`` module
+# moved here with this word and their codes: the texts quote them.
+NOTE_CODE_PREFIX = "NOTE"
 # A file of ``core_storage``, as it is written in a text and sent to the change feed. The storage
 # hands out bare codes and leaves the type word to its consumers.
 FILE_CODE_PREFIX = "FILE"
@@ -86,6 +85,15 @@ RESOLUTION_MAX = 1024
 # Width of columns holding a value from the vocabularies below (status/priority/type/actor). The
 # longest value is ``in_progress`` (11), with room for a future word or two.
 ENUM_VALUE_MAX = 16
+
+# ── notes of a task ──
+# A note is a document with sections, tables and diagrams, not a field of a form. Over any of these
+# is refused with the numbers, never cut: the end of a document is where its point or its file list
+# sits, and a silent cut takes exactly that.
+NOTE_TITLE_MAX = 128
+# What the note is about and when to open it — the line a reader decides by.
+NOTE_DESCRIPTION_MAX = 512
+NOTE_BODY_MAX = 65536
 
 # ── files of a task ──
 # A file's title in the task (not its name — the name the file came under is the storage's) and
@@ -264,7 +272,10 @@ __all__ = [
     "JOURNAL_TYPES_BLOCKING",
     "JOURNAL_TYPES_BY_AGENT",
     "JOURNAL_TYPES_OPENABLE",
+    "NOTE_BODY_MAX",
     "NOTE_CODE_PREFIX",
+    "NOTE_DESCRIPTION_MAX",
+    "NOTE_TITLE_MAX",
     "PLAN_MAX",
     "PRIORITY_BURNING",
     "PRIORITY_FROZEN",

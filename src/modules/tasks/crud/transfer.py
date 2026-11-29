@@ -13,7 +13,6 @@ from typing import Any
 from sqlalchemy import select
 
 from src.core.database import session_scope
-from src.modules.notes.models.note import Note
 from src.modules.tasks.models.file import TasksFile
 from src.modules.tasks.models.journal import TasksJournal
 from src.modules.tasks.models.link import TasksLink
@@ -75,31 +74,21 @@ async def journal_of(task_codes: Iterable[str]) -> list[TasksJournal]:
         return list((await s.execute(stmt)).scalars().all())
 
 
-async def live_notes_of(task_codes: Iterable[str]) -> list[tuple[TasksNote, Note]]:
-    """The live notes of the tasks with their documents, in each task's order."""
+async def live_notes_of(task_codes: Iterable[str]) -> list[TasksNote]:
+    """The live notes of the tasks, in each task's order."""
     wanted = _codes(task_codes)
     async with session_scope() as s:
         stmt = (
-            select(TasksNote, Note)
-            .join(Note, Note.code == TasksNote.note_code)
-            .where(TasksNote.task_code.in_(wanted), Note.deleted_at.is_(None))
+            select(TasksNote)
+            .where(TasksNote.task_code.in_(wanted), TasksNote.deleted_at.is_(None))
             .order_by(TasksNote.task_code, TasksNote.sort.desc(), TasksNote.created_at)
         )
-        return [(link, note) for link, note in (await s.execute(stmt)).all()]
+        return list((await s.execute(stmt)).scalars().all())
 
 
-async def notes_by_codes(codes: Iterable[str]) -> dict[str, tuple[Note, TasksNote | None]]:
-    """``note code → (document, its task link or None)`` for the codes taken here."""
-    wanted = _codes(codes)
-    if not wanted:
-        return {}
-    async with session_scope() as s:
-        stmt = (
-            select(Note, TasksNote)
-            .outerjoin(TasksNote, TasksNote.note_code == Note.code)
-            .where(Note.code.in_(wanted))
-        )
-        return {note.code: (note, link) for note, link in (await s.execute(stmt)).all()}
+async def notes_by_codes(codes: Iterable[str]) -> dict[str, TasksNote]:
+    """``note code → note`` for the codes taken here — a deleted one counts."""
+    return await rows_by_codes(TasksNote, codes)
 
 
 async def bindings_of(task_codes: Iterable[str]) -> dict[tuple[str, str], TasksFile]:

@@ -67,7 +67,10 @@ from src.modules.tasks.constants import (
     GROUP_TASK_DISPOSALS,
     ICON_MAX,
     JOURNAL_CODE_PREFIX,
+    NOTE_BODY_MAX,
     NOTE_CODE_PREFIX,
+    NOTE_DESCRIPTION_MAX,
+    NOTE_TITLE_MAX,
     SORT_DEFAULT,
     STAGE_CODE_PREFIX,
     TASK_CODE_PREFIX,
@@ -76,11 +79,6 @@ from src.modules.tasks.constants import (
     TASK_TYPE_DEFAULT,
     TITLE_MAX,
 )
-from src.modules.notes.constants import BODY_MAX as NOTE_BODY_MAX
-from src.modules.notes.constants import DESCRIPTION_MAX as NOTE_DESCRIPTION_MAX
-from src.modules.notes.constants import TITLE_MAX as NOTE_TITLE_MAX
-from src.modules.notes.crud import note as notes_crud
-from src.modules.notes.models.note import Note
 from src.modules.tasks import files as task_files
 from src.modules.tasks.crud import file as file_crud
 from src.modules.tasks.crud import group as group_crud
@@ -115,6 +113,7 @@ from src.modules.tasks.dto import (
     TaskNoteRow,
     TaskRow,
 )
+from src.modules.tasks.models.note import TasksNote
 from src.modules.tasks.models.task import TasksTask
 from src.modules.tasks.transfer.api import router as transfer_router
 from src.modules.workspace.constants import WORKSPACE_CODE_PREFIX
@@ -1139,8 +1138,7 @@ async def delete_journal_entry(code: str) -> Response:
 
 
 # ── task notes ────────────────────────────────────────────────────────────────
-# The document is the ``notes`` module's; these routes are the task's view of it. They, not
-# ``/internal/notes``, serve the task page: only here is it known whose note it is, and that a
+# A note is reached through its task: a code of another task's note is not found here, and a
 # deleted task's notes are read but not changed.
 
 
@@ -1175,15 +1173,15 @@ def _note_code(value: str) -> str:
     return _bare(value, NOTE_CODE_PREFIX) or ""
 
 
-async def _task_note(task: str, note: str) -> Note:
+async def _task_note(task: str, note: str) -> TasksNote:
     """A live note of this task, or 404 — a note of another task is not found here either."""
-    row = await notes_crud.note_get(note)
-    if row is None or await note_crud.task_note_task(note) != task:
+    row = await note_crud.task_note_get(note)
+    if row is None or row.task_code != task:
         raise ApiError.not_found("Task note not found", code=NOTE_NOT_FOUND)
     return row
 
 
-def _note_detail(row: Note, task: str) -> TaskNoteDetail:
+def _note_detail(row: TasksNote, task: str) -> TaskNoteDetail:
     return TaskNoteDetail(**TaskNoteRow.model_validate(row).model_dump(), task_code=task, body=row.body)
 
 
@@ -1215,7 +1213,7 @@ async def update_task_note(code: str, note: str, payload: TaskNotePatchBody) -> 
     note_bare = _note_code(note)
     await _task_note(bare, note_bare)
     try:
-        row = await notes_crud.note_update(
+        row = await note_crud.task_note_update(
             note_bare, title=payload.title, description=payload.description, body=payload.body
         )
     except ValueError as error:
@@ -1232,7 +1230,7 @@ async def delete_task_note(code: str, note: str) -> Response:
     _live(await _require_task(bare))
     note_bare = _note_code(note)
     await _task_note(bare, note_bare)
-    await notes_crud.note_delete(note_bare)
+    await note_crud.task_note_delete(note_bare)
     return Response(status_code=204)
 
 

@@ -23,7 +23,6 @@ from sqlalchemy import func, select
 
 from src.core.database import session_scope, write_scope
 from src.core.utils.text import control_character
-from src.modules.notes.models.note import Note
 from src.modules.tasks.codes import tagged
 from src.modules.tasks.constants import (
     FILE_CODE_PREFIX,
@@ -107,9 +106,8 @@ async def _require_place(
             "name a note or a stage, not both.",
         )
     if note_code:
-        link = await s.get(TasksNote, note_code)
-        note = await s.get(Note, note_code)
-        if link is None or link.task_code != task_code or note is None or note.deleted_at:
+        note = await s.get(TasksNote, note_code)
+        if note is None or note.task_code != task_code or note.deleted_at:
             raise TaskRuleError(
                 FILE_FOREIGN_PLACE,
                 f"{tagged(NOTE_CODE_PREFIX, note_code)} is not a live note of {_task(task_code)}.",

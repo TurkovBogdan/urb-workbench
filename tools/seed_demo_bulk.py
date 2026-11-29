@@ -19,7 +19,6 @@ import random
 
 from src.modules.codex.constants import BODY_MAX as CODEX_BODY_MAX
 from src.modules.codex.constants import DESCRIPTION_MAX as CODEX_DESCRIPTION_MAX
-from src.modules.notes.constants import BODY_MAX as NOTE_BODY_MAX
 from src.modules.tasks.constants import (
     BODY_MAX as STAGE_BODY_MAX,
     CONSTRAINTS_MAX,
@@ -32,6 +31,7 @@ from src.modules.tasks.constants import (
     JOURNAL_FACT,
     JOURNAL_FINDING,
     JOURNAL_REMARK,
+    NOTE_BODY_MAX,
     PLAN_MAX,
     PRIORITY_BURNING,
     PRIORITY_FROZEN,

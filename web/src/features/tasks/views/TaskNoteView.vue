@@ -30,12 +30,12 @@ import { usePrint } from '@/composables/usePrint'
 import type { Change } from '@/stores/changes'
 import { providePreviewWorkspace } from '@/stores/preview'
 import { useStorageStore } from '@/stores/storage'
-import { NOTE_BODY_MAX, NOTE_DESCRIPTION_MAX, NOTE_TITLE_MAX } from '@/features/notes/labels'
 
 import TaskFieldConflictDialog from '../components/TaskFieldConflictDialog.vue'
 import { getTask, getTaskNote, patchTaskNote, type TaskDetail, type TaskNoteDetail, type TaskNotePatch } from '../api'
 import { TASK_DOCUMENT_FEATURES } from '../editor'
 import { taskFileAttach, taskFileEditor, taskFileRefuse } from '../fileAttach'
+import { NOTE_BODY_MAX, NOTE_DESCRIPTION_MAX, NOTE_TITLE_MAX } from '../labels'
 
 /** Silence in a field after which the typed text is sent — the same pause as on the task page. */
 const TYPING_PAUSE = 700
@@ -242,8 +242,8 @@ async function saveForPrint(): Promise<void> {
 }
 
 // ── Live updates ──────────────────────────────────────────────────────────────
-// The agent edits a note by parts (`content_*`) and renames it (`task_note_update`): the document
-// changes as `notes.note`. The task's own changes matter too — a deleted task makes the note read-only.
+// The agent edits a note by parts (`content_*`) and renames it (`task_note_update`): the note changes
+// as `tasks.note`. The task's own changes matter too — a deleted task makes the note read-only.
 function concernsThisNote(change: Change): boolean {
   if (change.ids.length === 0) return true
   if (change.entity === 'tasks.task') return change.ids.includes(taskCode.value)
@@ -256,7 +256,7 @@ async function reloadLive(): Promise<void> {
 }
 
 useChangeSubscription({
-  entities: ['notes.note', 'tasks.note', 'tasks.task'],
+  entities: ['tasks.note', 'tasks.task'],
   match: concernsThisNote,
   onChange: () => { void reloadLive() },
   onResync: () => { void reloadLive() },

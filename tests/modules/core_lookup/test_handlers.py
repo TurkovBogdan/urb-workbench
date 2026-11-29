@@ -36,7 +36,6 @@ def _code(n: int) -> str:
 async def db(config: Config):
     db_engine = await init_database(config)
     import src.modules.codex.models  # noqa: F401
-    import src.modules.notes.models  # noqa: F401
     import src.modules.tasks.models  # noqa: F401
     import src.modules.workspace.models  # noqa: F401
 
@@ -72,9 +71,8 @@ async def _world() -> None:
     entry and a live note, a deleted group, a deleted note on a live task, a mounted codex with a
     live and a deleted note. There: a group, a task with a stage, an entry and a note, a deleted
     task, a codex mounted only there. Nowhere: a codex mounted nowhere, a codex whose mount here
-    is switched off (with a note), a document no task holds."""
+    is switched off (with a note)."""
     from src.modules.codex.models import Codex, CodexMount, CodexNote
-    from src.modules.notes.models.note import Note
     from src.modules.tasks.models import (
         TasksGroup,
         TasksJournal,
@@ -100,8 +98,6 @@ async def _world() -> None:
         TasksStage(code="0000000006", task_code="0000000002", number=1, title="Stage", description="s"),
         TasksStage(code="0000000007", task_code="0000000004", number=1, title="Orphaned stage"),
         TasksJournal(code="0000000008", task_code="0000000002", type="fact", title="Entry", body="b"),
-        Note(code="0000000009", title="Note", description="n"),
-        Note(code="000000000A", title="Loose note"),
         Codex(code="000000000B", segment="python", title="Python", description="rules"),
         Codex(code="000000000C", segment="vue", title="Vue"),
         Codex(code="000000000D", segment="off", title="Switched off"),
@@ -109,19 +105,16 @@ async def _world() -> None:
         TasksGroup(code="0000000010", workspace_code="BBBBBBBBBB", title="Foreign group"),
         TasksStage(code="0000000011", task_code="0000000003", number=1, title="Foreign stage"),
         TasksJournal(code="0000000012", task_code="0000000003", type="fact", title="Foreign entry"),
-        Note(code="0000000013", title="Foreign note"),
         TasksGroup(
             code="0000000014", workspace_code="AAAAAAAAAA", title="Old group", deleted_at=DELETED_AT
         ),
         TasksJournal(code="0000000015", task_code="0000000004", type="fact", title="Old entry"),
-        Note(code="0000000016", title="Deleted note", deleted_at=DELETED_AT),
-        Note(code="0000000017", title="Note of an old task"),
     )
     await _add(
-        TasksNote(note_code="0000000009", task_code="0000000002", sort=1),
-        TasksNote(note_code="0000000013", task_code="0000000003", sort=1),
-        TasksNote(note_code="0000000016", task_code="0000000002", sort=2),
-        TasksNote(note_code="0000000017", task_code="0000000004", sort=1),
+        TasksNote(code="0000000009", task_code="0000000002", title="Note", description="n", sort=1),
+        TasksNote(code="0000000013", task_code="0000000003", title="Foreign note", sort=1),
+        TasksNote(code="0000000016", task_code="0000000002", title="Deleted note", sort=2, deleted_at=DELETED_AT),
+        TasksNote(code="0000000017", task_code="0000000004", title="Note of an old task", sort=1),
         CodexNote(code="000000000E", codex_code="000000000B", segment="tests", title="Tests"),
         CodexNote(code="0000000018", codex_code="000000000D", segment="off-note", title="Off note"),
         CodexNote(
@@ -207,8 +200,6 @@ async def test_every_type_answers_with_its_title_description_and_page(db, regist
         ("JOURNAL@00000000FF", "not_found"),
         ("CODEX@00000000FF", "not_found"),
         ("WORKSPACE@00000000FF", "not_found"),
-        # A document no task holds has no workspace and no page.
-        ("NOTE@000000000A", "not_found"),
         # Every type bound to a workspace refuses the other one — each by its own route to it.
         ("TASK@0000000003", "foreign_scope"),
         ("TASKGROUP@0000000010", "foreign_scope"),
@@ -321,7 +312,6 @@ SCALED = 25
 async def _scaled_world() -> dict[str, list[str]]:
     """``SCALED`` live rows of every type here, codes by type word."""
     from src.modules.codex.models import CodexNote
-    from src.modules.notes.models.note import Note
     from src.modules.tasks.models import TasksGroup, TasksJournal, TasksNote, TasksStage, TasksTask
     from src.modules.workspace.models.workspace import Workspace
 
@@ -330,7 +320,6 @@ async def _scaled_world() -> dict[str, list[str]]:
         *(Workspace(code=_code(0x600 + n), title=f"W{n}") for n in n_range),
         *(TasksTask(code=_code(0x100 + n), workspace_code="AAAAAAAAAA", title=f"T{n}") for n in n_range),
         *(TasksGroup(code=_code(0x400 + n), workspace_code="AAAAAAAAAA", title=f"G{n}") for n in n_range),
-        *(Note(code=_code(0x500 + n), title=f"N{n}") for n in n_range),
     )
     await _add(
         *(TasksStage(code=_code(0x200 + n), task_code=_code(0x100 + n), number=1, title=f"S{n}") for n in n_range),
@@ -338,7 +327,7 @@ async def _scaled_world() -> dict[str, list[str]]:
             TasksJournal(code=_code(0x300 + n), task_code=_code(0x100 + n), type="fact", title=f"J{n}")
             for n in n_range
         ),
-        *(TasksNote(note_code=_code(0x500 + n), task_code=_code(0x100 + n), sort=1) for n in n_range),
+        *(TasksNote(code=_code(0x500 + n), task_code=_code(0x100 + n), title=f"N{n}", sort=1) for n in n_range),
         *(
             CodexNote(code=_code(0x700 + n), codex_code="000000000B", segment=f"n{n}", title=f"C{n}")
             for n in n_range

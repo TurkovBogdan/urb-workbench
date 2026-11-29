@@ -33,22 +33,21 @@ from src.modules.core_transfer.constants import CHOICE_UPDATE
 from src.modules.core_transfer.container import ArchiveReader
 from src.modules.core_transfer.files import FILE_RECODE, FILE_REUSE, FileVerdict, release_taken, take_file
 from src.modules.core_transfer.rows import clip_to_columns, json_to_values, moment
-from src.modules.notes.constants import BODY_MAX as NOTE_BODY_MAX
-from src.modules.notes.constants import DESCRIPTION_MAX as NOTE_DESCRIPTION_MAX
-from src.modules.notes.constants import TITLE_MAX as NOTE_TITLE_MAX
-from src.modules.notes.crud.note import note_put
-from src.modules.notes.models.note import Note
 from src.modules.tasks.codes import new_code
 from src.modules.tasks.constants import (
     FILE_CODE_PREFIX,
     FILE_STORE,
     JOURNAL_CODE_PREFIX,
+    NOTE_BODY_MAX,
     NOTE_CODE_PREFIX,
+    NOTE_DESCRIPTION_MAX,
+    NOTE_TITLE_MAX,
     STAGE_CODE_PREFIX,
     TASK_CODE_PREFIX,
 )
 from src.modules.tasks.crud import transfer as transfer_crud
 from src.modules.tasks.crud.link import bottom_sort
+from src.modules.tasks.crud.note import task_note_put
 from src.modules.tasks.crud.task import _carry_children
 from src.modules.tasks.file_owner import task_owner, tasks_files_lock
 from src.modules.tasks.models.file import TasksFile
@@ -137,7 +136,7 @@ async def apply_plan(
     for row in content.notes:
         code = row["note"]["code"]
         keeps = code not in plan.local_notes or updates(NOTE_CODE_PREFIX, code)
-        note_code[code] = code if keeps else await codes.fresh(Note)
+        note_code[code] = code if keeps else await codes.fresh(TasksNote)
 
     async def follower(code: str, owner: str, local: dict[str, Any], model: Any) -> str:
         """A stage's or an entry's code: kept unless another task holds it."""
@@ -340,7 +339,6 @@ async def _write_rows(s, plan: ImportPlan, report: ImportReport, refs, reader: A
     for row in content.notes:
         archived_code = row["note"]["code"]
         final = note_code[archived_code]
-        owner = task_code[row["link"]["task_code"]]
         values = {
             "title": row["note"].get("title") or "",
             "description": row["note"].get("description") or "",
@@ -352,17 +350,13 @@ async def _write_rows(s, plan: ImportPlan, report: ImportReport, refs, reader: A
             if len(values[name]) > limit:
                 values[name] = values[name][:limit]
                 report.truncated.append({"entity": "note", "code": f"{NOTE_CODE_PREFIX}@{final}", "field": name})
-        existed = await s.get(Note, final) is not None
-        await note_put(final, title=values["title"], description=values["description"], body=values["body"],
-                       created_at=moment(row["note"].get("created_at")), session=s)
-        link = await s.get(TasksNote, final)
-        sort = row["link"]["sort"]
-        if link is None:
-            s.add(TasksNote(note_code=final, task_code=owner, sort=sort,
-                            created_at=moment(row["link"].get("created_at")) or now))
-        else:
-            link.task_code = owner
-            link.sort = sort
+        existed = await s.get(TasksNote, final) is not None
+        # The note's time of creation is the document's; an archive without one falls back to its
+        # link's, as the two halves of format 1 carry one each.
+        created_at = moment(row["note"].get("created_at")) or moment(row["link"].get("created_at")) or now
+        await task_note_put(final, task_code=task_code[row["link"]["task_code"]], sort=row["link"]["sort"],
+                            title=values["title"], description=values["description"], body=values["body"],
+                            created_at=created_at, session=s)
         if existed:
             report.updated["notes"] += 1
         else:

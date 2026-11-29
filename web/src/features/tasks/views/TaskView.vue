@@ -526,10 +526,6 @@ function concernsThisTask(change: Change): boolean {
     case 'tasks.journal':
     case 'tasks.note':
       return touches([row.code])
-    // A note's own edits — a rename, a new description, a soft delete — carry no task ref: the
-    // document does not know its task. The cards on screen are matched by their codes.
-    case 'notes.note':
-      return row.notes.some((note) => change.ids.includes(note.code))
     case 'tasks.group':
       return touches([row.group_code, row.workspace_code])
     default:
@@ -543,7 +539,7 @@ async function reloadLive(): Promise<void> {
 }
 
 useChangeSubscription({
-  entities: ['tasks.task', 'tasks.link', 'tasks.stage', 'tasks.journal', 'tasks.note', 'notes.note', 'tasks.group'],
+  entities: ['tasks.task', 'tasks.link', 'tasks.stage', 'tasks.journal', 'tasks.note', 'tasks.group'],
   match: concernsThisTask,
   onChange: (changes) => {
     if (changes.some((change) => change.entity !== 'tasks.group')) void reloadLive()

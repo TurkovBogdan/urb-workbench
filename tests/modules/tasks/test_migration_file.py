@@ -2,8 +2,8 @@
 
 The table joins three chains — ``tasks``, ``notes`` and ``core_storage`` — so what can go quietly
 wrong is the order between them, the one-place check and the cascades. All of it is exercised on
-the migrated schema, not read from its definition; the shape is compared with the model's, since
-the db suites build from the models and would stay green on a revision that drifted.
+the migrated schema, not read from its definition; the shape at the heads is compared with the
+model's, since the db suites build from the models and would stay green on a revision that drifted.
 """
 
 from __future__ import annotations
@@ -79,6 +79,17 @@ def _model_shape() -> dict:
     }
 
 
+def _revision_shape() -> dict:
+    """The table as this revision makes it: the model's, with the note FK still on ``notes`` —
+    ``tsm_015`` moves it to ``tasks_note``."""
+    shape = _model_shape()
+    shape["foreign_keys"] = sorted(
+        (name, "notes" if name == "fk_tasks_file_note_code" else table, ondelete)
+        for name, table, ondelete in shape["foreign_keys"]
+    )
+    return shape
+
+
 async def _seed(engine) -> None:
     await _rows(
         engine,
@@ -129,7 +140,7 @@ async def _cycle(engine) -> None:
     await _migrate(engine, runner, _BEFORE, down=True)
     assert await _shape(engine) == {}
     await _migrate(engine, runner, _AFTER)
-    assert await _shape(engine) == _model_shape()
+    assert await _shape(engine) == _revision_shape()
 
     await _seed(engine)
     assert await _rows(

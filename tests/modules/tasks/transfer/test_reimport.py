@@ -13,7 +13,6 @@ from src.modules.core_storage.services.registration import file_register_bytes
 from src.modules.core_storage.dto import Owner
 from src.modules.core_transfer import errors
 from src.modules.core_transfer.errors import TransferError
-from src.modules.notes.crud.note import note_get
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import stage as stage_crud
 from src.modules.tasks.crud import task as task_crud
@@ -73,7 +72,7 @@ async def test_update_writes_the_archive_over_and_keeps_what_is_only_here(rich, 
     assert await _task_count() == count
     assert (await task_crud.task_get(rich.root)).title == "Перенос задачи"
     assert await stage_crud.stage_get(extra_stage.code) is not None
-    assert await note_get(extra_note.code) is not None
+    assert await note_crud.task_note_get(extra_note.code) is not None
     assert report.recoded == []
     assert report.updated["tasks"] == 2 and report.created["tasks"] == 0
 
@@ -101,7 +100,7 @@ async def test_replace_makes_a_copy_and_moves_the_references(rich, tmp_path):
     assert task_owner(copy) in {place.owner for place in await file_owners(rich.task_file)}
     # The original is untouched.
     assert (await task_crud.task_get(rich.root)).context.count(f"NOTE@{rich.notes[0]}") == 1
-    note_body = (await note_get(note_copy.split("@")[1])).body
+    note_body = (await note_crud.task_note_get(note_copy.split("@")[1])).body
     assert f"TASK@{copy}" in note_body and moved[f"STAGE@{rich.stages[1]}"] in note_body
 
 

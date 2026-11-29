@@ -22,7 +22,6 @@ from src.modules.core_storage.services.files import file_delete, file_get
 from src.modules.core_storage.services.ownership import file_owners
 from src.modules.core_transfer import errors
 from src.modules.core_transfer.errors import TransferError
-from src.modules.notes.crud.note import note_delete
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import task as task_crud
 from src.modules.tasks.crud import transfer as transfer_crud
@@ -240,7 +239,7 @@ async def test_a_file_whose_note_was_deleted_travels_without_a_place(rich, tmp_p
     doomed = await note_crud.task_note_add(task_code=rich.root, title="Уйдёт")
     attached = await task_file_attach_bytes(rich.root, b"doomed note bytes", filename="d.txt",
                                             place=FilePlace(note_code=doomed.code))
-    await note_delete(doomed.code)
+    await note_crud.task_note_delete(doomed.code)
     exported = await export_task(rich.root, tmp_path / "a.utsk")
     row = next(r for r in read_rows(exported.path, "rows/files.jsonl") if r["binding"]["file_code"] == attached.file_code)
     assert row["binding"]["note_code"] is None

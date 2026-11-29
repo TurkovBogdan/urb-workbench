@@ -49,6 +49,10 @@ export const BODY_MAX = 8192
 export const STAGE_EVIDENCE_MAX = 1024
 export const JOURNAL_BODY_MAX = 2048
 export const JOURNAL_RESOLUTION_MAX = 1024
+// A task note: the backend refuses past these, it never cuts — the end of a document is its point.
+export const NOTE_TITLE_MAX = 128
+export const NOTE_DESCRIPTION_MAX = 512
+export const NOTE_BODY_MAX = 65536
 
 // ── Order ─────────────────────────────────────────────────────────────────────
 // The step the backend renumbers a sibling row with (`constants.py::SORT_STEP`). The store needs

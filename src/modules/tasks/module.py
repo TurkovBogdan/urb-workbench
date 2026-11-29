@@ -4,12 +4,13 @@
 and tasks hold a ``workspace_code`` pointing at it, and no query crosses workspaces. There is no
 reverse dependency and cannot be: the lower-level module knows nothing about tasks.
 
-Five tables: ``tasks_group`` → ``tasks`` (the task itself, named after the module — ``tasks_task``
+Seven tables: ``tasks_group`` → ``tasks`` (the task itself, named after the module — ``tasks_task``
 would be a stutter), the task's place in the tree is split out into ``tasks_link`` (an edge:
 parent + position), and the work plan into ``tasks_stage`` (stages) and ``tasks_journal``
-(journal); ``tasks_note`` and ``tasks_file`` say which notes of ``notes`` and which files of
-``core_storage`` a task holds. The schema is built by ``tsm_*`` migrations on portable types — the chain runs on both
-SQLite (dev) and PostgreSQL. It starts at ``tsm_001_group``: the module does not create the
+(journal); ``tasks_note`` keeps the task's notes — documents written at it — and ``tasks_file``
+says which files of ``core_storage`` a task holds. The schema is built by ``tsm_*`` migrations on
+portable types, joined by the ``ntm_*`` revisions of the former ``notes`` module — the chain runs
+on both SQLite (dev) and PostgreSQL. It starts at ``tsm_001_group``: the module does not create the
 workspace table — it belongs to ``workspace``, and our first revision only declares
 ``depends_on`` on it, because an FK target must exist before the reference.
 
@@ -109,12 +110,11 @@ CHANGE_ENTITIES = (
         id=Code("code", JOURNAL_CODE_PREFIX),
         refs=(Code("task_code", TASK_CODE_PREFIX), Code("stage_code", STAGE_CODE_PREFIX)),
     ),
-    # A task note's link: which task holds the document. Edits of the document itself come as
-    # ``notes.note`` from its own module; this says the task's list changed.
+    # A task note whole: its title, its text and its place among the task's notes.
     ChangeEntity(
         "tasks.note",
         models.TasksNote,
-        id=Code("note_code", NOTE_CODE_PREFIX),
+        id=Code("code", NOTE_CODE_PREFIX),
         refs=(Code("task_code", TASK_CODE_PREFIX),),
     ),
     # A file's binding to a task, named by the file; the task's page knows it by the task, and the
@@ -131,8 +131,8 @@ CHANGE_ENTITIES = (
     ),
 )
 
-# The codes this module answers for in the lookup. ``NOTE@`` belongs to ``notes``, but only this
-# module knows which task holds a document — and with it the workspace and the page.
+# The codes this module answers for in the lookup. ``FILE@`` is not here: ``workbench`` answers for
+# it, the only module that reads the files of tasks and of codexes both.
 LOOKUP_TYPES = (
     LookupType(TASK_CODE_PREFIX, lookup.task_preview),
     LookupType(

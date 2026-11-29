@@ -44,6 +44,8 @@ from src.modules.tasks.transfer.constants import (
     ENTITY_TASKS,
     FILE_TEXTS,
     JOURNAL_TEXTS,
+    NOTE_DOCUMENT,
+    NOTE_LINK,
     NOTE_TEXTS,
     OUTSIDE_REFERENCES,
     STAGE_TEXTS,
@@ -53,9 +55,19 @@ from src.modules.tasks.transfer.constants import (
     note_body_entry,
     rows_entry,
 )
+from src.modules.tasks.models.note import TasksNote
 from src.modules.workspace.crud.workspace import workspace_get
 
 _TASK_OMITTED = ("workspace_code", "group_code")
+
+
+def _archived_note(note: TasksNote) -> dict[str, dict[str, Any]]:
+    """A note as format 1 keeps it: its place in the task and the document, without the text."""
+    values = {**row_to_json(note), "note_code": note.code}
+    return {
+        "link": {column.name: values[column.name] for column in NOTE_LINK.__table__.columns},
+        "note": {column.name: values[column.name] for column in NOTE_DOCUMENT.__table__.columns},
+    }
 
 
 @dataclass(frozen=True)
@@ -79,7 +91,7 @@ async def export_task(code: str, path: Path) -> ExportedArchive:
     stages = await transfer_crud.stages_of(task_codes)
     journal = await transfer_crud.journal_of(task_codes)
     notes = await transfer_crud.live_notes_of(task_codes)
-    live_note_codes = {note.code for _, note in notes}
+    live_note_codes = {note.code for note in notes}
     files = [view for task_code in task_codes for view in await task_file_views(task_code)]
 
     texts: list[str | None] = []
@@ -100,11 +112,8 @@ async def export_task(code: str, path: Path) -> ExportedArchive:
         archive.add_rows(rows_entry(ENTITY_JOURNAL), [row_to_json(entry) for entry in journal])
         texts += [getattr(entry, field) for entry in journal for field in JOURNAL_TEXTS]
 
-        archive.add_rows(
-            rows_entry(ENTITY_NOTES),
-            [{"link": row_to_json(link), "note": row_to_json(note, omit=("body", "deleted_at"))} for link, note in notes],
-        )
-        for _, note in notes:
+        archive.add_rows(rows_entry(ENTITY_NOTES), [_archived_note(note) for note in notes])
+        for note in notes:
             archive.add_text(note_body_entry(note.code), note.body)
             texts += [getattr(note, field) for field in NOTE_TEXTS] + [note.body]
 

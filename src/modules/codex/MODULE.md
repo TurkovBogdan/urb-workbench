@@ -102,7 +102,7 @@ module's codes — 400 `codex.file.holder_is_codex`, 404 `codex.note.not_found`,
 No agent surface. The `codex_*` tools, the `CODEX@` handlers of `content_*` / `delete` /
 `interface_open` and every refusal text an agent reads belong to `workbench`.
 
-No `notes`: a codex note lives in a tree and is reached by path, a document of `notes` has
+A codex note is not a task note: it lives in a tree and is reached by path, a task note has
 neither. Moving a codex note into a task or into project documentation is a new record with a new
 code.
 

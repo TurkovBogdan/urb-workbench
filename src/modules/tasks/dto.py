@@ -169,8 +169,8 @@ class JournalRow(BaseModel):
 class TaskNoteRow(BaseModel):
     """A task note in the task's list: the document's scan layer, without its text.
 
-    The text is read and saved on the document's own route (``/internal/notes/{code}``): a task
-    with three 64K documents would otherwise carry them on every open of its page.
+    The text comes with the note's own page (``/tasks/{code}/notes/{note}``): a task with three
+    64K documents would otherwise carry them on every open of its page.
     """
 
     model_config = ConfigDict(from_attributes=True)

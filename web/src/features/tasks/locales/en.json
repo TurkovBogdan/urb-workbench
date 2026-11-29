@@ -358,7 +358,6 @@
     "local": {
       "task": "Here: the task \"{title}\" in the workspace \"{workspace}\"",
       "note": "Here: the note \"{title}\" of the task \"{task}\"",
-      "note_alone": "Here: the note \"{title}\" of no task",
       "file": "Here: another file, {size}",
       "deleted": "(in the bin)"
     },
