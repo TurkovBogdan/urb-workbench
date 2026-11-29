@@ -41,6 +41,8 @@ from src.modules.content_search.providers.simple_web_scraper.client import (
 from src.modules.content_search.services.fetch_routes import NO_FALLBACK
 from src.modules.content_search.services.retry import retry_delay, retry_due_at, retry_wanted
 from src.modules.content_search.services.searcher import Searcher
+from src.modules.content_search.tasks.retry_task import RetryTask
+from src.modules.core_connectors.connectors import BUILTIN_CONNECTORS
 
 from tests.modules.content_search.conftest import FakeConnector, FetchStub, FinderStub
 
@@ -165,6 +167,16 @@ async def test_simple_web_scraper_sends_the_patient_options_on_a_retry(connector
     first, retried = (params for _, params in daemon.calls)
     assert (first.use_idle, first.timeout) == (None, None)
     assert (retried.use_idle, retried.timeout) == (True, RETRY_LOAD_SECONDS)
+
+
+@pytest.mark.pure
+def test_the_retry_task_outlasts_two_waves_at_the_slowest_fetch_call():
+    # A wave goes by the primary route, then one by the fallback, and both may be the slowest
+    # engine. The task is cancelled at its TTL, so a shorter one would cut the wave it started
+    timeout_of = {connector.SERVICE: connector.TIMEOUT for connector in BUILTIN_CONNECTORS}
+    slowest_call = max(timeout_of[code] for code in registry.fetch_engines.codes())
+
+    assert RetryTask.TTL > 2 * slowest_call
 
 
 # ── a run leaves a page waiting ────────────────────────────────────────────────

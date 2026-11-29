@@ -104,7 +104,7 @@ RETRY_ERRORS = TEMPORARY_ERRORS - {ROUTE_UNAVAILABLE}
 RETRY_DELAY_BASE = timedelta(minutes=5)
 RETRY_DELAY_MAX = timedelta(minutes=60)
 # Pages one tick of the retry task takes, the oldest first: a wave of SimpleWebScraper with the
-# retry's load budget fits the connector's 180 s, so no jitter is needed to spread the queue.
+# retry's load budget fits the daemon's 180 s per call, so no jitter is needed to spread the queue.
 RETRY_WAVE_MAX = 20
 
 # ── column widths ─────────────────────────────────────────────────────────────

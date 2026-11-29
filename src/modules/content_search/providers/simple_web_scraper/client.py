@@ -40,7 +40,7 @@ from src.modules.core_connectors.service import open_connector
 _SUCCESS_OUTCOMES = frozenset({"ok", "redirected"})
 _DOCUMENT_SUFFIXES = (".pdf",)
 # Four times the daemon's default of 5 s, within its ceiling of 60: a hanging page then costs about
-# 45 s, and a wave of the retry task still fits the connector's 180 s.
+# 45 s, and a wave of the retry task still fits the daemon's 180 s per call.
 RETRY_LOAD_SECONDS = 20
 
 

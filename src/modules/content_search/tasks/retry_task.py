@@ -16,9 +16,10 @@ class RetryTask(CoreTaskBase):
         "is over, the oldest first, and closes the ones that have no retries left."
     )
     SCHEDULE = "* * * * *"
-    # Two waves of SimpleWebScraper at its connector's 180 s, with room to spare; an attempt left
-    # open by a run cut at this limit goes back to the queue through the reaper.
-    TTL = 600
+    # A wave of the primary route and one of the fallback, each up to the slowest fetch call —
+    # SimpleWebScraper's connector, which waits out both tries of its daemon — with room to spare;
+    # an attempt left open by a run cut at this limit goes back to the queue through the reaper.
+    TTL = 900
     SORT = 510
 
     @staticmethod
