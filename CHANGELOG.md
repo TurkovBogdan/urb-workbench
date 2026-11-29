@@ -16,30 +16,31 @@ English · [Русский](docs/changelog/ru.md)
 - The cards appear at once, and each loads its balance and state by itself: a slow service holds only its own card. A key limit and a balance read as one block; a service without limits says "No limits".
 - The new `core_connectors` module holds the connections and the connectors.
 
-#### Content search
+#### Web search
 
-- A new "Content search" section. "Queries" runs a search with Tavily, Firecrawl or Grok (xAI) and fetches the pages found as markdown; "Pages" lists every fetched page with its text and its fetch attempts.
+- A new "Web search" section. "Searches" runs a search with Tavily, Firecrawl or Grok (xAI) and fetches the pages found as markdown; "Pages" lists every fetched page with its text and its fetch attempts.
+- A new search takes as many links as "Pages per search" in "Modules" says, and the form shows the ceiling the server accepts.
 - Pages are fetched by the primary engine, and what it could not fetch — a blocked, unavailable or empty page — goes to the fallback one. Domain zones keep a site to one of the two.
 - The primary and the fallback engine are chosen in "Modules" among the connections of "Integrations": a service with two connections offers both.
 - A failed attempt names its reason — "Access denied", "Bot protection", "No such page" and others — with the site's HTTP status.
-- `SEARCH@` and `PAGE@` codes in a text become pills with a preview.
+- `WEB_SEARCH@` and `WEB_PAGE@` codes in a text become pills with a preview.
 - A search or a page left unfinished by a stopped server is closed by a background job, with a reason, once its time is up.
 - A page that failed for a temporary reason — a timeout, an unreachable site or engine, a rate limit — is fetched again on its own after a pause: five minutes, then twice as long, up to an hour. How many times is "Fetch retries" in "Modules", once by default. SimpleWebScraper loads a retried page more patiently, until the network goes quiet.
-- "Fetch again" on a page and in the row menu of "Pages" fetches it by hand — by the module settings or through a route you pick; "Fetch the missing again" on a query fetches every page of it that has no text, piece by piece, with counters.
+- "Fetch again" on a page and in the row menu of "Pages" fetches it by hand — by the module settings or through a route you pick; "Fetch the missing again" on a search fetches every page of it that has no text, piece by piece, with counters.
 - A waiting page shows its reason and when it is retried; the attempt of a retry is marked "Retry N".
-- The new `content_search` module holds the searches and the pages.
+- The new `web_search` module holds the searches and the pages.
 
 #### Research
 
 - A new "Research" section. "Researches" lists the researches as a table or as tiles, with a search in their texts, their areas and notes, and the material of their sources; "Research groups" shows the groups researches are filed in as cards with an icon, a colour and a count.
-- A research page shows the description, the text, the areas, the notes and every source; an area — its brief, its result, its searches and sources; a source — its status, relevance, the review note and the fetched material, with a link to the page in "Content search".
-- The agent runs a research through its own MCP server `research`: it opens a research, splits the topic into areas, searches the web for each area, reviews every source found and writes the text citing the sources it kept. Searching and fetching go through "Content search".
+- A research page shows the description, the text, the areas, the notes and every source; an area — its brief, its result, its searches and sources; a source — its status, relevance, the review note and the fetched material, with a link to the page in "Web search".
+- The agent runs a research through its own MCP server `research`: it opens a research, splits the topic into areas, searches the web for each area, reviews every source found and writes the text citing the sources it kept. Searching and fetching go through "Web search".
 - A search that failed reaches the agent with its reason and does not pass for an empty result; an empty query is refused before anything is sent.
 - `RESEARCH@`, `AREA@`, `QUERY@`, `SOURCE@`, `RESEARCHNOTE@` and `RESEARCHGROUP@` codes in a text become pills with a preview.
 - Deleting moves a research, an area, a search, a note or a group to the trash together with what is under it. "Deleted" shows what is there; from there it is restored or deleted for good.
 - Sources whose material did not come can be fetched again — one, or all of a research or an area, piece by piece.
-- A source whose page did not come with the search is marked as failed, even if "Content search" will try the page again later. Fetching again takes the text "Content search" already has without downloading it, and a source without text cannot be reviewed.
-- The agent sees why a source's page did not come and when "Content search" tries it again. A research, an area or a search that does not exist or lies in the trash is refused instead of answered with an empty list.
+- A source whose page did not come with the search is marked as failed, even if "Web search" will try the page again later. Fetching again takes the text "Web search" already has without downloading it, and a source without text cannot be reviewed.
+- The agent sees why a source's page did not come and when "Web search" tries it again. A research, an area or a search that does not exist or lies in the trash is refused instead of answered with an empty list.
 - A title, a description or a brief longer than its limit is refused with its length and the limit instead of being cut short. A text with a control character is refused too — a line break or a tab in a title, a NUL character anywhere.
 - When the agent rewrites a section of a text, the blank lines before the next heading stay as they were: the same edit made twice leaves the same text.
 - A research can be saved as PDF.
@@ -48,8 +49,8 @@ English · [Русский](docs/changelog/ru.md)
 
 ### Changed
 
-- The menu is regrouped. "Tasks", "Knowledge base", "Research" and "Content search" come first; then "Application", the former "About": "MCP servers", the settings pages gathered into a "Settings" group that opens like a spoiler, and "Version and update". The tasks' "Groups" is now "Task groups", with the same icon as "Research groups".
-- The home page shows a card for every group of the product — tasks, knowledge base, research, content search and the application — with a short description and links to its pages.
+- The menu is regrouped. "Tasks", "Knowledge base", "Research" and "Web search" come first; then "Application", the former "About": "MCP servers", the settings pages gathered into a "Settings" group that opens like a spoiler, and "Version and update". The tasks' "Groups" is now "Task groups", with the same icon as "Research groups".
+- The home page shows a card for every group of the product — tasks, knowledge base, research, web search and the application — with a short description and links to its pages.
 - The bridge `--mcp-stdio` without a server code still opens `workbench`, so existing client entries keep working; the research server takes `--mcp-stdio=research`. The "MCP servers" page suggests `urb-workbench-research` for it and pins the code in both entries.
 - An agent connected through the bridge `--mcp-stdio` now receives the server's instructions — the research pipeline, the rules of reviewing and citing sources, the workspace binding — and the application's version instead of the MCP library's.
 - Dependencies are updated to their latest versions: fastmcp 4 on the MCP Python SDK 2 (the `2026-07-28` protocol; clients of earlier versions keep working), FastAPI 0.165, Starlette 1.10, Uvicorn 0.54, websockets 17, SQLAlchemy 2.1, Alembic 1.20, pydantic 2.14, cryptography 50 and the rest. MCP clients connected before the update reconnect: their bridges keep running the old code.
