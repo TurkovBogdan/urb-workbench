@@ -1,0 +1,1 @@
+import{d8 as t,d3 as l,d7 as s,da as o,es as u,dn as d,dy as f}from"./index-vbkZSA3x.js";const e=f(null);function c(){return e}function r(n){const a=d(!1);t(()=>{a.value=!0}),l(()=>{a.value=!0}),s(()=>{a.value=!1}),o(()=>{a.value=!1}),u(()=>{a.value&&(e.value=n())})}export{c as d,r as u};
