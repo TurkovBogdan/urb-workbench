@@ -31,7 +31,7 @@ interface HomeLink {
 
 interface HomeGroup {
   /** The menu section's code: the card is titled `common.nav.<key>` and described by `common.home.groups.<key>`. */
-  key: 'tasks' | 'codex' | 'research' | 'content_search' | 'app'
+  key: 'tasks' | 'codex' | 'research' | 'web_search' | 'app'
   icon: TablerIcon
   links: HomeLink[]
   /** Takes the whole row. */
@@ -68,11 +68,11 @@ const groups: HomeGroup[] = [
     ],
   },
   {
-    key: 'content_search',
+    key: 'web_search',
     icon: IconSearch,
     links: [
-      { path: '/content-search/queries', labelKey: 'content_search.nav_queries', icon: IconSearch },
-      { path: '/content-search/pages', labelKey: 'content_search.nav_pages', icon: IconWorldWww },
+      { path: '/web-search/searches', labelKey: 'web_search.nav_searches', icon: IconSearch },
+      { path: '/web-search/pages', labelKey: 'web_search.nav_pages', icon: IconWorldWww },
     ],
   },
   {

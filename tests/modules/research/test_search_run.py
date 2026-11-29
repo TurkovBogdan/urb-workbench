@@ -1,14 +1,11 @@
-"""Searching an area: one blocking run of content_search, recorded as a search with a source per
-page — ``pending`` where the page came with its text, ``error`` otherwise — recorded whatever it
+"""Searching an area: one blocking run of web_search, recorded as a search with a source per page
+— ``pending`` where the page came with its text, ``error`` otherwise — recorded whatever it
 brought, and answered together with the run, so a failed search is not an empty one."""
 
 from __future__ import annotations
 
 import pytest
 
-from src.modules.content_search.constants import ENGINE_UNREACHABLE, STATUS_DONE, STATUS_ERROR, STATUS_PENDING
-from src.modules.content_search.crud import query as query_crud
-from src.modules.content_search.providers.base import Failure, FetchOutcome, SearchHit
 from src.modules.research.constants import DOC_ERROR, DOC_PENDING
 from src.modules.research.crud import area as area_crud
 from src.modules.research.crud import research as research_crud
@@ -16,6 +13,10 @@ from src.modules.research.crud import source_document as source_document_crud
 from src.modules.research.crud import source_query as source_query_crud
 from src.modules.research.errors import AREA_DELETED, AREA_NOT_FOUND, ResearchRuleError
 from src.modules.research.services.search_run import run_area_search
+from src.modules.web_search.constants import ENGINE_UNREACHABLE, STATUS_DONE, STATUS_ERROR, STATUS_PENDING
+from src.modules.web_search.crud import search as search_crud
+from src.modules.web_search.errors import UnknownEngineError
+from src.modules.web_search.providers.base import Failure, FetchOutcome, SearchHit
 
 from tests.modules.research.conftest import MISSING, FetchStub, FinderStub, TrashingFinder, hits
 
@@ -80,7 +81,7 @@ async def test_a_query_with_nothing_to_search_for_is_refused_before_the_network(
         await run_area_search(area, query)
 
     assert finder.requests == []
-    assert await query_crud.query_count() == 0
+    assert await search_crud.search_count() == 0
     assert await source_query_crud.source_query_list_by_research(research, include_deleted=True) == []
 
 
@@ -143,7 +144,21 @@ async def test_a_missing_or_deleted_area_is_refused_before_the_network(db, engin
 
     assert caught.value.code == (AREA_NOT_FOUND if state == "missing" else AREA_DELETED)
     assert finder.requests == []
-    assert await query_crud.query_count() == 0
+    assert await search_crud.search_count() == 0
+    assert await source_query_crud.source_query_list_by_research(research, include_deleted=True) == []
+
+
+async def test_an_unknown_search_engine_in_the_settings_is_refused_before_any_run(db, engines, monkeypatch):
+    from src.modules.web_search import settings as web_search_settings
+
+    engines()
+    research, area = await _area()
+    monkeypatch.setattr(web_search_settings, "search_engine", lambda: "retired_engine")
+
+    with pytest.raises(UnknownEngineError):
+        await run_area_search(area, "q")
+
+    assert await search_crud.search_count() == 0
     assert await source_query_crud.source_query_list_by_research(research, include_deleted=True) == []
 
 

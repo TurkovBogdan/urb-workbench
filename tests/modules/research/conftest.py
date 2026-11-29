@@ -1,11 +1,11 @@
-"""``research`` fixtures: an in-memory database with the module's tables and the content_search
+"""``research`` fixtures: an in-memory database with the module's tables and the web_search
 tables its sources point at, the HTTP router on a bare app, and stub engines in place of the web.
 
-The content_search tables are there because a source is a page of content_search: the reads join
-it, a search run fills it. The ``core_connectors`` access table is there because the fetch routes
-of a run or a refetch look up their connections. Pages are put into a state through
-content_search's own CRUD — the claim and the outcome of an attempt — so a page here is shaped
-exactly as a fetch would leave it.
+The web_search tables are there because a source is a page of web_search: the reads join it, a
+search run fills it. The ``core_connectors`` access table is there because the fetch routes of a
+run or a refetch look up their connections. Pages are put into a state through web_search's own
+CRUD — the claim and the outcome of an attempt — so a page here is shaped exactly as a fetch would
+leave it.
 """
 
 from __future__ import annotations
@@ -20,26 +20,27 @@ from src.core.api import register_exception_handlers
 from src.core.config import Config
 from src.core.database import close_database, init_database
 from src.core.database.runtime import Base
-from src.modules.content_search import settings as content_search_settings
-from src.modules.content_search.constants import EMPTY, STATUS_ERROR, STATUS_PENDING
-from src.modules.content_search.crud import page as page_crud
-from src.modules.content_search.models import ContentSearchPage
-from src.modules.content_search.providers import registry
-from src.modules.content_search.providers.base import (
-    Failure,
-    FetchEngine,
-    FetchOutcome,
-    SearchEngine,
-    SearchHit,
-)
-from src.modules.content_search.providers.request import SearchRequest
-from src.modules.content_search.services.fetch_routes import NO_FALLBACK
 from src.modules.research.api import router
 from src.modules.research.crud import area as area_crud
 from src.modules.research.crud import note as note_crud
 from src.modules.research.crud import research as research_crud
 from src.modules.research.crud import source_document as source_document_crud
 from src.modules.research.crud import source_query as source_query_crud
+from src.modules.web_search import settings as web_search_settings
+from src.modules.web_search.constants import EMPTY, STATUS_ERROR, STATUS_PENDING
+from src.modules.web_search.crud import fetching as web_fetching_crud
+from src.modules.web_search.crud import page as web_page_crud
+from src.modules.web_search.models import WebSearchPage
+from src.modules.web_search.providers import registry
+from src.modules.web_search.providers.base import (
+    Failure,
+    FetchEngine,
+    FetchOutcome,
+    SearchEngine,
+    SearchHit,
+)
+from src.modules.web_search.providers.request import SearchRequest
+from src.modules.web_search.services.fetch_routes import NO_FALLBACK
 
 BASE = "/internal/research"
 # A code no row holds: ten hex, the form every code has.
@@ -49,7 +50,7 @@ MISSING = "0" * 10
 @pytest.fixture
 async def db(config: Config):
     engine = await init_database(config)
-    import src.modules.content_search.models  # noqa: F401 — the pages and runs a source points at
+    import src.modules.web_search.models  # noqa: F401 — the pages and runs a source points at
     import src.modules.core_connectors.access.model  # noqa: F401 — the connections of a fetch route
     import src.modules.research.models  # noqa: F401 — the module's tables
 
@@ -149,7 +150,7 @@ class TrashingFinder(FinderStub):
 
 @pytest.fixture
 def engines(monkeypatch):
-    """Install a stub search engine and a stub fetch engine as the choice of content_search's
+    """Install a stub search engine and a stub fetch engine as the choice of web_search's
     settings: ``engines(FinderStub([...]), FetchStub(pages={...}))``."""
 
     def install(finder: FinderStub | None = None, fetcher: FetchStub | None = None) -> tuple[FinderStub, FetchStub]:
@@ -157,11 +158,11 @@ def engines(monkeypatch):
         fetcher = fetcher or FetchStub()
         monkeypatch.setitem(registry.search_engines._engines, finder.code, finder)
         monkeypatch.setitem(registry.fetch_engines._engines, fetcher.code, fetcher)
-        monkeypatch.setattr(content_search_settings, "search_engine", lambda: finder.code)
-        monkeypatch.setattr(content_search_settings, "fetch_engine", lambda: fetcher.code)
-        monkeypatch.setattr(content_search_settings, "fetch_engine_fallback", lambda: NO_FALLBACK)
-        monkeypatch.setattr(content_search_settings, "fetch_engine_zones", lambda: ())
-        monkeypatch.setattr(content_search_settings, "fetch_engine_fallback_zones", lambda: ())
+        monkeypatch.setattr(web_search_settings, "search_engine", lambda: finder.code)
+        monkeypatch.setattr(web_search_settings, "fetch_engine", lambda: fetcher.code)
+        monkeypatch.setattr(web_search_settings, "fetch_engine_fallback", lambda: NO_FALLBACK)
+        monkeypatch.setattr(web_search_settings, "fetch_engine_zones", lambda: ())
+        monkeypatch.setattr(web_search_settings, "fetch_engine_fallback_zones", lambda: ())
         return finder, fetcher
 
     return install
@@ -172,26 +173,26 @@ def hits(*urls: str) -> list[SearchHit]:
     return [SearchHit(url=url, rank=rank, title=f"T{rank}", summary=f"snip{rank}") for rank, url in enumerate(urls, 1)]
 
 
-async def page_done(url: str, body: str = "# material", *, title: str | None = None) -> ContentSearchPage:
-    """A page of content_search with its material, as a successful fetch leaves it."""
-    page = await page_crud.page_upsert(url, title=title)
-    attempts = await page_crud.pages_claim(
+async def page_done(url: str, body: str = "# material", *, title: str | None = None) -> WebSearchPage:
+    """A page of web_search with its material, as a successful fetch leaves it."""
+    page = await web_page_crud.page_upsert(url, title=title)
+    attempts = await web_fetching_crud.page_claim_many(
         [page.code], from_statuses=(STATUS_PENDING, STATUS_ERROR), fetch_engine="fetcher", access_id=None
     )
-    await page_crud.page_store_material(page.code, attempt_id=attempts[page.code], body=body)
-    return await page_crud.page_get(page.code)
+    await web_fetching_crud.page_store_material(page.code, attempt_id=attempts[page.code], body=body)
+    return await web_page_crud.page_get(page.code)
 
 
-async def page_failed(url: str, error: str = EMPTY, *, title: str | None = None) -> ContentSearchPage:
-    """A page of content_search that did not come and gets no retry, as a failed fetch leaves it."""
-    page = await page_crud.page_upsert(url, title=title)
-    attempts = await page_crud.pages_claim(
+async def page_failed(url: str, error: str = EMPTY, *, title: str | None = None) -> WebSearchPage:
+    """A page of web_search that did not come and gets no retry, as a failed fetch leaves it."""
+    page = await web_page_crud.page_upsert(url, title=title)
+    attempts = await web_fetching_crud.page_claim_many(
         [page.code], from_statuses=(STATUS_PENDING, STATUS_ERROR), fetch_engine="fetcher", access_id=None
     )
-    await page_crud.page_close_failure(
+    await web_fetching_crud.page_close_failure(
         page.code, attempt_id=attempts[page.code], error=error, error_status=None, error_text="no", settle=True
     )
-    return await page_crud.page_get(page.code)
+    return await web_page_crud.page_get(page.code)
 
 
 async def tree(

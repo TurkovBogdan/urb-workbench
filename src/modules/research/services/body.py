@@ -1,7 +1,7 @@
 """The body editor — edits of an entity's markdown body, the entity named by its code's prefix.
 
 A body belongs to ``RESEARCH@``, ``AREA@`` and ``RESEARCHNOTE@`` — a search holds links only, a
-source's material is a page of content_search. The code picks the table, the row is loaded live,
+source's material is a page of web_search. The code picks the table, the row is loaded live,
 a pure transform is applied to ``body`` and saved — in one transaction.
 
 The transforms are pure functions over a string; an input error (not found, not unique) is a

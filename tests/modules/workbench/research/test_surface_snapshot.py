@@ -71,7 +71,7 @@ _HASH = "0" * 10
 # wording is assembled from what each tool dispatches on, so it is pinned with the schemas.
 _REFUSAL_CALLS = (
     ("delete", {"code": f"SOURCE@{_HASH}"}),
-    ("delete", {"code": f"PAGE@{_HASH}"}),
+    ("delete", {"code": f"WEB_PAGE@{_HASH}"}),
     ("delete", {"code": f"GROUP@{_HASH}"}),
     ("delete", {"code": f"NOTE@{_HASH}"}),
     ("delete", {"code": _HASH}),

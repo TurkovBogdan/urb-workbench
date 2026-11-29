@@ -5,7 +5,7 @@ Reads that need the group's name join ``research_group`` by ``group_code`` and r
 
 A soft delete takes the research's areas, notes, searches and sources under one mark, and a
 restore brings back what carries it (``crud.tree``). A purge leaves the cascade to the foreign
-keys. The pages behind the sources belong to content_search and stay either way.
+keys. The pages behind the sources belong to web_search and stay either way.
 """
 
 from __future__ import annotations

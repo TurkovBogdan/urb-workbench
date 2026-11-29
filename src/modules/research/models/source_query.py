@@ -1,9 +1,9 @@
 """ORM ``research_source_query`` — a search of an area: the link between an area and a search run.
 
 Made when an area is searched (``services.search_run``): it ties the area, and through it the
-research, to a run of content_search — ``search_code`` is the run's ``SEARCH@`` code, a soft
-reference without a foreign key: the run belongs to content_search, and its own trash and purge
-are its business. ``query`` copies the text of the run so a list reads without a join. A search
+research, to a run of web_search — ``search_code`` is the run's ``WEB_SEARCH@`` code, a soft
+reference without a foreign key: the run belongs to web_search, and its own trash and purge are
+its business. ``query`` copies the text of the run so a list reads without a join. A search
 holds links only — no body, no status; it holds the sources found by its run. One run lands in an
 area once (``ux_research_source_query_area_search``).
 

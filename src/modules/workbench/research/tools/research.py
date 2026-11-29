@@ -2,7 +2,7 @@
 
 A thin adapter over the CRUD: a tool shapes the call, the CRUD writes, the DTO answers.
 ``query_search_run`` is the one that reaches past the CRUD: it searches the web through
-content_search, blocking, and records what came as a search with its sources
+web_search, blocking, and records what came as a search with its sources
 (``research.services.search_run``). A search answers with how its run ended — a failed engine and
 an empty result must not look alike to the agent.
 """
@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.modules.content_search.crud import query as query_crud
 from src.modules.research.codes import bare_code, code_prefix, strip_prefix
 from src.modules.research.constants import AREA_CODE_PREFIX, GROUP_CODE_PREFIX, RESEARCH_CODE_PREFIX
 from src.modules.research.crud import area as area_crud
@@ -23,6 +22,7 @@ from src.modules.research.dto import group_fields
 from src.modules.research.errors import AREA_DELETED, ResearchRuleError
 from src.modules.research.models import ResearchGroup
 from src.modules.research.services.search_run import run_area_search
+from src.modules.web_search import service as web_search
 from src.modules.workbench.research.dto import (
     AgentAreaScan,
     AgentNoteScan,
@@ -186,8 +186,8 @@ def register(mcp: "FastMCP") -> None:
     async def query_search_run(area_code: str, query: str) -> AgentSourceQueryRun:
         """Run a web search for an area and record it as a search (blocking).
 
-        Runs a content search to completion and records it under the area as a search, whatever
-        it brought. The answer: `code` — the QUERY@ of that search (sources_list and
+        Runs a web search to completion and records it under the area as a search, whatever it
+        brought. The answer: `code` — the QUERY@ of that search (sources_list and
         query_search_list take it); `status` — `done` when the search engine answered, `error`
         when it failed; `error` — why it failed; `sources` — every page it found, registered as
         a source (no body — read one with source_get). `done` with no sources means the engine
@@ -203,10 +203,10 @@ def register(mcp: "FastMCP") -> None:
 
         FETCHING IS SEPARATE FROM SEARCHING and can fail on its own: a source whose page did
         not download during the search comes back `error` instead of `pending`, and has no body
-        to read; its `error` says why and `retry_at` when the content archive tries the page
-        again by itself. The search is a snapshot — a source never changes by itself, so never
-        wait or poll for a body to appear. sources_refetch takes a text the archive fetched since
-        without downloading again and downloads the rest. An `error` source cannot be reviewed —
+        to read; its `error` says why and `retry_at` when web search tries the page again by
+        itself. The search is a snapshot — a source never changes by itself, so never wait or
+        poll for a body to appear. sources_refetch takes a text web search fetched since without
+        downloading again and downloads the rest. An `error` source cannot be reviewed —
         there is nothing to judge it by until sources_refetch brings its material in.
 
         Args:
@@ -254,7 +254,11 @@ def register(mcp: "FastMCP") -> None:
         if await _LIVE_PARENT[prefix](bare) is None:
             raise not_found(prefix, bare)
         rows = await searches_of(bare)
-        runs = {run.code: run for run in await query_crud.queries_any([row.search_code for row in rows])}
+        run_codes = [row.search_code for row in rows]
+        runs = {
+            run.code: run
+            for run in await web_search.search_list_by_codes(run_codes, include_deleted=True)
+        }
         return [agent_source_query_scan(row, runs.get(row.search_code)) for row in rows]
 
 

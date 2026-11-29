@@ -35,7 +35,7 @@ async def test_a_typed_read_takes_the_code_bare_and_in_lower_case(call):
         ("note_get", {"note_code": f"NOTE@{MISSING}"}, "NOTE", "RESEARCHNOTE"),
         ("group_get", {"group_code": f"GROUP@{MISSING}"}, "GROUP", "RESEARCHGROUP"),
         ("group_get", {"group_code": f"TASKGROUP@{MISSING}"}, "TASKGROUP", "RESEARCHGROUP"),
-        ("source_get", {"source_code": f"PAGE@{MISSING}"}, "PAGE", "SOURCE"),
+        ("source_get", {"source_code": f"WEB_PAGE@{MISSING}"}, "WEB_PAGE", "SOURCE"),
         ("query_search_run", {"area_code": f"QUERY@{MISSING}", "query": "q"}, "QUERY", "AREA"),
         ("research_list", {"group_code": f"RESEARCH@{MISSING}"}, "RESEARCH", "RESEARCHGROUP"),
     ],

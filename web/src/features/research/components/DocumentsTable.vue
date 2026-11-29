@@ -186,7 +186,7 @@ function menuItems(doc: SourceDocumentRow): ActionMenuItem[] {
       key: 'open-page',
       icon: IconWorldWww,
       label: t('research.doc.action.open_page'),
-      run: () => router.push(`/content-search/pages/${pageCode}`),
+      run: () => router.push(`/web-search/pages/${pageCode}`),
     })
   }
   items.push({

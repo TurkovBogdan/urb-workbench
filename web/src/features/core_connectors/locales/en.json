@@ -7,7 +7,7 @@
   "group": {
     "search": {
       "name": "Search services",
-      "description": "Services that search content by a text query"
+      "description": "Services that find links for a text query"
     },
     "scraping": {
       "name": "Fetching page content",

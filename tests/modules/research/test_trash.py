@@ -12,7 +12,6 @@ from datetime import timedelta
 import pytest
 
 from src.core.utils.date import utc_now
-from src.modules.content_search.crud import page as page_crud
 from src.modules.research.crud import area as area_crud
 from src.modules.research.crud import group as group_crud
 from src.modules.research.crud import note as note_crud
@@ -26,6 +25,7 @@ from src.modules.research.errors import (
     RESEARCH_DELETED,
     ResearchRuleError,
 )
+from src.modules.web_search.crud import page as page_crud
 
 from tests.modules.research.conftest import tree
 

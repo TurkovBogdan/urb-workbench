@@ -15,16 +15,16 @@
   "module": {
     "no_fields": "This module has no user settings.",
     "title": {
-      "content_search": "Content search",
       "core_connectors": "Integrations",
       "core_storage": "File storage",
-      "core_storage_upload": "File upload"
+      "core_storage_upload": "File upload",
+      "web_search": "Web search"
     },
     "description": {
-      "content_search": "Finds links with search engines and fetches the pages as markdown — with the primary engine, and what it could not fetch, with the fallback one.",
       "core_connectors": "Connections to external services: keys, statuses, balance. Here — the time for polling the services; the connections themselves are on the “Integrations” page.",
       "core_storage": "File registration, dedup by content, ownership, soft deletion and cleanup.",
-      "core_storage_upload": "Taking files in from the person in the interface and from the agent — by a path on the server or at a one-time upload address."
+      "core_storage_upload": "Taking files in from the person in the interface and from the agent — by a path on the server or at a one-time upload address.",
+      "web_search": "Finds links with search engines and fetches the pages as markdown — with the primary engine, and what it could not fetch, with the fallback one."
     }
   },
   "catalog": {

@@ -30,13 +30,13 @@ from src.modules.research.dto import (
 )
 
 if TYPE_CHECKING:
-    from src.modules.content_search.models import ContentSearchPage, ContentSearchQuery
     from src.modules.research.models import (
         Research,
         ResearchGroup,
         ResearchSourceDocument,
         ResearchSourceQuery,
     )
+    from src.modules.web_search.service import WebSearch, WebSearchPage
 
 
 # ── groups ────────────────────────────────────────────────────────────────────
@@ -161,7 +161,7 @@ class AgentNoteDetail(BaseModel):
 # up here but a key to group by: query_search_list takes a research's code too, and then searches
 # of different areas lie in one list — without it there is no seeing which area was searched less
 # than the others, short of calling the list per area. ``status`` / ``error`` — how its run ended,
-# as in AgentSourceQueryRun; ``None`` only when content_search no longer has the run.
+# as in AgentSourceQueryRun; ``None`` only when web_search no longer has the run.
 class AgentSourceQueryScan(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -177,8 +177,8 @@ class AgentSourceQueryScan(BaseModel):
 # no review yet, so no verdict either — the row of a list adds it. ``title`` is no ornament: a source
 # code written into a body leads to its page, and the agent words the text around it knowing what the
 # page is — but it is the title the search engine gave the link, not the page's own heading.
-# ``error`` / ``retry_at`` say why a page without a text did not come and when content_search fetches
-# it again by itself: by them the agent tells a site that refuses from a moment's failure, and waiting
+# ``error`` / ``retry_at`` say why a page without a text did not come and when web_search fetches it
+# again by itself: by them the agent tells a site that refuses from a moment's failure, and waiting
 # from refetching. Both are empty while the page holds its text.
 class AgentSourceDocumentScan(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -211,7 +211,7 @@ class AgentSourceDocumentReviewed(BaseModel):
 
 
 # A source with its material: ``body`` is the page's text, ``None`` — the page never came; then
-# ``error`` / ``retry_at`` say why and when content_search tries it again, as in the scan.
+# ``error`` / ``retry_at`` say why and when web_search tries it again, as in the scan.
 class AgentSourceDocumentDetail(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -302,9 +302,9 @@ def agent_research_row(row: Research, group: ResearchGroup | None) -> AgentResea
 
 
 def agent_source_query_scan(
-    search: ResearchSourceQuery, run: ContentSearchQuery | None
+    search: ResearchSourceQuery, run: WebSearch | None
 ) -> AgentSourceQueryScan:
-    """A row of query_search_list: the search, and how its run ended — read from content_search."""
+    """A row of query_search_list: the search, and how its run ended — read from web_search."""
     return AgentSourceQueryScan(
         code=search.code,
         area_code=search.area_code,
@@ -316,14 +316,14 @@ def agent_source_query_scan(
 
 class PageFailure(NamedTuple):
     """Why a page without a text did not come — the code of its last failed attempt — and when
-    content_search fetches it again by itself (``None`` — it does not)."""
+    web_search fetches it again by itself (``None`` — it does not)."""
 
     error: str | None
     retry_at: datetime | None
 
 
 def _source_scan_fields(
-    doc: ResearchSourceDocument, page: ContentSearchPage | None, failure: PageFailure | None
+    doc: ResearchSourceDocument, page: WebSearchPage | None, failure: PageFailure | None
 ) -> dict:
     """What a source is: its code and state, its page's url and title, and why the page did not
     come when it has no text."""
@@ -338,13 +338,13 @@ def _source_scan_fields(
 
 
 def agent_source_document_scan(
-    doc: ResearchSourceDocument, page: ContentSearchPage | None, failure: PageFailure | None = None
+    doc: ResearchSourceDocument, page: WebSearchPage | None, failure: PageFailure | None = None
 ) -> AgentSourceDocumentScan:
     return AgentSourceDocumentScan(**_source_scan_fields(doc, page, failure))
 
 
 def agent_source_document_row(
-    doc: ResearchSourceDocument, page: ContentSearchPage | None, failure: PageFailure | None = None
+    doc: ResearchSourceDocument, page: WebSearchPage | None, failure: PageFailure | None = None
 ) -> AgentSourceDocumentRow:
     return AgentSourceDocumentRow(
         **_source_scan_fields(doc, page, failure), note=doc.note, relevance=doc.relevance
@@ -353,12 +353,12 @@ def agent_source_document_row(
 
 def agent_source_document_detail(
     doc: ResearchSourceDocument,
-    page: ContentSearchPage | None,
+    page: WebSearchPage | None,
     failure: PageFailure | None = None,
     *,
     body: str | None,
 ) -> AgentSourceDocumentDetail:
-    """The detail of a source; its material comes read from content_search — a DTO is built
+    """The detail of a source; its material comes read from web_search — a DTO is built
     without a session."""
     return AgentSourceDocumentDetail(
         **_source_scan_fields(doc, page, failure),

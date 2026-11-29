@@ -90,7 +90,9 @@ async def test_the_handlers_verdicts_pass_through():
     assert all(r.error.message for r in records)
 
 
-@pytest.mark.parametrize("code", ["STAGE@AA", "TASK", "TASK@", "TASK@xyz", "@AA", "TASK@AA@BB"])
+@pytest.mark.parametrize(
+    "code", ["STAGE@AA", "TASK", "TASK@", "TASK@xyz", "@AA", "TASK@AA@BB", "_TASK@AA", "TA-SK@AA"]
+)
 async def test_an_unknown_prefix_or_a_malformed_code_is_not_found_without_asking(code):
     tasks = Recorder({"AA": Preview("A")})
     register_type(LookupType("TASK", tasks))
@@ -99,6 +101,16 @@ async def test_an_unknown_prefix_or_a_malformed_code_is_not_found_without_asking
 
     assert _error(record) == "not_found"
     assert tasks.calls == []
+
+
+async def test_a_word_of_a_system_and_its_entity_joined_by_an_underscore_is_a_type():
+    pages = Recorder({"AA": Preview("Page")})
+    register_type(LookupType("WEB_PAGE", pages))
+
+    [record] = await engine.preview(["web_page@aa"], {})
+
+    assert (record.code, record.title, record.error) == ("WEB_PAGE@AA", "Page", None)
+    assert pages.calls == [(["AA"], {})]
 
 
 async def test_a_code_the_handler_skipped_is_failed_and_logged(log):

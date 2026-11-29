@@ -13,12 +13,12 @@ from fastmcp.exceptions import ToolError
 from sqlalchemy import update
 
 from src.core.database import write_scope
-from src.modules.content_search.constants import ACCESS_DENIED, ENGINE_UNREACHABLE
-from src.modules.content_search.crud import query as query_crud
-from src.modules.content_search.providers.base import Failure, FetchOutcome, SearchHit
 from src.modules.research.crud import source_document as source_document_crud
 from src.modules.research.crud import source_query as source_query_crud
 from src.modules.research.models import ResearchSourceDocument
+from src.modules.web_search.constants import ACCESS_DENIED, ENGINE_UNREACHABLE
+from src.modules.web_search.crud import search as search_crud
+from src.modules.web_search.providers.base import Failure, FetchOutcome, SearchHit
 
 from tests.modules.research.conftest import FetchStub, FinderStub, TrashingFinder, hits, page_done
 from tests.modules.workbench.research.conftest import MISSING
@@ -142,7 +142,7 @@ async def test_a_query_with_nothing_to_search_for_is_refused_before_the_network(
         await call("query_search_run", area_code=area, query=query)
 
     assert finder.requests == []
-    assert await query_crud.query_count() == 0
+    assert await search_crud.search_count() == 0
     assert (await call("query_search_list", code=research))["result"] == []
 
 
@@ -166,7 +166,7 @@ async def test_a_missing_or_trashed_area_is_refused_before_the_network(call, eng
             await call("query_search_run", area_code=code, query="q")
 
     assert finder.requests == []
-    assert await query_crud.query_count() == 0
+    assert await search_crud.search_count() == 0
     assert await source_query_crud.source_query_list_by_research(research.removeprefix("RESEARCH@"), include_deleted=True) == []
 
 
@@ -244,7 +244,7 @@ async def test_query_search_list_refuses_a_trashed_area(call, engines):
 
 async def test_a_source_without_material_says_why_and_whether_the_archive_retries_it(call, engines):
     """A site's own refusal comes with its reason and no retry time; a failure of the moment comes
-    with the time content_search fetches the page again by itself."""
+    with the time web_search fetches the page again by itself."""
     refused, fleeting = "https://ex.com/refused", "https://ex.com/fleeting"
     engines(
         FinderStub(hits(refused, fleeting)),
@@ -396,7 +396,7 @@ async def test_a_source_without_material_is_refused_as_having_no_content(call, e
 
 
 async def test_refetch_takes_the_text_the_archive_got_since_the_search_without_downloading(call, engines):
-    """The search is a snapshot: the source stays ``error`` after content_search fetched its page
+    """The search is a snapshot: the source stays ``error`` after web_search fetched its page
     by itself — the body already shows, but a review waits for the refetch. The refetch takes that
     text as it is — no batch goes to the fetch engine — and the review goes through."""
     _, _, sources, fetcher = await _seed(call, engines, n=1, fetched=False)
@@ -514,12 +514,12 @@ async def test_refetch_names_each_fruitless_code_and_still_does_the_rest(call, e
 
     report = await call(
         "sources_refetch",
-        codes=[f"SOURCE@{MISSING}", f"PAGE@{MISSING}", f"RESEARCHNOTE@{MISSING}", MISSING, f"AREA@{MISSING}", research],
+        codes=[f"SOURCE@{MISSING}", f"WEB_PAGE@{MISSING}", f"RESEARCHNOTE@{MISSING}", MISSING, f"AREA@{MISSING}", research],
     )
 
     assert report["skipped"] == [
         {"code": f"SOURCE@{MISSING}", "reason": "not_found"},
-        {"code": f"PAGE@{MISSING}", "reason": "not_a_source_code"},
+        {"code": f"WEB_PAGE@{MISSING}", "reason": "not_a_source_code"},
         {"code": f"RESEARCHNOTE@{MISSING}", "reason": "not_a_source_code"},
         {"code": MISSING, "reason": "not_a_source_code"},
         {"code": f"AREA@{MISSING}", "reason": "not_found"},
@@ -528,12 +528,12 @@ async def test_refetch_names_each_fruitless_code_and_still_does_the_rest(call, e
 
 
 async def test_refetch_reports_a_repeated_code_once(call):
-    report = await call("sources_refetch", codes=[f"PAGE@{MISSING}", f"PAGE@{MISSING}"])
+    report = await call("sources_refetch", codes=[f"WEB_PAGE@{MISSING}", f"WEB_PAGE@{MISSING}"])
 
-    assert report["skipped"] == [{"code": f"PAGE@{MISSING}", "reason": "not_a_source_code"}]
+    assert report["skipped"] == [{"code": f"WEB_PAGE@{MISSING}", "reason": "not_a_source_code"}]
 
 
-@pytest.mark.parametrize(("codes", "refusal"), [([], "at least one code"), ([f"PAGE@{MISSING}"] * 7, "At most 6 codes per call, got 7")])
+@pytest.mark.parametrize(("codes", "refusal"), [([], "at least one code"), ([f"WEB_PAGE@{MISSING}"] * 7, "At most 6 codes per call, got 7")])
 async def test_refetch_refuses_an_empty_list_and_more_than_six_codes(call, codes, refusal):
     """The cap counts the codes as they came, not after folding the repeats: the rule is one the
     agent can check itself before the call."""
@@ -576,9 +576,9 @@ async def test_refetch_meets_the_trash_as_not_found_and_fetches_nothing(call, en
 
 
 async def test_six_codes_still_go_through(call):
-    report = await call("sources_refetch", codes=[f"PAGE@{MISSING}"] * 6)
+    report = await call("sources_refetch", codes=[f"WEB_PAGE@{MISSING}"] * 6)
 
-    assert report == {"sources": [], "skipped": [{"code": f"PAGE@{MISSING}", "reason": "not_a_source_code"}]}
+    assert report == {"sources": [], "skipped": [{"code": f"WEB_PAGE@{MISSING}", "reason": "not_a_source_code"}]}
 
 
 async def test_no_fetch_route_is_refused_before_the_network_and_changes_nothing(call, engines):

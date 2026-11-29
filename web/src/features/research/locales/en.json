@@ -182,7 +182,7 @@
       "actions": "Actions",
       "open_card": "Open",
       "open_source": "Open the source",
-      "open_page": "Page in content search",
+      "open_page": "Page in web search",
       "refetch_one": "Fetch again",
       "refetch_broken": "Fetch again"
     },
@@ -209,7 +209,7 @@
       "title": "Search",
       "sources": "Sources",
       "no_sources": "The search found no sources.",
-      "open_run": "Run in content search"
+      "open_run": "Run in web search"
     },
     "purge": {
       "text": "The search “{query}” leaves the database for good together with its sources. It cannot be restored."
@@ -263,7 +263,7 @@
       "summary": "What it is good for",
       "note": "Review note",
       "open_source": "Open the source",
-      "open_page": "Page in content search",
+      "open_page": "Page in web search",
       "body": "Material",
       "no_body": "No material saved — open the source."
     },

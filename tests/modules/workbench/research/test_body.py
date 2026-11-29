@@ -230,7 +230,14 @@ async def test_a_refused_add_writes_nothing(call, args, refusal):
 
 @pytest.mark.parametrize(
     "code",
-    [f"QUERY@{MISSING}", f"SOURCE@{MISSING}", f"RESEARCHGROUP@{MISSING}", f"NOTE@{MISSING}", f"SEARCH@{MISSING}", MISSING],
+    [
+        f"QUERY@{MISSING}",
+        f"SOURCE@{MISSING}",
+        f"RESEARCHGROUP@{MISSING}",
+        f"NOTE@{MISSING}",
+        f"WEB_SEARCH@{MISSING}",
+        MISSING,
+    ],
 )
 async def test_the_editor_names_the_three_types_that_have_a_body(call, code):
     with pytest.raises(ToolError, match=r"not supported .* RESEARCH@ / AREA@ / RESEARCHNOTE@"):

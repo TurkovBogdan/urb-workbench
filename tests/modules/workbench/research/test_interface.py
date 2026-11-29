@@ -37,14 +37,30 @@ def opened(monkeypatch):
         ("RESEARCHNOTE@ABC0000004", "/research/notes/RESEARCHNOTE@ABC0000004"),
         ("QUERY@ABC0000005", "/research/queries/QUERY@ABC0000005"),
         ("SOURCE@ABC0000006", "/research/sources/SOURCE@ABC0000006"),
-        ("SEARCH@ABC0000007", "/content-search/queries/SEARCH@ABC0000007"),
-        ("PAGE@ABC0000008", "/content-search/pages/PAGE@ABC0000008"),
+        ("WEB_SEARCH@ABC0000007", "/web-search/searches/WEB_SEARCH@ABC0000007"),
+        ("WEB_PAGE@ABC0000008", "/web-search/pages/WEB_PAGE@ABC0000008"),
     ],
 )
 async def test_every_code_type_opens_its_page(call, opened, code, path):
     url = (await call("interface_open", code=code))["result"]
 
     assert url.startswith("http://") and url.endswith(path)
+    assert opened == [url]
+
+
+@pytest.mark.parametrize(
+    ("code", "path"),
+    [
+        ("SEARCH@ABC0000012", "/web-search/searches/WEB_SEARCH@ABC0000012"),
+        ("page@abc0000013", "/web-search/pages/WEB_PAGE@ABC0000013"),
+    ],
+)
+async def test_a_retired_word_of_web_search_opens_the_page_under_its_current_word(call, opened, code, path):
+    """Bodies written before the rename hold ``SEARCH@`` and ``PAGE@``: they still lead to the
+    page, and the address carries the word the interface's router knows."""
+    url = (await call("interface_open", code=code))["result"]
+
+    assert url.endswith(path)
     assert opened == [url]
 
 

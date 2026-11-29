@@ -7,15 +7,15 @@ from __future__ import annotations
 
 import pytest
 
-from src.modules.content_search.crud import page as page_crud
-from src.modules.content_search.providers.base import FetchOutcome
-from src.modules.content_search.services.searcher import FetchRouteUnavailable
 from src.modules.research.constants import DOC_ERROR, DOC_FILTERED, DOC_KEPT, DOC_PENDING
 from src.modules.research.crud import area as area_crud
 from src.modules.research.crud import research as research_crud
 from src.modules.research.crud import source_document as source_document_crud
 from src.modules.research.crud import source_query as source_query_crud
 from src.modules.research.services.refetch import plan_unfetched, refetch_sources
+from src.modules.web_search.crud import page_body as page_body_crud
+from src.modules.web_search.errors import FetchRouteUnavailableError
+from src.modules.web_search.providers.base import FetchOutcome
 
 from tests.modules.research.conftest import FetchStub, page_done, page_failed
 
@@ -62,11 +62,11 @@ async def test_a_reviewed_source_refreshed_by_its_code_loses_the_verdict_but_kee
 
     assert (doc.status, doc.relevance, doc.note) == (DOC_PENDING, 3, "слабо")
     assert fetcher.seen == [URL]
-    assert await page_crud.page_body(page.code) == "# new"
+    assert await page_body_crud.page_body_get(page.code) == "# new"
 
 
 async def test_a_page_that_holds_its_text_is_taken_from_the_archive_without_a_route(db, engines):
-    """The source is a snapshot of its search; content_search may have fetched the page by itself
+    """The source is a snapshot of its search; web_search may have fetched the page by itself
     since. Its text is taken as it is — no download, so no route is asked for at all."""
     _, fetcher = engines(fetcher=FetchStub(ready=False))
     page = await page_done(URL, "# came with a retry")
@@ -106,7 +106,7 @@ async def test_no_ready_route_is_refused_before_any_state_changes(db, engines):
     await source_document_crud.source_document_review(reviewed, status=DOC_KEPT, relevance=9)
     broken = await _source_on((await page_failed("https://example.test/dead")).code, status=DOC_ERROR)
 
-    with pytest.raises(FetchRouteUnavailable):
+    with pytest.raises(FetchRouteUnavailableError):
         await refetch_sources([await _state(reviewed), await _state(broken)], refresh=True)
 
     assert [(await _state(code))[0].status for code in (reviewed, broken)] == [DOC_KEPT, DOC_ERROR]

@@ -42,9 +42,9 @@ const navSections: NavSection[] = [
   // The codex section, called "knowledge base" in the interface — a test implementation
   // (TASK@8EAB179834).
   { kind: 'section', code: 'codex', labelKey: 'common.nav.codex', order: 25 },
-  // Right above the material it is built of: a research's sources are content search's pages.
+  // Right above the material it is built of: a research's sources are web search's pages.
   { kind: 'section', code: 'research', labelKey: 'common.nav.research', order: 35 },
-  { kind: 'section', code: 'content_search', labelKey: 'common.nav.content_search', order: 40 },
+  { kind: 'section', code: 'web_search', labelKey: 'common.nav.web_search', order: 40 },
   // The application itself: its MCP servers, its settings in one group, and its version.
   { kind: 'section', code: 'app', labelKey: 'common.nav.app', order: 60 },
   { kind: 'section', code: 'development', labelKey: 'common.nav.development', order: 70, devOnly: true },
@@ -63,8 +63,8 @@ const navEntries: NavSectionEntry[] = [
   { section: 'research', order: 10, path: '/research/researches', activeOn: ['/research/areas', '/research/queries', '/research/notes', '/research/sources'], label: 'Researches', labelKey: 'research.nav', icon: IconTelescope },
   { section: 'research', order: 20, path: '/research/groups', label: 'Research groups', labelKey: 'research.nav_groups', icon: IconCategory },
   // A run and a page open under their list's prefix, so the prefixes light the items by themselves.
-  { section: 'content_search', order: 10, path: '/content-search/queries', label: 'Queries', labelKey: 'content_search.nav_queries', icon: IconSearch },
-  { section: 'content_search', order: 20, path: '/content-search/pages', label: 'Pages', labelKey: 'content_search.nav_pages', icon: IconWorldWww },
+  { section: 'web_search', order: 10, path: '/web-search/searches', label: 'Searches', labelKey: 'web_search.nav_searches', icon: IconSearch },
+  { section: 'web_search', order: 20, path: '/web-search/pages', label: 'Pages', labelKey: 'web_search.nav_pages', icon: IconWorldWww },
   { section: 'app', order: 10, path: '/mcp-servers', label: 'MCP servers', labelKey: 'core_mcp.nav', icon: IconServerBolt },
   {
     section: 'app', order: 20, label: 'Settings', labelKey: 'common.nav.settings', icon: IconSettings,

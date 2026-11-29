@@ -2,10 +2,10 @@
 or writes in the caller's when it passes one.
 
 A search is made when an area is searched (``services.search_run``) and ties the area to a run of
-content_search; it holds links only. Its research is its area's, read from the area itself rather
+web_search; it holds links only. Its research is its area's, read from the area itself rather
 than taken from the caller — a chain that does not close is a state the schema cannot refuse. A
-soft delete takes the search's sources under its mark; the run and its pages belong to
-content_search and stay.
+soft delete takes the search's sources under its mark; the run and its pages belong to web_search
+and stay.
 """
 
 from __future__ import annotations
@@ -95,7 +95,7 @@ async def source_query_list_by_area(
 
 
 async def source_query_delete(code: str, *, hard: bool = False) -> bool:
-    """Delete a search with its sources; the run of content_search stays. ``True`` — it existed.
+    """Delete a search with its sources; the run of web_search stays. ``True`` — it existed.
     Soft by default; a search deleted already stays as it is."""
     async with write_scope() as s:
         row = await s.get(ResearchSourceQuery, code)

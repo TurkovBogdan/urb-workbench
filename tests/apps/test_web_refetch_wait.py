@@ -1,6 +1,6 @@
 """The page waits for a refetch as long as the backend may take to answer it.
 
-``REFETCH_TIMEOUT_MS`` in ``web/src/features/content_search/api.ts`` and in
+``REFETCH_TIMEOUT_MS`` in ``web/src/features/web_search/api.ts`` and in
 ``web/src/features/research/api.ts`` is how long a page waits for the answer of a refetch. The
 backend answers once the primary route's batch is back and then the fallback's, and each call may
 run up to its connector's timeout. A wait shorter than two of the slowest calls leaves the person
@@ -15,13 +15,13 @@ from pathlib import Path
 
 import pytest
 
-from src.modules.content_search.providers import fetch_engines
 from src.modules.core_connectors.connectors import BUILTIN_CONNECTORS
+from src.modules.web_search.providers import fetch_engines
 
 pytestmark = pytest.mark.pure
 
 FEATURES = Path(__file__).resolve().parents[2] / "web" / "src" / "features"
-REFETCHING_APIS = [FEATURES / "content_search" / "api.ts", FEATURES / "research" / "api.ts"]
+REFETCHING_APIS = [FEATURES / "web_search" / "api.ts", FEATURES / "research" / "api.ts"]
 
 
 def _slowest_fetch_call_seconds() -> float:
