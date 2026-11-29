@@ -24,7 +24,7 @@
   },
   "connector": {
     "tavily": {
-      "description": "Веб-поиск и извлечение страниц.",
+      "description": "Веб-поиск и извлечение страниц. Облачный сервис, нужен API-ключ. [Ссылка на сервис](https://www.tavily.com)",
       "field": {
         "api_key": {
           "label": "API-ключ",
@@ -33,7 +33,7 @@
       }
     },
     "firecrawl": {
-      "description": "Скрапинг, поиск и обход сайтов.",
+      "description": "Скрапинг, поиск и обход сайтов. Облачный сервис, нужен API-ключ. [Ссылка на сервис](https://www.firecrawl.dev)",
       "field": {
         "api_key": {
           "label": "API-ключ",
@@ -42,7 +42,7 @@
       }
     },
     "xai": {
-      "description": "Grok: веб-поиск и поиск по X.",
+      "description": "Grok: веб-поиск и поиск по X. Облачный сервис, нужен API-ключ. [Ссылка на сервис](https://x.ai/api)",
       "field": {
         "api_key": {
           "label": "API-ключ",
@@ -55,7 +55,7 @@
       }
     },
     "openrouter": {
-      "description": "Шлюз к LLM разных провайдеров.",
+      "description": "Шлюз к LLM разных провайдеров. Облачный сервис, нужен API-ключ. [Ссылка на сервис](https://openrouter.ai)",
       "field": {
         "api_key": {
           "label": "API-ключ",
@@ -64,15 +64,14 @@
       }
     },
     "simple_web_scraper": {
-      "description": "Локальный скрапер страниц в markdown.",
+      "description": "Локальный скрапер страниц в Markdown. Требует самостоятельной установки. [Ссылка на репозиторий](https://github.com/TurkovBogdan/simple-web-scraper)",
       "field": {
         "base_url": {
-          "label": "Адрес демона",
-          "description": "Развернуть: [github.com/TurkovBogdan/simple-web-scraper](https://github.com/TurkovBogdan/simple-web-scraper)"
+          "label": "Адрес демона"
         },
         "api_key": {
           "label": "Токен",
-          "description": "Пусто — без авторизации"
+          "description": "Оставьте пустым, если авторизация не требуется"
         }
       }
     }

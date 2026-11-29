@@ -11,6 +11,7 @@ hence ``pure``.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -74,9 +75,50 @@ def test_every_builtin_connector_and_its_fields_are_translated():
         base = f"connector.{connector.SERVICE}"
         paths.append(f"{base}.description")
         for field in connector.FIELDS:
-            paths += [f"{base}.field.{field.key}.label", f"{base}.field.{field.key}.description"]
+            paths.append(f"{base}.field.{field.key}.label")
+            if field.description:
+                paths.append(f"{base}.field.{field.key}.description")
 
     assert _missing(paths) == {}
+
+
+def test_a_field_without_a_backend_hint_has_none_in_the_dictionaries():
+    # The scraper's address has no hint: its repository link moved to the connector's description.
+    # A dictionary hint here would bring back under the field what the passport no longer says
+    unhinted = [
+        f"connector.{connector.SERVICE}.field.{field.key}.description"
+        for connector in BUILTIN_CONNECTORS
+        for field in connector.FIELDS
+        if not field.description
+    ]
+    hinted_anyway = {
+        language: [path for path in unhinted if _text(_dictionary(language), path) is not None]
+        for language in _LANGUAGES
+    }
+
+    assert "connector.simple_web_scraper.field.base_url.description" in unhinted
+    assert hinted_anyway == {"ru": [], "en": []}
+
+
+_TRAILING_LINK = re.compile(r"\[[^\]]+\]\(https://[^)\s]+\)$")
+
+
+def test_every_builtin_connector_description_ends_with_a_link():
+    # A card reads «what the service does, how it comes, a link»: the scraper links its repository,
+    # a cloud service its site
+    def description(language: str, connector: type[Connector]) -> str:
+        return _text(_dictionary(language), f"connector.{connector.SERVICE}.description") or ""
+
+    without_link = {
+        language: [
+            connector.SERVICE
+            for connector in BUILTIN_CONNECTORS
+            if not _TRAILING_LINK.search(description(language, connector))
+        ]
+        for language in _LANGUAGES
+    }
+
+    assert without_link == {"ru": [], "en": []}
 
 
 def test_every_balance_metric_code_is_translated():
