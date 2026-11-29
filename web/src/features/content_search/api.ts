@@ -173,10 +173,11 @@ export async function listEngines(): Promise<EnginesInfo> {
 }
 
 // A refetch answers once the pages are fetched, and that outlives the zone's ordinary 20 s: a
-// scraper's batch waits up to three minutes, and a page the primary route missed goes through the
-// fallback after it. Cutting the wait short would leave the person without the answer while the
-// backend finishes anyway.
-const REFETCH_TIMEOUT_MS = 7 * 60 * 1000
+// scraper's batch waits out both tries of its daemon, over six minutes, and a page the primary
+// route missed goes through the fallback after it — a scraper again at worst; a minute on top.
+// Cutting the wait short would leave the person without the answer while the backend finishes
+// anyway.
+const REFETCH_TIMEOUT_MS = 14 * 60 * 1000
 
 // One page by hand, in any status but `processing`; `fetchRoute` replaces the policy of the
 // settings, as at a launch. The answer is the page as it stands after the attempt.

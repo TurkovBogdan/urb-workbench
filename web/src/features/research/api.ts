@@ -501,9 +501,9 @@ export async function getSourceDocument(code: string, opts?: RequestOptions): Pr
 // neither the zone's ceiling of a request nor a person's idea of what is going on.
 
 // The pages are fetched by content search, and that outlives the zone's ordinary 20 s: a scraper's
-// batch waits up to three minutes, and a page the primary route missed goes through the fallback
-// after it — the same ceiling as content search's own refetch.
-const REFETCH_TIMEOUT_MS = 7 * 60 * 1000
+// batch waits out both tries of its daemon, over six minutes, and a page the primary route missed
+// goes through the fallback after it — the same ceiling as content search's own refetch.
+const REFETCH_TIMEOUT_MS = 14 * 60 * 1000
 
 /** A page without material: how many sources wait for it and why it did not come. */
 export interface UnfetchedPage {
