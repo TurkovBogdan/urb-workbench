@@ -31,6 +31,12 @@ from src.modules.core_connectors.connectors.simple_web_scraper.params import (
 
 _DEFAULT_URL = "http://127.0.0.1:19020"
 _CHECK_TIMEOUT = 5.0
+# The daemon waits for its worker up to DAEMON_REQUEST_TIMEOUT_SECONDS (180 s by default) per call
+# and, when the wait runs out, retries the call once (its ``docs/api.md``, "Where the time goes"):
+# the answer — the result of the retry or a 500 — comes after two waits. The margin lets it arrive.
+_DAEMON_REQUEST_TIMEOUT = 180.0
+_DAEMON_TRIES = 2
+_ANSWER_MARGIN = 10.0
 
 
 class SimpleWebScraperConnector(HttpConnector):
@@ -39,7 +45,7 @@ class SimpleWebScraperConnector(HttpConnector):
     DESCRIPTION: ClassVar[str] = "A local scraper of pages to markdown."
     GROUP: ClassVar[str] = GROUP_SCRAPING
     BASE_URL: ClassVar[str] = _DEFAULT_URL
-    TIMEOUT: ClassVar[float] = 180.0  # = DAEMON_REQUEST_TIMEOUT_SECONDS: covers a cold browser start
+    TIMEOUT: ClassVar[float] = _DAEMON_TRIES * _DAEMON_REQUEST_TIMEOUT + _ANSWER_MARGIN
     FIELDS: ClassVar[tuple[Field, ...]] = (
         StrField(
             key="base_url",

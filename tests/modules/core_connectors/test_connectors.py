@@ -260,6 +260,31 @@ def test_simple_web_scraper_params_leave_the_defaults_to_the_daemon():
         SimpleWebScraperScrapBatchParams(urls=["https://a.com"], timeout=2.5)  # whole seconds only
 
 
+# The daemon's wait for its worker per call — DAEMON_REQUEST_TIMEOUT_SECONDS by default (its
+# ``docs/configuration.md``). When the wait runs out, the daemon retries the call once.
+_DAEMON_REQUEST_TIMEOUT = 180.0
+
+
+@pytest.mark.pure
+async def test_simple_web_scraper_waits_out_both_tries_of_the_daemon(monkeypatch):
+    # The daemon answers a batch whose worker hung after two waits — the result of its retry or a
+    # 500. A client that gave up at one wait cut the batch exactly when the retry began
+    timeouts: list[Any] = []
+    real_client = httpx.AsyncClient
+
+    def _client(**kwargs: Any) -> httpx.AsyncClient:
+        timeouts.append(kwargs.get("timeout"))
+        empty_batch = httpx.Response(200, json={"results": []})
+        return real_client(transport=httpx.MockTransport(lambda _request: empty_batch), **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", _client)
+
+    await _scraper().scrap_batch(SimpleWebScraperScrapBatchParams(urls=["https://a.com"]))
+
+    assert timeouts == [SimpleWebScraperConnector.TIMEOUT]
+    assert SimpleWebScraperConnector.TIMEOUT > 2 * _DAEMON_REQUEST_TIMEOUT
+
+
 @pytest.mark.pure
 async def test_simple_web_scraper_check_probes_the_health_route(monkeypatch):
     seen = _fake_network(monkeypatch, lambda _request: httpx.Response(200, json={"ok": True}))
