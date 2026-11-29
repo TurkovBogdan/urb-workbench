@@ -10,6 +10,7 @@ English · [Русский](docs/changelog/ru.md)
 
 - A new "Integrations" page under "Settings": connections to external services — Tavily, Firecrawl, SimpleWebScraper, OpenRouter and xAI — with their keys and balance.
 - Services are grouped into search services, fetching page content and models. A card shows the service's state and balance; "Check" probes the access.
+- A card describes its service in two lines and links to the service's site; SimpleWebScraper links its repository and says it has to be installed separately. The same description heads the connection dialog.
 - A service can have several connections, say direct and through a VPN; the first one is the default. A new connection opens as its own tab, and the first one is named "Primary" at once.
 - Keys are stored encrypted with the installation's master key (`SECRETS_KEY`) and never leave the server.
 - The cards appear at once, and each loads its balance and state by itself: a slow service holds only its own card. A key limit and a balance read as one block; a service without limits says "No limits".
@@ -30,7 +31,7 @@ English · [Русский](docs/changelog/ru.md)
 
 #### Research
 
-- A new "Research" section. "Groups" shows the groups researches are filed in as cards with an icon, a colour and a count; "Researches" lists the researches as a table or as tiles, with a search in their texts, their areas and notes, and the material of their sources.
+- A new "Research" section. "Researches" lists the researches as a table or as tiles, with a search in their texts, their areas and notes, and the material of their sources; "Research groups" shows the groups researches are filed in as cards with an icon, a colour and a count.
 - A research page shows the description, the text, the areas, the notes and every source; an area — its brief, its result, its searches and sources; a source — its status, relevance, the review note and the fetched material, with a link to the page in "Content search".
 - The agent runs a research through its own MCP server `research`: it opens a research, splits the topic into areas, searches the web for each area, reviews every source found and writes the text citing the sources it kept. Searching and fetching go through "Content search".
 - A search that failed reaches the agent with its reason and does not pass for an empty result; an empty query is refused before anything is sent.
@@ -47,6 +48,8 @@ English · [Русский](docs/changelog/ru.md)
 
 ### Changed
 
+- The menu is regrouped. "Tasks", "Knowledge base", "Research" and "Content search" come first; then "Application", the former "About": "MCP servers", the settings pages gathered into a "Settings" group that opens like a spoiler, and "Version and update". The tasks' "Groups" is now "Task groups", with the same icon as "Research groups".
+- The home page shows a card for every group of the product — tasks, knowledge base, research, content search and the application — with a short description and links to its pages.
 - The bridge `--mcp-stdio` without a server code still opens `workbench`, so existing client entries keep working; the research server takes `--mcp-stdio=research`. The "MCP servers" page suggests `urb-workbench-research` for it and pins the code in both entries.
 - An agent connected through the bridge `--mcp-stdio` now receives the server's instructions — the research pipeline, the rules of reviewing and citing sources, the workspace binding — and the application's version instead of the MCP library's.
 - Dependencies are updated to their latest versions: fastmcp 4 on the MCP Python SDK 2 (the `2026-07-28` protocol; clients of earlier versions keep working), FastAPI 0.165, Starlette 1.10, Uvicorn 0.54, websockets 17, SQLAlchemy 2.1, Alembic 1.20, pydantic 2.14, cryptography 50 and the rest. MCP clients connected before the update reconnect: their bridges keep running the old code.
