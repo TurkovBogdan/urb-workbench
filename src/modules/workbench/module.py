@@ -35,10 +35,8 @@ from src.core.config import Config
 from src.core.module import Module
 from src.modules.core_lookup import LookupType, register_type
 from src.modules.core_storage_upload.services.requests import register_upload_answer
-from src.modules.llm_providers.tools.source import register_tool_source
 from src.modules.tasks.constants import FILE_CODE_PREFIX
 from src.modules.workbench.auth import resolve_mcp_token
-from src.modules.workbench.chat_tools import InstallationMcpTools
 from src.modules.workbench.entities.file import IMAGE_CODE_PREFIX
 from src.modules.workbench.files.answers import upload_answer
 from src.modules.workbench.lookup import file_preview
@@ -69,12 +67,10 @@ class WorkbenchModule(Module):
 
     def configure(self, app: FastAPI, config: Config) -> None:
         """Answer for ``FILE@`` and ``IMAGE@`` in the lookup; word the answer to the PUT that
-        completes an upload ``attach_file`` asked for (``files/answers.py``); give the chats of
-        ``llm_providers`` the installation's MCP servers as their tools (``chat_tools.py``)."""
+        completes an upload ``attach_file`` asked for (``files/answers.py``)."""
         for kind in LOOKUP_TYPES:
             register_type(kind)
         register_upload_answer(upload_answer)
-        register_tool_source(InstallationMcpTools(config))
 
 
 __all__ = ["LOOKUP_TYPES", "WorkbenchModule"]

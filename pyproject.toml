@@ -26,15 +26,7 @@ dependencies = [
     "watchfiles>=0.24",
     "filetype>=1.2",
     "cryptography>=44.0",
-    "pillow>=11.0",
-    "jsonschema>=4.0",
-    "claude-agent-sdk>=0.2.189",
 ]
-
-[tool.uv]
-# `claude-agent-sdk` ставится из исходников: колёса PyPI несут свой CLI Claude Code на ~180 МБ,
-# а модуль `claude_code` запускает локальный `claude` под входом пользователя.
-no-binary-package = ["claude-agent-sdk"]
 
 [dependency-groups]
 test = [

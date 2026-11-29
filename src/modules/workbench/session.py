@@ -151,17 +151,10 @@ async def prune() -> int:
     return len(stale)
 
 
-async def forget(session: str) -> None:
-    """Remove the binding of ``session`` — a session that will not come back, such as a deleted
-    chat's."""
-    await _STORE.delete(_KEY_PREFIX + session)
-
-
 __all__ = [
     "active_code",
     "bind",
     "bound_code",
-    "forget",
     "prune",
     "require_active",
     "session_id",
