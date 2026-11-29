@@ -21,9 +21,6 @@ const props = withDefaults(defineProps<{
   // Show a secondary cancel button next to submit (e.g. to discard an in-progress edit).
   cancelable?: boolean
   width?: number
-  // The message carries something besides text (attached pictures): sending with an empty field is
-  // allowed and emits an empty string.
-  hasAttachments?: boolean
 }>(), {
   modelValue: '',
   quickReplies: () => [],
@@ -31,15 +28,7 @@ const props = withDefaults(defineProps<{
   clearOnSend: true,
   cancelable: false,
   width: 840,
-  hasAttachments: false,
 })
-
-// `top` — above the input row (attachment previews); `leading` — left of the field (an attach
-// button). Both are optional and render nothing when unused.
-defineSlots<{
-  top?(): unknown
-  leading?(): unknown
-}>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
@@ -57,7 +46,7 @@ const draft = ref(props.modelValue)
 watch(draft, (value) => emit('update:modelValue', value))
 watch(() => props.modelValue, (value) => { if (value !== draft.value) draft.value = value })
 
-const canSend = () => !props.disabled && (draft.value.trim().length > 0 || props.hasAttachments)
+const canSend = () => !props.disabled && draft.value.trim().length > 0
 
 function textareaEl(): HTMLTextAreaElement | null {
   return rootEl.value?.querySelector('textarea.v-field__input:not(.v-textarea__sizer)') ?? null
@@ -108,13 +97,7 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <div ref="rootEl" class="chat-composer" :style="{ '--chat-composer-width': `${props.width}px` }">
-    <div v-if="$slots.top" class="chat-composer__top">
-      <slot name="top" />
-    </div>
-
     <div class="chat-composer__inner">
-      <slot name="leading" />
-
       <VTextarea
         v-model="draft"
         :placeholder="placeholder ?? t('common.chat.composer.placeholder')"
@@ -175,10 +158,6 @@ function onKeydown(event: KeyboardEvent) {
   --chat-composer-gutter: 24px;
   padding: 12px max(var(--chat-composer-gutter), calc((100% - var(--chat-composer-width, 840px)) / 2));
   background: var(--surface);
-}
-
-.chat-composer__top {
-  margin-bottom: 10px;
 }
 
 .chat-composer__inner {

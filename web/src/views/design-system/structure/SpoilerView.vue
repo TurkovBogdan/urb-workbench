@@ -11,7 +11,6 @@ const { t } = useI18n()
 const basic = ref(false)
 const defaultOpen = ref(true)
 const disabled = ref(false)
-const dense = ref(false)
 const customColor = ref(false)
 
 const variants = ['default', 'minimal', 'card'] as const
@@ -37,11 +36,6 @@ const open = ref(false)
   <!-- Minimal theme — borderless uppercase label -->
   <Spoiler title="Quoted history" variant="minimal">
     <p>Older messages…</p>
-  </Spoiler>
-
-  <!-- Dense — tighter header and content for stacks of small spoilers -->
-  <Spoiler title="Arguments" dense>
-    <pre>{ "path": "src/app.py" }</pre>
   </Spoiler>
 
   <!-- Custom title + trailing actions -->
@@ -129,15 +123,6 @@ const open = ref(false)
             </Spoiler>
           </div>
           <span class="ds-spec">disabled</span>
-        </div>
-        <div class="ds-row">
-          <span class="ds-tag">dense</span>
-          <div class="ds-controls">
-            <Spoiler v-model="dense" dense :title="t('design-system.section.spoiler.sample.title')">
-              {{ t('design-system.section.spoiler.sample.body') }}
-            </Spoiler>
-          </div>
-          <span class="ds-spec">dense</span>
         </div>
       </div>
     </section>

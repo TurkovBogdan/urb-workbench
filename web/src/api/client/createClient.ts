@@ -374,11 +374,7 @@ export function createClient(config: ClientConfig): ApiClient {
     // Serialization happens INSIDE the timeout and inside normalization: a cycle or a BigInt in the
     // body is a code bug, but it must still come out as the same `ApiError`, not a raw TypeError.
     try {
-      // FormData goes as is: the browser puts the multipart boundary into `Content-Type` itself,
-      // and a header set by hand would lose it.
-      if (payload instanceof FormData) {
-        init.body = payload
-      } else if (payload !== undefined) {
+      if (payload !== undefined) {
         headers['Content-Type'] = 'application/json'
         init.body = JSON.stringify(payload)
       }
