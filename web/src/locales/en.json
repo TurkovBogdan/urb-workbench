@@ -21,35 +21,13 @@
   "home": {
     "badge": "Experimental project",
     "title": "Uroboros.Workbench",
-    "lead": "A workbench for a developer and the agent that carries out their work. The person sets a task, the agent runs it over MCP, and everything the agent does shows up here as a page right away. The work stays in the database and outlives the agent's session.",
-    "hint": "Sections are on the left. Start with a workspace: tasks live inside it.",
-    "flow": {
-      "title": "The path of one task",
-      "steps": {
-        "workspace": "Workspace",
-        "brief": "Brief",
-        "plan": "Plan",
-        "stages": "Stages",
-        "handover": "Handover"
-      }
-    },
-    "capabilities": {
-      "mcp": {
-        "title": "Twenty-eight tools",
-        "text": "The agent connects over MCP and runs the work with them: creates tasks, writes the plan, closes stages, leaves journal entries. A ready-made connection config is on the “MCP servers” page."
-      },
-      "workspace": {
-        "title": "The workspace is chosen once",
-        "text": "It separates work from personal and one client from another. The agent names it when connecting, and after that no tool takes a workspace as an argument — there is nothing to get wrong in a single call."
-      },
-      "evidence": {
-        "title": "A stage can't be closed with “done”",
-        "text": "Closing requires a pointer to the proof: a command with its result, a file path, a diff summary. A step marked done without a trace makes every step after it reason on something nobody checked."
-      },
-      "journal": {
-        "title": "The journal is append-only",
-        "text": "Decisions, findings and facts stay as written: an entry can be closed once and never rewritten. Changed your mind — that is a new entry, not an edit of the old one."
-      }
+    "lead": "A workplace for a person and coding agents. The person sets tasks and keeps the knowledge base here, and the agent works with the same data over MCP: reads the rules, takes a task, writes the plan and reports on the progress.",
+    "groups": {
+      "tasks": "Tasks in workspaces: brief, plan, stages, a journal of decisions, notes and files. The agent runs a task over MCP, and the progress shows here.",
+      "codex": "Codexes — development rules shared between projects: trees of notes mounted into workspaces. The agent reads them before the work.",
+      "research": "Research by topic: areas, web searches, sources with their review and notes with conclusions.",
+      "content_search": "Link search through Tavily, Firecrawl and Grok, and fetching the pages found as Markdown by the primary and the fallback route.",
+      "app": "MCP servers with a ready config to connect an agent, integrations with external services, interface and module settings, background jobs and the server."
     }
   },
   "nav": {
