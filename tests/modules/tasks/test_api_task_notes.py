@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import pytest
 
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import task as task_crud
 from src.modules.workspace.crud import workspace as workspace_crud
@@ -69,7 +68,7 @@ async def test_a_note_of_another_task_is_not_found_here(client, task):
     ):
         assert (response.status_code, response.json()["code"]) == (404, "tasks.note.not_found")
 
-    stored = await notes_crud.note_get(foreign.code)
+    stored = await note_crud.task_note_get(foreign.code)
     assert (stored.title, stored.deleted_at) == ("Чужая", None)
 
 
@@ -81,7 +80,7 @@ async def test_a_patch_changes_only_what_it_names(client, task):
     response = await client.patch(f"{TASKS}/{task.code}/notes/{note.code}", json={"title": "Схема v2"})
 
     assert response.status_code == 200, response.text
-    stored = await notes_crud.note_get(note.code)
+    stored = await note_crud.task_note_get(note.code)
     assert (stored.title, stored.description, stored.body) == ("Схема v2", "Когда", "агент написал")
 
 
@@ -99,7 +98,7 @@ async def test_a_deleted_task_s_notes_open_but_take_no_change(client, task):
     ):
         assert (response.status_code, response.json()["code"]) == (409, "tasks.task.deleted")
 
-    stored = await notes_crud.note_get(note.code)
+    stored = await note_crud.task_note_get(note.code)
     assert (stored.body, stored.deleted_at) == ("текст", None)
     assert await _order(task.code) == [note.code]
 
@@ -112,7 +111,7 @@ async def test_delete_takes_the_note_out_of_the_task_softly(client, task):
 
     assert response.status_code == 204
     assert await _order(task.code) == [kept.code]
-    assert (await notes_crud.note_get(gone.code, include_deleted=True)).deleted_at is not None
+    assert (await note_crud.task_note_get(gone.code, include_deleted=True)).deleted_at is not None
     assert (await client.get(f"{TASKS}/{task.code}/notes/{gone.code}")).status_code == 404
 
 
@@ -145,9 +144,9 @@ async def test_an_order_naming_a_foreign_note_moves_nothing(client, task):
 
 async def test_a_deleted_note_keeps_its_place_below_a_reorder(client, task):
     a, b, gone = [await note_crud.task_note_add(task_code=task.code, title=t) for t in "АБВ"]
-    await notes_crud.note_delete(gone.code)
+    await note_crud.task_note_delete(gone.code)
 
     await client.put(f"{TASKS}/{task.code}/notes/order", json={"codes": [b.code, a.code]})
-    await notes_crud.note_restore(gone.code)
+    await note_crud.task_note_restore(gone.code)
 
     assert await _order(task.code) == [b.code, a.code, gone.code]

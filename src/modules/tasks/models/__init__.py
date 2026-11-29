@@ -5,9 +5,9 @@ tables hold an FK to it via ``workspaces.code``. The target model must be in the
 where the schema is built from the models (``create_all`` in tests), the ``conftest`` next to
 this package imports it, otherwise the FK has nothing to point at.
 
-The ``notes`` table is the other FK target, and ``models/note.py`` imports its model itself: a
-task note is not a task note without its document, so every schema built from these models has
-both. ``models/file.py`` does the same with ``core_storage_file``.
+``core_storage_file`` is the other FK target outside the module, and ``models/file.py`` imports its
+model itself: a file binding is not one without its file, so every schema built from these models
+has both.
 """
 
 from src.modules.tasks.models.file import TasksFile

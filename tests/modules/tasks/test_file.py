@@ -130,11 +130,11 @@ async def test_a_place_not_of_this_task_is_refused_and_nothing_is_stored(workspa
 
 
 async def test_a_deleted_note_is_no_place_for_a_file(workspace, storage):
-    from src.modules.notes.crud import note as notes_crud
+    from src.modules.tasks.crud.note import task_note_delete
 
     task = await _task(workspace)
     note = await task_note_add(task_code=task.code, title="Удалю")
-    await notes_crud.note_delete(note.code)
+    await task_note_delete(note.code)
 
     with pytest.raises(TaskRuleError) as refused:
         await task_file_attach_bytes(

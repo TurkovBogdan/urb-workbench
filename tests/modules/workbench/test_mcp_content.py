@@ -19,6 +19,7 @@ from src.modules.tasks.constants import (
     CRITERIA_MAX,
     JOURNAL_BODY_MAX,
     JOURNAL_DECISION,
+    NOTE_BODY_MAX,
     PLAN_MAX,
     PROGRESS_MAX,
     RESULT_MAX,
@@ -32,8 +33,6 @@ from src.modules.codex.constants import BODY_MAX as CODEX_BODY_MAX
 from src.modules.codex.crud import codex as codex_crud
 from src.modules.codex.crud import mount as mount_crud
 from src.modules.codex.crud import note as codex_note_crud
-from src.modules.notes.constants import BODY_MAX as NOTE_BODY_MAX
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks.crud import journal as journal_crud
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import stage as stage_crud
@@ -120,7 +119,7 @@ async def stored(prefix: str, code: str, field: str) -> str:
     elif prefix == "STAGE":
         row = await stage_crud.stage_get(bare)
     elif prefix == "NOTE":
-        row = await notes_crud.note_get(bare, include_deleted=True)
+        row = await note_crud.task_note_get(bare, include_deleted=True)
     elif prefix == "CODEX":
         row = await codex_note_crud.note_get(bare, include_deleted=True)
     else:
@@ -152,8 +151,8 @@ async def test_every_long_text_column_has_a_handler_and_no_short_one_does():
     from sqlalchemy import String
 
     from src.modules.codex.models import CodexNote
-    from src.modules.notes.models.note import Note
     from src.modules.tasks.models.journal import TasksJournal
+    from src.modules.tasks.models.note import TasksNote
     from src.modules.tasks.models.stage import TasksStage
     from src.modules.tasks.models.task import TasksTask
 
@@ -161,7 +160,7 @@ async def test_every_long_text_column_has_a_handler_and_no_short_one_does():
         "TASK": TasksTask,
         "STAGE": TasksStage,
         "JOURNAL": TasksJournal,
-        "NOTE": Note,
+        "NOTE": TasksNote,
         "CODEX": CodexNote,
     }
     long_columns = {

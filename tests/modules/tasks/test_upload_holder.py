@@ -232,10 +232,8 @@ async def test_a_stream_running_past_the_ceiling_is_413_and_nothing_is_stored(
 
 
 async def test_a_deleted_note_is_no_place_and_nothing_is_stored(client, task):
-    from src.modules.notes.crud import note as notes_crud
-
     note = await note_crud.task_note_add(task_code=task.code, title="Удалённая")
-    await notes_crud.note_delete(note.code)
+    await note_crud.task_note_delete(note.code)
 
     response = await _upload(client, f"NOTE@{note.code}", PNG, filename="x.png")
 

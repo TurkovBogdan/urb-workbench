@@ -40,7 +40,6 @@ _PLATFORM_PREFIX = "core_"
 
 LEVELS = {
     "workspace": 1,
-    "notes": 1,
     "web_search": 1,
     "tasks": 2,
     "codex": 2,
@@ -218,9 +217,9 @@ def _tree(root: Path, files: dict[str, str]) -> Path:
     ("importer", "line"),
     [
         ("tasks", "from src.modules.workbench.server import mcp_server"),
-        ("notes", "import src.modules.workspace.crud"),
+        ("web_search", "import src.modules.workspace.crud"),
         ("workspace", "    from src.modules.tasks import models  # deferred, still a dependency"),
-        ("core_changes", "from src.modules.notes.models import Note"),
+        ("core_changes", "from src.modules.tasks.models import TasksNote"),
     ],
 )
 def test_an_import_at_the_same_level_or_above_is_caught(tmp_path, importer, line):
@@ -229,7 +228,7 @@ def test_an_import_at_the_same_level_or_above_is_caught(tmp_path, importer, line
         tmp_path,
         {
             "workspace/__init__.py": "",
-            "notes/__init__.py": "",
+            "web_search/__init__.py": "",
             "tasks/__init__.py": "",
             "workbench/__init__.py": "",
             "core_changes/__init__.py": "",
@@ -290,7 +289,7 @@ def test_an_import_from_below_or_from_the_platform_passes(tmp_path):
             "workspace/__init__.py": "from src.modules.core_changes import bus\n",
             "tasks/__init__.py": "from src.modules.workspace.crud import workspace\n",
             "workbench/__init__.py": (
-                "from src.modules.tasks.crud import task\nfrom src.modules.notes import rules\n"
+                "from src.modules.tasks.crud import task\nfrom src.modules.web_search import service\n"
             ),
             "core_changes/__init__.py": "",
         },

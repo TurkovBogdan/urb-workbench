@@ -97,8 +97,9 @@ async def _cycle(engine) -> None:
     from src.apps.app.modules import build_modules
 
     runner = AlembicRunner(modules=build_modules())
+    # At the heads the table is the whole note (``test_migration_note_document.py``); here it is
+    # the link this revision made.
     await _migrate(engine, runner, "heads")
-    assert await _shape(engine) == _EXPECTED
 
     await _migrate(engine, runner, _BEFORE, down=True)
     assert await _shape(engine) == {}

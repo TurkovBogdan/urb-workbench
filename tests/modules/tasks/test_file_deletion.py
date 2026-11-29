@@ -14,7 +14,6 @@ import pytest
 from src.modules.core_storage.dto import Owner
 from src.modules.core_storage.services.files import file_get
 from src.modules.core_storage.services.ownership import file_owners
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks import files as task_files
 from src.modules.tasks.constants import TYPE_EXTENDED
 from src.modules.tasks.crud import file as file_crud
@@ -176,24 +175,29 @@ async def test_purging_a_note_releases_its_files_and_removes_the_document(client
 
     assert await _released(on_note)
     assert await _held_by(on_task, task.code)
-    assert await notes_crud.note_get(note.code, include_deleted=True) is None
+    assert await note_crud.task_note_get(note.code, include_deleted=True) is None
     assert await note_crud.task_note_task(note.code) is None
     assert await note_crud.task_note_purge(note.code) is False
 
 
-async def test_a_purged_note_releases_its_files_even_when_the_document_refuses_to_go(
+async def test_a_purge_failing_midway_leaves_the_note_its_files_and_their_owner(
     client, task, monkeypatch
 ):
+    """The note and its binding rows go in one transaction, the owners after it commits: a failure
+    in between leaves everything as it was — no file held without a row, no row without a holder."""
     note = await note_crud.task_note_add(task_code=task.code, title="Схема")
     on_note = await _attach(task.code, "on-note", FilePlace(note_code=note.code))
+    take = note_crud.task_files_take
 
-    async def refuse(code, *, hard=False):
+    async def take_then_fail(s, **holder):
+        await take(s, **holder)
         raise RuntimeError("disk full")
 
-    monkeypatch.setattr(notes_crud, "note_delete", refuse)
+    monkeypatch.setattr(note_crud, "task_files_take", take_then_fail)
 
     with pytest.raises(RuntimeError):
         await note_crud.task_note_purge(note.code)
 
-    assert await file_crud.task_file_list(task.code) == []
-    assert await _released(on_note)
+    assert await note_crud.task_note_get(note.code) is not None
+    assert [row.note_code for row in await file_crud.task_file_list(task.code)] == [note.code]
+    assert await _held_by(on_note, task.code)

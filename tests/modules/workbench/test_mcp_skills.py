@@ -10,7 +10,6 @@ from __future__ import annotations
 import pytest
 from fastmcp.exceptions import ToolError
 
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks.constants import TYPE_EXTENDED
 from src.modules.tasks.crud import journal as journal_crud
 from src.modules.tasks.crud import note as note_crud
@@ -94,18 +93,15 @@ async def test_a_stage_and_an_entry_open_the_task_a_note_its_own_page_inside_it(
 
 
 async def test_a_note_with_no_page_is_refused_and_nothing_opens(call, workspace, no_browser):
-    """A deleted note has left its task's list, and a note held by no task belongs to nothing
-    this server shows: neither has a page, and neither opens a browser on a "not found"."""
+    """A deleted note has left its task's list: it has no page, and no browser opens on the
+    refusal."""
     await call("workspace_use", workspace_code=workspace.code)
     task = await task_crud.task_create(workspace_code=workspace.code, title="Тарифы")
     deleted = await note_crud.task_note_add(task_code=task.code, title="Удалённая")
-    await notes_crud.note_delete(deleted.code)
-    orphan = await notes_crud.note_create(title="Ничья")
+    await note_crud.task_note_delete(deleted.code)
 
     with pytest.raises(ToolError, match="is deleted"):
         await call("interface_open", code=f"NOTE@{deleted.code}")
-    with pytest.raises(ToolError, match="does not exist"):
-        await call("interface_open", code=f"NOTE@{orphan.code}")
 
     assert no_browser == []
 

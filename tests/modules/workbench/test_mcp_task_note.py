@@ -1,7 +1,7 @@
 """workbench MCP: task notes — add, read, rename, edit, list, delete, and the workspace fence.
 
-A task note is reached only through its task: a document no task holds, a deleted one and one in
-another workspace are all refused, and each refusal is checked against the data after it.
+A task note is reached only through its task: a deleted one and one in another workspace are
+refused, and each refusal is checked against the data after it.
 """
 
 from __future__ import annotations
@@ -9,7 +9,6 @@ from __future__ import annotations
 import pytest
 from fastmcp.exceptions import ToolError
 
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks.crud import journal as journal_crud
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import task as task_crud
@@ -54,7 +53,7 @@ async def test_update_renames_and_leaves_the_text(call, task):
     )
 
     assert (answer["title"], answer["description"]) == ("Схема v2", "")
-    stored = await notes_crud.note_get(note.code)
+    stored = await note_crud.task_note_get(note.code)
     assert (stored.title, stored.body) == ("Схема v2", "текст")
 
 
@@ -63,7 +62,7 @@ async def test_the_body_is_content(call, task):
 
     await call("content_replace", code=f"NOTE@{note.code}", field="body", find="старое", text="новое")
 
-    assert (await notes_crud.note_get(note.code)).body == "## А\nновое\n"
+    assert (await note_crud.task_note_get(note.code)).body == "## А\nновое\n"
 
 
 async def test_delete_is_soft_and_the_note_leaves_the_task(call, task):
@@ -72,7 +71,7 @@ async def test_delete_is_soft_and_the_note_leaves_the_task(call, task):
     assert (await call("delete", code=f"NOTE@{note.code}"))["result"] is True
 
     assert (await call("task_get", task_code=f"TASK@{task.code}"))["notes"] == []
-    assert (await notes_crud.note_get(note.code, include_deleted=True)).deleted_at is not None
+    assert (await note_crud.task_note_get(note.code, include_deleted=True)).deleted_at is not None
     with pytest.raises(ToolError, match="does not exist \\(or is deleted\\)"):
         await call("task_note_get", note_code=f"NOTE@{note.code}")
     with pytest.raises(ToolError, match="is deleted"):
@@ -95,27 +94,10 @@ async def test_a_deleted_task_s_notes_are_read_but_not_changed(call, task):
         with pytest.raises(ToolError, match=f"TASK@{task.code}"):
             await call(tool, **args)
 
-    stored = await notes_crud.note_get(note.code)
+    stored = await note_crud.task_note_get(note.code)
     assert (stored.title, stored.body, stored.deleted_at) == ("Схема", "текст", None)
     assert [n.code for n in await note_crud.task_note_list(task.code)] == [note.code]
     assert (await call("task_note_get", note_code=code))["body"] == "текст"
-
-
-async def test_a_note_no_task_holds_does_not_exist_for_the_agent(call, task):
-    orphan = await notes_crud.note_create(title="Ничей", body="текст")
-    code = f"NOTE@{orphan.code}"
-
-    for tool, args in (
-        ("task_note_get", {"note_code": code}),
-        ("task_note_update", {"note_code": code, "title": "Мой"}),
-        ("content_set", {"code": code, "field": "body", "text": "х"}),
-    ):
-        with pytest.raises(ToolError, match="does not exist"):
-            await call(tool, **args)
-    assert (await call("delete", code=code))["result"] is False
-
-    stored = await notes_crud.note_get(orphan.code)
-    assert (stored.title, stored.body, stored.deleted_at) == ("Ничей", "текст", None)
 
 
 async def test_a_note_of_another_workspace_is_refused_by_name(call, task):
@@ -134,7 +116,7 @@ async def test_a_note_of_another_workspace_is_refused_by_name(call, task):
         with pytest.raises(ToolError, match="Личное"):
             await call(tool, **args)
 
-    stored = await notes_crud.note_get(foreign.code)
+    stored = await note_crud.task_note_get(foreign.code)
     assert (stored.title, stored.body, stored.deleted_at) == ("Чужая схема", "т", None)
     assert [note.code for note in await note_crud.task_note_list(foreign_task.code)] == [foreign.code]
 

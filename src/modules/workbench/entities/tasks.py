@@ -1,5 +1,5 @@
 """The ``tasks`` types on the agent surface: ``TASKGROUP@``, ``TASK@``, ``STAGE@``, ``JOURNAL@``,
-``NOTE@`` (a task note — a document of the ``notes`` module held by a task).
+``NOTE@`` (a task note — a document written at a task).
 
 **Fences.** A group and a task carry their workspace in their own row; a stage, a journal entry
 and a task note reach it through their task. The owner is looked up through the CRUD of the
@@ -12,7 +12,6 @@ surface's — it names what to do instead (say so, do not make a replacement).
 
 from __future__ import annotations
 
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks.codes import tagged
 from src.modules.tasks.constants import (
     GROUP_CODE_PREFIX,
@@ -109,13 +108,12 @@ class StageDeletion(StageFence, Deletable):
 
 class NoteDeletion(NoteFence, Deletable):
     async def delete(self, bare: str) -> bool:
-        """The note, to the bin; one held by no task is not a task note — from here it does not
-        exist."""
+        """The note, to the bin — a person can bring it back."""
         task_code = await note_crud.task_note_task(bare)
         if task_code is None:
             return False
         await require_live_task(task_code)
-        return await notes_crud.note_delete(bare)
+        return await note_crud.task_note_delete(bare)
 
 
 # ── pages ─────────────────────────────────────────────────────────────────────
@@ -159,20 +157,13 @@ class JournalPage(JournalFence, Openable):
 
 class NotePage(NoteFence, Openable):
     async def page(self, bare: str) -> str:
-        """The page of a note — decided by what the note belongs to.
-
-        A note of the ``notes`` module does not know its owner; each owner holds its own link.
-        Today that is a task, and the note opens inside the task's page. A deleted note has no
-        page to show — its owner's page lists it no more.
-        """
+        """The page of a note — inside its task's page. A deleted note has no page to show: its
+        task's page lists it no more."""
         code = tagged(NOTE_CODE_PREFIX, bare)
-        if await notes_crud.note_get(bare) is None:
+        note = await note_crud.task_note_get(bare)
+        if note is None:
             raise ValueError(f"{code} does not exist (or is deleted) — there is no page to show.")
-        task = await note_crud.task_note_task(bare)
-        if task is not None:
-            return f"{_task_page(task)}/note/{code}"
-        # Held by no owner this server knows: for the agent it does not exist, as for the other tools.
-        raise ValueError(f"{code} does not exist (or is deleted) — there is no page to show.")
+        return f"{_task_page(note.task_code)}/note/{code}"
 
 
 __all__ = [

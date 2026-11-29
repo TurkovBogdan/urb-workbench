@@ -66,10 +66,7 @@ async def snapshot(task_codes: list[str]) -> dict[str, Any]:
         "tasks": {code: row_to_json(row, omit=("workspace_code", "group_code", *VOLATILE)) for code, row in tasks.items()},
         "stages": {row.code: row_to_json(row, omit=VOLATILE) for row in stages},
         "journal": {row.code: row_to_json(row) for row in journal},
-        "notes": {
-            note.code: {**row_to_json(note, omit=VOLATILE), "task_code": link.task_code, "sort": link.sort}
-            for link, note in notes
-        },
+        "notes": {note.code: row_to_json(note, omit=VOLATILE) for note in notes},
         "files": {
             key: {**row_to_json(row, omit=VOLATILE), "sha256": stored[key[1]].sha256}
             for key, row in bindings.items()

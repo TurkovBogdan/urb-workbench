@@ -73,7 +73,7 @@ async def test_a_position_at_zero_or_below_keeps_its_place(rich, tmp_path, other
     # A row reordered by hand lands at 0 and below; zero is a place, not a missing value.
     async with write_scope() as s:
         await s.execute(update(TasksLink).where(TasksLink.task_code == rich.child).values(sort=position))
-        await s.execute(update(TasksNote).where(TasksNote.note_code == rich.notes[0]).values(sort=position))
+        await s.execute(update(TasksNote).where(TasksNote.code == rich.notes[0]).values(sort=position))
     path, before, _, workspace, _ = await _carried(rich, tmp_path, other_installation)
 
     await run_import(path, workspace)

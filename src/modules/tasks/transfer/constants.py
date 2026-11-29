@@ -8,13 +8,21 @@ from __future__ import annotations
 
 import re
 
+from sqlalchemy import Column, Integer, MetaData, String, Table
+
+from src.core.database.types import timestamp
+from src.core.utils.date import utc_now
 from src.modules.core_transfer.container import ArchiveFormat
 from src.modules.core_transfer.refs import ReferenceScheme
 from src.modules.tasks.constants import (
+    CODE_LEN,
     FILE_CODE_PREFIX,
     GROUP_CODE_PREFIX,
     JOURNAL_CODE_PREFIX,
     NOTE_CODE_PREFIX,
+    NOTE_DESCRIPTION_MAX,
+    NOTE_TITLE_MAX,
+    SORT_DEFAULT,
     STAGE_CODE_PREFIX,
     TASK_CODE_PREFIX,
 )
@@ -56,6 +64,43 @@ def file_entry(code: str, extension: str) -> str:
     return f"files/{code}{extension}"
 
 
+class ArchivedHalf:
+    """A half of a ``rows/notes.jsonl`` row as ``core_transfer.rows`` reads a model: a table's name
+    and its columns."""
+
+    def __init__(self, table: Table) -> None:
+        self.__table__ = table
+        self.__tablename__ = table.name
+
+
+# Format 1 keeps a note as two halves, the way the tables stood when it was set: the task's link and
+# the document, whose text goes to ``bodies/notes/<CODE>.md``. The note is one row now, and the
+# archive stays as it was, so an archive of either version reads in the other. These are the
+# halves' columns with their defaults — the writer takes its keys from them, the plan checks by them.
+_FORMAT_1 = MetaData()
+NOTE_LINK = ArchivedHalf(
+    Table(
+        "tasks_note",
+        _FORMAT_1,
+        Column("note_code", String(CODE_LEN), nullable=False),
+        Column("task_code", String(CODE_LEN), nullable=False),
+        Column("sort", Integer, nullable=False, default=SORT_DEFAULT),
+        Column("created_at", timestamp(), nullable=False, default=utc_now),
+    )
+)
+NOTE_DOCUMENT = ArchivedHalf(
+    Table(
+        "notes",
+        _FORMAT_1,
+        Column("code", String(CODE_LEN), nullable=False),
+        Column("title", String(NOTE_TITLE_MAX), nullable=False),
+        Column("description", String(NOTE_DESCRIPTION_MAX), nullable=False, default=""),
+        Column("created_at", timestamp(), nullable=False, default=utc_now),
+        Column("updated_at", timestamp(), nullable=False, default=utc_now),
+    )
+)
+
+
 IMAGE_WORD = "IMAGE"
 
 # The words whose codes an import carries over: the archive holds each of these entities.
@@ -92,6 +137,7 @@ REASON_NOTE_OTHER_TASK = "note_other_task"
 REASON_FILE_OTHER_CONTENT = "file_other_content"
 
 __all__ = [
+    "ArchivedHalf",
     "ENTITY_FILES",
     "ENTITY_JOURNAL",
     "ENTITY_LINKS",
@@ -101,6 +147,8 @@ __all__ = [
     "FILE_TEXTS",
     "IMAGE_WORD",
     "JOURNAL_TEXTS",
+    "NOTE_DOCUMENT",
+    "NOTE_LINK",
     "NOTE_TEXTS",
     "OUTSIDE_REFERENCES",
     "REASON_FILE_OTHER_CONTENT",

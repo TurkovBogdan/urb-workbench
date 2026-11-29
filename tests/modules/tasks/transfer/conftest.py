@@ -152,9 +152,7 @@ async def make_rich_task(workspace_title: str = "Работа") -> RichTask:
     schema = await note_crud.task_note_add(task_code=root, title="Схема", description="когда", body="Тело заметки")
     second_note = await note_crud.task_note_add(task_code=root, title="Вторая", body="")
     deleted_note = await note_crud.task_note_add(task_code=root, title="Удалённая заметка", body="x")
-    from src.modules.notes.crud.note import note_delete
-
-    await note_delete(deleted_note.code)
+    await note_crud.task_note_delete(deleted_note.code)
     child_note = await note_crud.task_note_add(task_code=child, title="Заметка подзадачи", body="тело")
 
     task_file = await task_file_attach_bytes(root, PNG, filename="shot.png", title="Скриншот")
@@ -170,9 +168,7 @@ async def make_rich_task(workspace_title: str = "Работа") -> RichTask:
         f"STAGE@{first.code}, JOURNAL@{decision.code}, TASK@{child} и чужую TASK@{outside}"
     )
     await task_crud.task_update(root, context=refs, plan=f"План: NOTE@{second_note.code}")
-    from src.modules.notes.crud.note import note_update
-
-    await note_update(schema.code, body=f"Тело заметки со ссылкой на STAGE@{second.code} и TASK@{root}")
+    await note_crud.task_note_update(schema.code, body=f"Тело заметки со ссылкой на STAGE@{second.code} и TASK@{root}")
 
     return RichTask(
         workspace=workspace, group=group, root=root, child=child, deleted_child=deleted_child, outside=outside,

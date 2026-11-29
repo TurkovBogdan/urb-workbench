@@ -166,7 +166,7 @@ async def _cycle(engine) -> None:
     await _migrate(engine, runner, _BASE, down=True)
     after_down = await _tables(engine)
     assert not _TABLES & after_down
-    assert {"workspaces", "notes", "tasks"} <= after_down
+    assert {"workspaces", "tasks_note", "tasks"} <= after_down
 
     await _migrate(engine, runner, "heads")
     assert await _sql(engine, "SELECT count(*) FROM codex") == [(0,)]

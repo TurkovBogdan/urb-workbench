@@ -20,7 +20,6 @@ from src.modules.core_storage import CoreStorageModule
 from src.modules.core_storage_upload import CoreStorageUploadModule
 from src.modules.core_storage_view import CoreStorageViewModule
 from src.modules.core_transfer import CoreTransferModule
-from src.modules.notes import NotesModule
 from src.modules.research import ResearchModule
 from src.modules.tasks import TasksModule
 from src.modules.web_search import WebSearchModule
@@ -44,10 +43,9 @@ def build_modules() -> list[Module]:
     and import of an entity between installations shares (the archive, conflicts of codes, files
     under their codes), ``core_connectors`` — access to external services (records with encrypted
     keys, connector passports, check and balance; the «Integrations» page),
-    ``workspace`` — workspaces (the shared data isolation level), ``notes`` — markdown documents
-    with no owner, which the modules above link to, ``web_search`` — searching the web and
-    fetching the pages as markdown through the engines of ``core_connectors``,
-    ``tasks`` — the task store inside a workspace (groups, task tree, plan and journal),
+    ``workspace`` — workspaces (the shared data isolation level), ``web_search`` — searching the
+    web and fetching the pages as markdown through the engines of ``core_connectors``,
+    ``tasks`` — the task store inside a workspace (groups, task tree, plan, journal and notes),
     ``codex`` — development rules shared across projects, mounted into workspaces,
     ``research`` — researches with areas, searches, reviewed sources and notes over the runs and
     pages of ``web_search``, and
@@ -55,8 +53,7 @@ def build_modules() -> list[Module]:
     servers.
     A new module — add an instance to the list.
 
-    **The order is dependencies, not taste.** Level-1 modules (``workspace``, ``notes``,
-    ``web_search``) come
+    **The order is dependencies, not taste.** Level-1 modules (``workspace``, ``web_search``) come
     before the ones that reference them: the ``configure()`` of the modules above registers their
     counters in the workspace, and there is nothing to register into in a module not yet built.
     ``workbench`` (level 3) is last: it serves every domain module below it. Between other modules'
@@ -85,7 +82,6 @@ def build_modules() -> list[Module]:
         # connectors from their ``configure()``.
         CoreConnectorsModule(),
         WorkspaceModule(),
-        NotesModule(),
         WebSearchModule(),
         TasksModule(),
         CodexModule(),

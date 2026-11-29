@@ -57,7 +57,6 @@ async def db(config: Config):
     from src.core.database.runtime import Base
     import src.modules.codex.models  # noqa: F401 — registers the codex tables
     import src.modules.core_storage_upload.models  # noqa: F401 — the upload requests
-    import src.modules.notes.models  # noqa: F401 — the ``note_code`` FK target of task notes
     import src.modules.tasks.models  # noqa: F401 — registers the tasks tables
     import src.modules.workspace.models  # noqa: F401 — the ``workspace_code`` FK target
 
