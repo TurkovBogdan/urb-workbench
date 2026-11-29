@@ -45,25 +45,6 @@ English · [Русский](docs/changelog/ru.md)
 - Open pages update by themselves while the agent writes.
 - The new `research` module holds the researches; the `research` MCP server sits in the `workbench` module next to the `workbench` one.
 
-#### Language models
-
-- A new "LLM" section. "Chats" talks with a language model through an xAI connection of "Integrations": the model, the system prompt, the temperature, the answer length and the MCP servers change as the chat goes.
-- A message carries text and pictures — attached, pasted or dropped onto the chat. The original goes into the storage; the model gets a copy scaled down to the limits set in "Modules".
-- A chat can switch on the installation's own MCP servers, `workbench` and `research`: the model calls their tools, and the chat shows every call with its arguments and result. A workspace the model picks in one chat does not change in another.
-- The chat shows what every answer cost, by the provider's bill or by the registry's prices.
-- "Models" is the registry of language models: what each takes and can do, its context and its prices. "Sync" fetches the provider's catalogue: new models are added, empty fields are filled, manual edits stay.
-- "System prompts" keeps prompts by group; order and group change by dragging. A chat takes a prompt by its code, and the chat marks where its prompt changed.
-- Every model call is journaled — tokens, time, the reason of a failure — so a chat goes on from the same place after a restart.
-- The new `llm_providers` module holds the calls, the registry, the prompts and the chats; it brings the Pillow and jsonschema dependencies.
-
-#### Agents
-
-- A new "Agents" section: Claude Code sessions run by the local `claude` CLI under your own login. A session has its working directory, model, permission mode and set of MCP servers.
-- The agent's answer, its reasoning and tool calls with their results appear in the feed as it works; a tool that needs permission asks in the feed, and a turn can be interrupted.
-- The installation's `workbench` and `research` servers can be given to a session, starting in a chosen workspace; your own servers from the Claude Code settings only when the session asks for them.
-- Sessions and their feeds are kept: after a restart the conversation goes on from the same place.
-- The new `claude_code` module holds the sessions; it brings the claude-agent-sdk dependency, built from source without its own CLI.
-
 ### Changed
 
 - The bridge `--mcp-stdio` without a server code still opens `workbench`, so existing client entries keep working; the research server takes `--mcp-stdio=research`. The "MCP servers" page suggests `urb-workbench-research` for it and pins the code in both entries.
