@@ -50,13 +50,12 @@ class SimpleWebScraperConnector(HttpConnector):
         StrField(
             key="base_url",
             label="Daemon address",
-            description="Deploy it: [github.com/TurkovBogdan/simple-web-scraper](https://github.com/TurkovBogdan/simple-web-scraper)",
             default_=_DEFAULT_URL,
         ),
         StrField(
             key="api_key",
             label="Token",
-            description="Empty — no authorization",
+            description="Leave empty if no authorization is required",
             secret=True,
         ),
     )

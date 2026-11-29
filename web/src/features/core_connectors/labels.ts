@@ -47,6 +47,7 @@ export function useGroupLabels() {
 export function usePassportLabels() {
   const { pick } = useLookup()
 
+  // Markdown: a description may end with a link, such as the scraper's repository.
   function connectorDescription(passport: ConnectorPassport): string {
     return pick(`core_connectors.connector.${passport.service}.description`, passport.description)
   }

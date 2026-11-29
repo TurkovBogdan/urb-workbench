@@ -17,6 +17,7 @@ import { IconPlus } from '@tabler/icons-vue'
 
 import AppDialog from '@/components/AppDialog.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import MarkdownRenderer from '@/components/markdown/renderer/MarkdownRenderer.vue'
 import SettingField from '@/components/settings/SettingField.vue'
 import SwitchPanel from '@/components/SwitchPanel.vue'
 import { errorText } from '@/api/errorText'
@@ -237,10 +238,17 @@ async function remove() {
   <AppDialog
     v-model="open"
     :title="t('core_connectors.form.title', { name: passport.name })"
-    :description="connectorDescription(passport)"
     :close-disabled="saving || removing"
     :persistent="saving || removing"
   >
+    <!-- Markdown, not a plain line: the description may end with a link, such as the scraper's
+         repository. -->
+    <template #description>
+      <div class="access-form__description">
+        <MarkdownRenderer :text="connectorDescription(passport)" compact />
+      </div>
+    </template>
+
     <div class="access-form">
       <VAlert v-if="error" type="error" variant="tonal" density="compact">{{ error }}</VAlert>
 
@@ -324,6 +332,21 @@ async function remove() {
 </template>
 
 <style scoped>
+/* The same line as the dialog header's own description (`.dlg-head__description`): the slot
+   replaces it, so its metrics are repeated here. */
+.access-form__description {
+  margin: 4px 0 0;
+}
+.access-form__description :deep(.md-body) {
+  font-size: 13px;
+}
+/* The colour goes on the paragraph itself: the bare `p` rule of main.scss beats what it would
+   inherit from the container. */
+.access-form__description :deep(.md-body p) {
+  margin: 0;
+  color: var(--text-muted);
+}
+
 .access-form {
   display: flex;
   flex-direction: column;

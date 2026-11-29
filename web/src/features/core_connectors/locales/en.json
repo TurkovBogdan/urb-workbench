@@ -24,7 +24,7 @@
   },
   "connector": {
     "tavily": {
-      "description": "Web search and page extraction.",
+      "description": "Web search and page extraction. A cloud service that needs an API key. [Service link](https://www.tavily.com)",
       "field": {
         "api_key": {
           "label": "API key",
@@ -33,7 +33,7 @@
       }
     },
     "firecrawl": {
-      "description": "Scraping, search and crawling of sites.",
+      "description": "Scraping, search and crawling of sites. A cloud service that needs an API key. [Service link](https://www.firecrawl.dev)",
       "field": {
         "api_key": {
           "label": "API key",
@@ -42,7 +42,7 @@
       }
     },
     "xai": {
-      "description": "Grok: web search and search over X.",
+      "description": "Grok: web search and search over X. A cloud service that needs an API key. [Service link](https://x.ai/api)",
       "field": {
         "api_key": {
           "label": "API key",
@@ -55,7 +55,7 @@
       }
     },
     "openrouter": {
-      "description": "A gateway to LLMs of different providers.",
+      "description": "A gateway to LLMs of different providers. A cloud service that needs an API key. [Service link](https://openrouter.ai)",
       "field": {
         "api_key": {
           "label": "API key",
@@ -64,15 +64,14 @@
       }
     },
     "simple_web_scraper": {
-      "description": "A local scraper of pages to markdown.",
+      "description": "A local scraper of pages to Markdown. Requires installing it yourself. [Repository link](https://github.com/TurkovBogdan/simple-web-scraper)",
       "field": {
         "base_url": {
-          "label": "Daemon address",
-          "description": "Deploy it: [github.com/TurkovBogdan/simple-web-scraper](https://github.com/TurkovBogdan/simple-web-scraper)"
+          "label": "Daemon address"
         },
         "api_key": {
           "label": "Token",
-          "description": "Empty — no authorization"
+          "description": "Leave empty if no authorization is required"
         }
       }
     }

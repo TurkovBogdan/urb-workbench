@@ -454,7 +454,22 @@ a { color: var(--accent); text-decoration: none; &:hover { text-decoration: unde
     }
   }
 
-  .v-list-group__items > .nav-item { padding-inline-start: 24px; }
+  // ── Group: a spoiler of links (`VListGroup`), the menu's own ──
+  // The expand transition measures the children's box under `overflow: hidden` and drops the
+  // overflow at the end. A box without a formatting context of its own then let the children's
+  // outer margins collapse out of it: the menu below jumped at the first and the last frame of
+  // every expand and collapse. `flow-root` keeps the box's height the same in both states. The
+  // margins that would touch the box from outside go — the header's bottom and the last child's
+  // bottom — so a box still empty or already gone changes no gap: the 4px step around it comes
+  // from the children's top margins and the next item's own.
+  .nav-group-activator { margin-bottom: 0; }
+
+  .v-list-group__items {
+    display: flow-root;
+
+    > .nav-item--child { padding-inline-start: 24px; }
+    > .nav-item--child:last-child { margin-bottom: 0; }
+  }
 }
 
 // ── Toolbar base ──────────────────────────────────────────────────────────────

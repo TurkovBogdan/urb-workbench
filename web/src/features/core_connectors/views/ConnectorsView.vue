@@ -25,6 +25,7 @@ import { IconPlugConnected, IconRefresh, IconSettings } from '@tabler/icons-vue'
 import PageLayout from '@/layout/templates/PageLayout.vue'
 import PageHeader from '@/layout/components/PageHeader.vue'
 import SectionError from '@/components/SectionError.vue'
+import MarkdownRenderer from '@/components/markdown/renderer/MarkdownRenderer.vue'
 import { errorText } from '@/api/errorText'
 import { pushToast } from '@/composables/useToasts'
 import { ICON_FALLBACK, iconByName } from '@/shared/icons'
@@ -274,6 +275,13 @@ function edit(card: Card) {
   formOpen.value = true
 }
 
+// A link in a card's description (the scraper's repository) sits inside the card's body, which
+// opens the settings: its click and its keys stop at the description, so following the link does
+// not open the dialog as well.
+function keepToLink(event: Event) {
+  if ((event.target as Element).closest('a')) event.stopPropagation()
+}
+
 // The settings are named by the state: no connection yet — it is created, there is one — it is
 // edited. One label for both entries into the modal (the gear in the corner and the card's body),
 // so a screen reader reads them the same.
@@ -381,7 +389,11 @@ async function runCheck(card: Card) {
                 />
               </header>
 
-              <p class="conn-card__desc">{{ connectorDescription(card.passport) }}</p>
+              <!-- Markdown, like the dialog's description: it may end with a link (the scraper's
+                   repository). -->
+              <div class="conn-card__desc" @click="keepToLink" @keydown="keepToLink">
+                <MarkdownRenderer :text="connectorDescription(card.passport)" compact />
+              </div>
 
               <div class="conn-card__balance">
                 <ConnectorBalance
@@ -518,10 +530,14 @@ async function runCheck(card: Card) {
 
 /* One height for all the cards, not per row: without `1fr` a row with two balance metrics is taller
    than a row with one, and the grid goes in steps. Inside a card the balance plate takes the
-   difference, so a card with one metric gets an empty reserve under it. */
+   difference, so a card with one metric gets an empty reserve under it.
+   `min(…, 100%)`: a column never asks for more than the grid has — on a phone narrower than the
+   card's minimum the card shrinks instead of running past the screen's edge. The grid is a size
+   container for the one-column rule of the description below. */
 .conn-grid {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   grid-auto-rows: 1fr;
   gap: 12px;
 }
@@ -639,15 +655,38 @@ async function runCheck(card: Card) {
 .conn-card__desc {
   --desc-lines: 2;
   font-size: 12px;
-  color: var(--text-muted);
   line-height: 1.5;
   margin: -6px 0 0;
   height: calc(1.5em * var(--desc-lines));
+  overflow: hidden;
+}
+
+/* The cut sits on the paragraph the markdown renders: a line clamp counts the lines of its own
+   inline text, not of a nested block. Size and colour go on the paragraph too — the bare `p` rule
+   of main.scss beats what it would inherit. */
+.conn-card__desc :deep(.md-body p) {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
   display: -webkit-box;
   -webkit-line-clamp: var(--desc-lines);
   line-clamp: var(--desc-lines);
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* One card per row — the grid is narrower than two 340px columns and their gap: there is no
+   neighbour to line the balance up with, so the description takes the lines it needs and its link
+   is never cut. */
+@container (max-width: 691px) {
+  .conn-card__desc {
+    height: auto;
+  }
+
+  .conn-card__desc :deep(.md-body p) {
+    display: block;
+  }
 }
 
 /* The balance is separated by a line across the card's whole width: the block leaves the body's
