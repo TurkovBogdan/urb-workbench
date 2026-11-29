@@ -1,1 +1,0 @@
-import{d6 as l,d1 as n,d5 as o,d8 as s,eq as u,dl as d,dw as f}from"./index-DtNVkHOS.js";const e=f(null);function c(){return e}function r(t){const a=d(!1);l(()=>{a.value=!0}),n(()=>{a.value=!0}),o(()=>{a.value=!1}),s(()=>{a.value=!1}),u(()=>{a.value&&(e.value=t())})}export{c as d,r as u};
