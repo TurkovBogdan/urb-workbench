@@ -1,7 +1,7 @@
 """The fields of the HTTP responses — the contract the interface is built against.
 
 The names are those of urb-research's web contracts, so the interface moves over without renaming;
-the additions are the trash (``deleted_at``), the content_search codes behind a search and a source
+the additions are the trash (``deleted_at``), the web_search codes behind a search and a source
 (``search_code``, ``page_code``) and why a source's page did not come (``error``, as on a line of
 the refetch plan). A field gone is an action taken from a page, a field added is a column every
 response carries — both visible only from here.
@@ -155,7 +155,7 @@ def test_a_code_goes_out_with_its_type_word():
     assert row.model_dump(mode="json") == {
         "code": "QUERY@AAAAAAAAAA",
         "area_code": "AREA@BBBBBBBBBB",
-        "search_code": "SEARCH@CCCCCCCCCC",
+        "search_code": "WEB_SEARCH@CCCCCCCCCC",
         "query": "q",
         "deleted_at": None,
     }

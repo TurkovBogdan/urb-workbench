@@ -8,7 +8,7 @@
 //
 // The dialog runs the pieces itself rather than handing them to a store: none of its values (the
 // plan, the counters, the marks of the rows) outlives the closing or is needed outside. The twin of
-// content search's own dialog for a run — a feature does not import another.
+// web search's own dialog for a run — a feature does not import another.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconAlertTriangle, IconCheck } from '@tabler/icons-vue'

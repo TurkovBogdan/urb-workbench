@@ -1,8 +1,9 @@
 """The ``research`` module — researches carried from a topic to a report with citations.
 
-**Level 2**: on top of the core, the platform and ``content_search`` (level 1), whose runs find the
-links and whose pages carry the material; content_search knows nothing of research. Not bound to
-workspaces: researches are shared by the whole installation, as their runs and pages are.
+**Level 2**: on top of the core, the platform and ``web_search`` (level 1), whose runs find the
+links and whose pages carry the material; web_search knows nothing of research and is reached
+through its ``service``. Not bound to workspaces: researches are shared by the whole
+installation, as their runs and pages are.
 
 Six tables, built by the ``rsm_*`` migrations on portable types: groups (``research_group``) — a
 layout over the registry; a research (``research_index``) with its areas, notes, searches (a link
@@ -89,7 +90,7 @@ class ResearchModule(Module):
     name: ClassVar[str] = "research"
     description: ClassVar[str] = (
         "Research: researches with areas, searches, reviewed sources and notes, filed in groups; "
-        "the links and the pages come from content search."
+        "the links and the pages come from web search."
     )
     migrations_dir = _HERE / "migrations" / "versions"
     internal_router = router

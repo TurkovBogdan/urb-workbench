@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A query's page, inside the shared detail frame: the search an area ran and the sources it found.
-// The run itself — its engine, ranks and pages — is content search's page, one link away.
+// The run itself — its engine, ranks and pages — is web search's page, one link away.
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -74,7 +74,7 @@ useDetailRail(() => ({
         <h1 class="query-text">{{ store.query.query }}</h1>
 
         <template v-if="store.query.search_code" #actions>
-          <VBtn variant="text" :to="`/content-search/queries/${store.query.search_code}`">
+          <VBtn variant="text" :to="`/web-search/searches/${store.query.search_code}`">
             <template #prepend><IconSearch :size="16" /></template>
             {{ t('research.query.detail.open_run') }}
           </VBtn>

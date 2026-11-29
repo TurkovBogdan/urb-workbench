@@ -88,7 +88,7 @@ async def test_a_review_of_a_source_without_content_is_refused_and_writes_nothin
 
 
 async def test_an_error_source_is_refused_a_review_even_when_its_page_came_since(db):
-    """The search is a snapshot: content_search fetched the page by itself after it, but the source
+    """The search is a snapshot: web_search fetched the page by itself after it, but the source
     moves on only with a refetch — and a review waits for it."""
     page = await page_done("https://example.test/came-later")
     code = await _source_on(page.code, status=DOC_ERROR)

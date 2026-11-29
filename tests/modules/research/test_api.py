@@ -9,9 +9,6 @@ import pytest
 from sqlalchemy import update
 
 from src.core.database import write_scope
-from src.modules.content_search.constants import EMPTY, REFETCH_CHUNK_MAX
-from src.modules.content_search.crud import page as page_crud
-from src.modules.content_search.providers.base import FetchOutcome
 from src.modules.research.constants import DOC_ERROR, DOC_FILTERED, DOC_KEPT
 from src.modules.research.crud import area as area_crud
 from src.modules.research.crud import group as group_crud
@@ -20,6 +17,10 @@ from src.modules.research.crud import research as research_crud
 from src.modules.research.crud import source_document as source_document_crud
 from src.modules.research.crud import source_query as source_query_crud
 from src.modules.research.models import Research, ResearchSourceDocument
+from src.modules.web_search.constants import EMPTY, REFETCH_CHUNK_MAX
+from src.modules.web_search.crud import page as page_crud
+from src.modules.web_search.crud import page_fetch as page_fetch_crud
+from src.modules.web_search.providers.base import FetchOutcome
 
 from tests.modules.research.conftest import BASE, MISSING, FetchStub, page_done, page_failed, tree
 
@@ -138,7 +139,7 @@ async def test_a_code_of_another_type_is_400_without_a_code(client):
         await client.get(f"{BASE}/groups/GROUP@{MISSING}"),
         await client.get(f"{BASE}/researches/AREA@{MISSING}"),
         await client.get(f"{BASE}/notes/NOTE@{MISSING}"),
-        await client.get(f"{BASE}/source-documents/PAGE@{MISSING}"),
+        await client.get(f"{BASE}/source-documents/WEB_PAGE@{MISSING}"),
         await client.get(f"{BASE}/researches", params={"group_code": f"TASKGROUP@{MISSING}"}),
     ):
         assert (response.status_code, response.json()["code"]) == (400, None)
@@ -402,7 +403,7 @@ async def test_the_detail_carries_the_group_the_body_and_the_children(client):
     assert (search["code"], search["area_code"], search["search_code"], search["query"]) == (
         f"QUERY@{branch['query']}",
         f"AREA@{branch['area']}",
-        "SEARCH@SEARCH0001",
+        "WEB_SEARCH@SEARCH0001",
         "как оно работает",
     )
 
@@ -791,7 +792,7 @@ async def test_a_search_detail_names_its_area_and_research_and_lists_its_sources
         f"RESEARCH@{branch['research']}",
         "Исследование",
     )
-    assert body["search_code"] == "SEARCH@SEARCH0001"
+    assert body["search_code"] == "WEB_SEARCH@SEARCH0001"
     assert [row["code"] for row in body["documents"]] == [f"SOURCE@{branch['document']}"]
 
 
@@ -801,7 +802,7 @@ async def test_a_source_detail_carries_the_page_its_material_and_the_whole_way_u
     body = (await client.get(f"{BASE}/source-documents/SOURCE@{branch['document']}")).json()
 
     assert (body["page_code"], body["url"], body["title"], body["body"], body["summary"], body["status"]) == (
-        f"PAGE@{branch['page']}",
+        f"WEB_PAGE@{branch['page']}",
         "https://example.test/a",
         "Страница",
         "# material",
@@ -824,7 +825,7 @@ async def test_the_lists_of_sources_go_by_level_and_refuse_an_unknown_state(clie
     by_research = (await client.get(f"{BASE}/researches/{branch['research']}/documents", params={"status": "kept"})).json()
 
     assert [(row["code"], row["page_code"], row["status"]) for row in by_area] == [
-        (f"SOURCE@{branch['document']}", f"PAGE@{branch['page']}", "filtered")
+        (f"SOURCE@{branch['document']}", f"WEB_PAGE@{branch['page']}", "filtered")
     ]
     assert by_research == []
     for status in ("pendng", ""):
@@ -834,7 +835,7 @@ async def test_the_lists_of_sources_go_by_level_and_refuse_an_unknown_state(clie
 
 
 async def test_a_source_names_why_its_page_did_not_come_in_every_form(client):
-    """``error`` is the code content_search gave the page's last fetch attempt — the same one a line
+    """``error`` is the code web_search gave the page's last fetch attempt — the same one a line
     of the refetch plan carries; a page whose last attempt did not fail has none."""
     broken = await _broken_tree("https://example.test/blocked")
     whole = await tree("Целое", url="https://example.test/whole")
@@ -901,8 +902,8 @@ async def test_a_single_refetch_drops_the_verdict_and_keeps_the_review(client, e
     assert (await client.get(f"{BASE}/source-documents/{branch['document']}")).json()["body"] == "# новое"
 
 
-async def test_a_single_refetch_of_a_broken_source_takes_the_text_content_search_has(client, engines):
-    """The source is a snapshot of its search; content_search fetched the page by itself since.
+async def test_a_single_refetch_of_a_broken_source_takes_the_text_web_search_has(client, engines):
+    """The source is a snapshot of its search; web_search fetched the page by itself since.
     The text is taken as it is — no download, and no route needs to be ready."""
     branch = await _broken_tree("https://example.test/came-later")
     await page_done("https://example.test/came-later", "# пришло само")
@@ -938,7 +939,13 @@ async def test_the_plan_and_a_level_refetch_take_a_pending_source_without_a_text
 async def _fetch_state(branch: dict) -> tuple:
     """What a refetch changes: the source's state and review, its page's state and attempts."""
     doc, page = await source_document_crud.source_document_get(branch["document"], include_deleted=True)
-    return doc.status, doc.relevance, doc.note, page.status, len(await page_crud.page_fetches(page.code))
+    return (
+        doc.status,
+        doc.relevance,
+        doc.note,
+        page.status,
+        len(await page_fetch_crud.page_fetch_list_by_page(page.code)),
+    )
 
 
 @pytest.mark.parametrize(
@@ -1097,7 +1104,7 @@ async def test_a_trashed_neighbour_on_a_page_that_came_is_lifted_out_of_error(cl
 
     rows = (await client.get(f"{BASE}/researches/{trashed['research']}/documents")).json()
     by_page = {row["page_code"]: row["status"] for row in rows}
-    assert by_page == {f"PAGE@{live['page']}": "pending", f"PAGE@{trashed['page']}": "error"}
+    assert by_page == {f"WEB_PAGE@{live['page']}": "pending", f"WEB_PAGE@{trashed['page']}": "error"}
 
 
 async def test_a_group_position_stays_inside_the_integer_column(client):
@@ -1114,5 +1121,5 @@ async def test_a_piece_has_its_bounds(client):
     assert (await client.post(f"{BASE}/documents/refetch", json={"codes": []})).status_code == 422
     over = await client.post(f"{BASE}/documents/refetch", json={"codes": [f"SOURCE@{MISSING}"] * (REFETCH_CHUNK_MAX + 1)})
     assert over.status_code == 422
-    foreign = await client.post(f"{BASE}/documents/refetch", json={"codes": [f"PAGE@{MISSING}"]})
+    foreign = await client.post(f"{BASE}/documents/refetch", json={"codes": [f"WEB_PAGE@{MISSING}"]})
     assert foreign.status_code == 400

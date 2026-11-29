@@ -19,7 +19,7 @@ by groups, renaming, describing, deleting, and fetching the material again:
   research.
 - **Fetching the material again**: by level (``POST …/documents/refetch`` on a research or an
   area) the sources without material (``error``, or a page without a text) are repaired — a page
-  content_search holds the text of by now is taken as it is, not downloaded; by a single code the
+  web_search holds the text of by now is taken as it is, not downloaded; by a single code the
   source itself in any state, its verdict dropped, and a source with material is downloaded anew.
   **By pieces** (``GET …/documents/unfetched`` and ``POST
   /documents/refetch``) is the same repair ordered from the interface: the plan first, then pieces
@@ -41,9 +41,6 @@ from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 from src.core.api import ApiError, Paged
-from src.modules.content_search.constants import REFETCH_CHUNK_MAX
-from src.modules.content_search.crud import page as page_crud
-from src.modules.content_search.services.searcher import FetchRouteUnavailable, Searcher
 from src.modules.research.codes import bare_code, tagged
 from src.modules.research.constants import (
     AREA_CODE_PREFIX,
@@ -125,6 +122,7 @@ from src.modules.research.errors import (
 from src.modules.research.models import ResearchArea, ResearchNote, ResearchSourceQuery
 from src.modules.research.services.refetch import plan_unfetched, refetch_sources
 from src.modules.research.services.search import search_bodies, search_groups, search_researches
+from src.modules.web_search import service as web_search
 
 router = APIRouter()
 
@@ -198,7 +196,7 @@ class RefetchChunkBody(BaseModel):
     blocks, and a longer list means the work is cut not by the plan but anyhow.
     """
 
-    codes: list[str] = Field(min_length=1, max_length=REFETCH_CHUNK_MAX)
+    codes: list[str] = Field(min_length=1, max_length=web_search.REFETCH_CHUNK_MAX)
 
 
 @dataclass(frozen=True)
@@ -322,7 +320,7 @@ async def _area_title(code: str) -> str:
 async def _last_errors(page_codes: list[str]) -> dict[str, str | None]:
     """``page code → the error of its last fetch attempt`` — why a page has no material; a page
     without attempts is absent. One read for the whole list."""
-    last = await page_crud.last_fetches(page_codes)
+    last = await web_search.page_fetch_last_by_page_codes(page_codes)
     return {page_code: attempt.error for page_code, attempt in last.items()}
 
 
@@ -635,7 +633,7 @@ async def restore_research(research_code: str) -> ResearchDetail:
 
 @router.delete("/researches/{research_code}/purge", status_code=204)
 async def purge_research(research_code: str) -> Response:
-    """Remove the research for good with everything under it. The pages of content_search stay —
+    """Remove the research for good with everything under it. The pages of web_search stay —
     a source refers to a page, it does not own it."""
     bare = _code(research_code, RESEARCH_CODE_PREFIX)
     if not await research_crud.research_delete(bare, hard=True):
@@ -756,8 +754,8 @@ async def _refetched_rows(
     not an empty run."""
     try:
         rows = await refetch_sources(documents, refresh=refresh)
-    except FetchRouteUnavailable as error:
-        raise ApiError.bad_request("No fetch route of content_search is ready", code=ROUTE_NOT_READY) from error
+    except web_search.FetchRouteUnavailableError as error:
+        raise ApiError.bad_request("No fetch route of web_search is ready", code=ROUTE_NOT_READY) from error
     return await _source_rows(rows)
 
 
@@ -776,7 +774,7 @@ async def _unfetched_plan(documents: list[SourceDocumentWithPage]) -> UnfetchedP
             for entry in pages
         ],
         sources_total=len(documents),
-        chunk_size=Searcher.refetch_chunk_size(),
+        chunk_size=web_search.refetch_chunk_size(),
     )
 
 
@@ -877,7 +875,7 @@ async def get_source_query(query_code: str) -> SourceQueryDetail:
 
 @router.delete("/source-queries/{query_code}", status_code=204)
 async def delete_source_query(query_code: str) -> Response:
-    """To the trash with its sources. The pages stay — they are content_search's, shared by every
+    """To the trash with its sources. The pages stay — they are web_search's, shared by every
     research (a source refers to a page, it does not own it)."""
     bare = _code(query_code, SOURCE_QUERY_CODE_PREFIX)
     if not await source_query_crud.source_query_delete(bare):
@@ -928,7 +926,7 @@ async def get_source_document(document_code: str) -> ResearchSourceDocumentDetai
         doc,
         page,
         error=errors.get(doc.page_code),
-        body=await page_crud.page_body(doc.page_code),
+        body=await web_search.page_body_get(doc.page_code),
         research_title=await _research_title(doc.research_code),
         area_title=await _area_title(doc.area_code),
     )
@@ -939,7 +937,7 @@ async def refetch_source_document(document_code: str) -> ResearchSourceDocumentR
     """Fetch again the material of one source — in any state, a reviewed one included.
 
     A source with material is downloaded anew: the person asked for this page again. One without
-    it is repaired like any other — the text content_search holds by now is taken as it is. The
+    it is repaired like any other — the text web_search holds by now is taken as it is. The
     verdict drops: it was passed on the old material (the relevance and the note stay). One page is
     shared between researches, so its neighbour sources stop being broken too. A source in the
     trash keeps its verdict: 409 names what holds it there.

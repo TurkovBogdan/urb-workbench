@@ -9,7 +9,7 @@
 // Entity cross-references: a `TYPE@<hash>` code in a body is a typed link to that entity — every
 // type the backend lookup answers for (`core_lookup`). The order is free: `TASK` inside
 // `TASKGROUP@…` fails on the `@` and the alternation backtracks to the whole word.
-export const REF_TYPES = ['TASKGROUP', 'TASK', 'STAGE', 'JOURNAL', 'NOTE', 'WORKSPACE', 'CODEX', 'FILE', 'IMAGE', 'SEARCH', 'PAGE', 'RESEARCHGROUP', 'RESEARCH', 'AREA', 'RESEARCHNOTE', 'QUERY', 'SOURCE'] as const
+export const REF_TYPES = ['TASKGROUP', 'TASK', 'STAGE', 'JOURNAL', 'NOTE', 'WORKSPACE', 'CODEX', 'FILE', 'IMAGE', 'WEB_SEARCH', 'WEB_PAGE', 'RESEARCHGROUP', 'RESEARCH', 'AREA', 'RESEARCHNOTE', 'QUERY', 'SOURCE'] as const
 
 export type RefType = (typeof REF_TYPES)[number]
 
@@ -23,8 +23,8 @@ const REF_PATH: Record<RefType, ((code: string) => string) | null> = {
   TASKGROUP: () => '/tasks/groups',
   WORKSPACE: () => '/workspaces',
   CODEX: (code) => `/codex/materials/${code}`,
-  SEARCH: (code) => `/content-search/queries/${code}`,
-  PAGE: (code) => `/content-search/pages/${code}`,
+  WEB_SEARCH: (code) => `/web-search/searches/${code}`,
+  WEB_PAGE: (code) => `/web-search/pages/${code}`,
   // A research group's page shares the registry's segment with a research's: the word tells them
   // apart.
   RESEARCHGROUP: (code) => `/research/researches/${code}`,

@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.modules.content_search.crud import page as page_crud
 from src.modules.research.codes import bare_code, code_prefix, strip_prefix
 from src.modules.research.constants import (
     AREA_CODE_PREFIX,
@@ -34,6 +33,7 @@ from src.modules.research.crud import source_document as source_document_crud
 from src.modules.research.crud import source_query as source_query_crud
 from src.modules.research.crud.source_document import SourceDocumentWithPage
 from src.modules.research.services.refetch import refetch_sources
+from src.modules.web_search import service as web_search
 from src.modules.workbench.research.dto import (
     AgentSkippedCode,
     AgentSourceDocumentDetail,
@@ -139,9 +139,8 @@ def register(mcp: "FastMCP") -> None:
         or in the trash is refused as not found. `url` and `title` come from the page — `title` is
         the one the search engine gave the link, not the page's own heading (it may be a site
         name or cut short): read the body to know what the page is. A source without material
-        carries `error` — why its page did not come — and `retry_at` — when the content archive
-        fetches it again by itself. Sources are found by query_search_run — there is no manual
-        create.
+        carries `error` — why its page did not come — and `retry_at` — when web search fetches it
+        again by itself. Sources are found by query_search_run — there is no manual create.
 
         Args:
             code: A RESEARCH@ / AREA@ / QUERY@ code — sources of that level.
@@ -164,9 +163,9 @@ def register(mcp: "FastMCP") -> None:
         """Bring the material to sources that have none. Takes up to 6 codes at once.
 
         Use it when sources came back `error`. A source's status never changes by itself — a
-        search is a snapshot — so this is the only way to get their bodies. The content archive
-        may have fetched a page by itself since the search: a page that holds its text already is
-        taken as it is, with no download; only the pages without one are downloaded again. It
+        search is a snapshot — so this is the only way to get their bodies. Web search may have
+        fetched a page by itself since the search: a page that holds its text already is taken as
+        it is, with no download; only the pages without one are downloaded again. It
         does NOT search again — the found set does not change and no new sources appear.
         Blocking.
 
@@ -175,8 +174,8 @@ def register(mcp: "FastMCP") -> None:
         its `error` says why. A site that refuses or a page that is gone (`access_denied`,
         `blocked`, `not_found`) will not come with another refetch — tell the user. A failure of
         the moment (`timeout`, `rate_limited`, `upstream_down`, `engine_*`) may: when `retry_at` is
-        set, the content archive tries the page again by itself then, and a refetch after that
-        time takes the text without downloading. Do not retry in a loop. `skipped` lists the codes
+        set, web search tries the page again by itself then, and a refetch after that time takes
+        the text without downloading. Do not retry in a loop. `skipped` lists the codes
         that produced nothing, with a reason: `nothing_to_fix` (no source without material
         there), `not_found` (no such source, area, search or research — or it is in the trash),
         `not_a_source_code` (not a SOURCE@ / QUERY@ / AREA@ / RESEARCH@ code). Codes may overlap —
@@ -193,7 +192,7 @@ def register(mcp: "FastMCP") -> None:
         broken, skipped = await _collect_broken(codes)
         try:
             rows = await refetch_sources(broken)
-        except RuntimeError as error:
+        except web_search.FetchRouteUnavailableError as error:
             raise ValueError(f"Cannot refetch: {error}.") from error
         failures = await page_failures(rows)
         return AgentSourcesRefetched(
@@ -207,8 +206,8 @@ def register(mcp: "FastMCP") -> None:
 
         `title` is the one the search engine gave the link, not the page's own heading. Status
         `error` means the search did not get the page's text, and the body is null — `error` says
-        why, `retry_at` when the content archive tries the page again by itself — unless the
-        archive has fetched the page since: then the body shows here, but the source stays `error`
+        why, `retry_at` when web search tries the page again by itself — unless web search has
+        fetched the page since: then the body shows here, but the source stays `error`
         until sources_refetch takes that text (no download) and moves it to `pending`. Either way
         call sources_refetch before reviewing it. Do not fall back to `summary` (the search
         engine's snippet) as if it were the material.
@@ -223,7 +222,7 @@ def register(mcp: "FastMCP") -> None:
         doc, page = found
         failure = (await page_failures([found])).get(doc.page_code)
         return agent_source_document_detail(
-            doc, page, failure, body=await page_crud.page_body(doc.page_code)
+            doc, page, failure, body=await web_search.page_body_get(doc.page_code)
         )
 
     @mcp.tool()

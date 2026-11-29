@@ -51,13 +51,13 @@ def test_any_form_of_a_code_reaches_the_store_bare_and_upper_case():
         ("GROUP@3F1A9C0B2D", RESEARCH_CODE_PREFIX),
         ("RESEARCH@3F1A9C0B2D", GROUP_CODE_PREFIX),
         ("NOTE@3F1A9C0B2D", NOTE_CODE_PREFIX),
-        ("SEARCH@3F1A9C0B2D", SOURCE_QUERY_CODE_PREFIX),
-        ("PAGE@3F1A9C0B2D", SOURCE_DOCUMENT_CODE_PREFIX),
+        ("WEB_SEARCH@3F1A9C0B2D", SOURCE_QUERY_CODE_PREFIX),
+        ("WEB_PAGE@3F1A9C0B2D", SOURCE_DOCUMENT_CODE_PREFIX),
     ],
 )
 def test_a_code_of_another_type_is_a_wrong_argument_naming_both_types(code, expected):
     """A code that differs by a word — a task group's ``GROUP@``, a document's ``NOTE@``, a run's
-    ``SEARCH@`` — is a mixed-up argument, not a missing row."""
+    ``WEB_SEARCH@`` — is a mixed-up argument, not a missing row."""
     with pytest.raises(ValueError) as caught:
         bare_code(code, expected)
 

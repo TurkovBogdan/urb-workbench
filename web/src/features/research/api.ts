@@ -5,7 +5,8 @@
  * the names and descriptions, the group of a research and the trash. The hierarchy: research →
  * area → source query (a search of the area) → source (a page the search found); notes hang on the
  * research. Codes come with their type word (`RESEARCHGROUP@`, `RESEARCH@`, `AREA@`,
- * `RESEARCHNOTE@`, `QUERY@`, `SOURCE@`); a run and a page are content search's `SEARCH@` / `PAGE@`.
+ * `RESEARCHNOTE@`, `QUERY@`, `SOURCE@`); a run and a page are web search's `WEB_SEARCH@` /
+ * `WEB_PAGE@`.
  * Dates come in the SQL format `shared/utils/date` formats.
  */
 
@@ -67,7 +68,7 @@ export interface SourceQueryRow {
   code: string
   area_code: string
   query: string
-  /** The content search run behind the query (`SEARCH@…`). */
+  /** The web search run behind the query (`WEB_SEARCH@…`). */
   search_code: string | null
   deleted_at: string | null
 }
@@ -89,9 +90,9 @@ export interface SourceDocumentRow {
   summary: string
   note: string
   relevance: number | null
-  /** The content search page the source reads (`PAGE@…`). */
+  /** The web search page the source reads (`WEB_PAGE@…`). */
   page_code: string | null
-  /** Why the page's last attempt brought no material — a content search fetch error code. */
+  /** Why the page's last attempt brought no material — a web search fetch error code. */
   error?: string | null
   updated_at: string
   deleted_at: string | null
@@ -500,9 +501,9 @@ export async function getSourceDocument(code: string, opts?: RequestOptions): Pr
 // Many at once go by a plan (`unfetched`) in pieces (`refetchSources`): hundreds of pages fit
 // neither the zone's ceiling of a request nor a person's idea of what is going on.
 
-// The pages are fetched by content search, and that outlives the zone's ordinary 20 s: a scraper's
+// The pages are fetched by web search, and that outlives the zone's ordinary 20 s: a scraper's
 // batch waits out both tries of its daemon, over six minutes, and a page the primary route missed
-// goes through the fallback after it — the same ceiling as content search's own refetch.
+// goes through the fallback after it — the same ceiling as web search's own refetch.
 const REFETCH_TIMEOUT_MS = 14 * 60 * 1000
 
 /** A page without material: how many sources wait for it and why it did not come. */
@@ -511,7 +512,7 @@ export interface UnfetchedPage {
   code: string
   url: string | null
   title: string | null
-  /** The page's last attempt — a content search fetch error code. */
+  /** The page's last attempt — a web search fetch error code. */
   error: string | null
   sources: number
 }

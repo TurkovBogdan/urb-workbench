@@ -22,8 +22,8 @@ export const NOTE_KIND_COLOR: Record<NoteKind, BadgeColor> = {
   clarification: 'muted',
 }
 
-// Why a page brought no material comes as a code of content search's vocabulary of fetch errors
-// (`content_search/constants.py`). The text is this feature's own `research.fetch_error.<code>` — a
+// Why a page brought no material comes as a code of web search's vocabulary of fetch errors
+// (`web_search/constants.py`). The text is this feature's own `research.fetch_error.<code>` — a
 // feature does not read another's dictionary; a code the dictionary does not know shows as it came.
 export function useFetchErrorLabels() {
   const { t, te } = useI18n()

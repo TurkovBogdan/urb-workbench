@@ -26,7 +26,7 @@
       "tasks": "Tasks in workspaces: brief, plan, stages, a journal of decisions, notes and files. The agent runs a task over MCP, and the progress shows here.",
       "codex": "Codexes — development rules shared between projects: trees of notes mounted into workspaces. The agent reads them before the work.",
       "research": "Research by topic: areas, web searches, sources with their review and notes with conclusions.",
-      "content_search": "Link search through Tavily, Firecrawl and Grok, and fetching the pages found as Markdown by the primary and the fallback route.",
+      "web_search": "Link search through Tavily, Firecrawl and Grok, and fetching the pages found as Markdown by the primary and the fallback route.",
       "app": "MCP servers with a ready config to connect an agent, integrations with external services, interface and module settings, background jobs and the server."
     }
   },
@@ -36,7 +36,7 @@
     "tasks": "Tasks",
     "codex": "Knowledge base",
     "research": "Research",
-    "content_search": "Content search",
+    "web_search": "Web search",
     "settings": "Settings",
     "app": "Application",
     "development": "Development"
@@ -310,8 +310,8 @@
           "NOTE": "Note code",
           "FILE": "File code",
           "IMAGE": "File code",
-          "SEARCH": "Query code",
-          "PAGE": "Page code",
+          "WEB_SEARCH": "Web search code",
+          "WEB_PAGE": "Page code",
           "RESEARCHGROUP": "Group code",
           "RESEARCH": "Research code",
           "AREA": "Area code",

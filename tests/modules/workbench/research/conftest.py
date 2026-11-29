@@ -1,13 +1,13 @@
 """Fixtures for the ``research`` server's tests: its tables, its server, stub engines for the web.
 
 ``db`` overrides the parent's: the research server reaches ``research``'s tables and the
-content_search tables its sources point at — a source is a page of content_search, a search run
-fills them — plus the ``core_connectors`` access table, which the fetch routes of a run or a refetch
+web_search tables its sources point at — a source is a page of web_search, a search run fills
+them — plus the ``core_connectors`` access table, which the fetch routes of a run or a refetch
 look up. None of ``workbench``'s own tables is needed: researches are not bound to workspaces.
 
 ``mcp`` / ``call`` bring the ``research`` server up in-memory, and tools are called exactly as the
 agent sees them (``@`` prefixes in codes, DTOs, ``ToolError`` on a refusal). ``engines`` — a stub
-search engine and a stub fetch engine as content_search's choice — and the cleared access store are
+search engine and a stub fetch engine as web_search's choice — and the cleared access store are
 the domain tests' own fixtures (``tests/modules/research/conftest.py``), so a run or a page here is
 shaped exactly as it is there.
 """
@@ -34,7 +34,7 @@ MISSING = "0" * 10
 @pytest.fixture
 async def db(config: Config):
     engine = await init_database(config)
-    import src.modules.content_search.models  # noqa: F401 — the pages and runs a source points at
+    import src.modules.web_search.models  # noqa: F401 — the pages and runs a source points at
     import src.modules.core_connectors.access.model  # noqa: F401 — the connections of a fetch route
     import src.modules.research.models  # noqa: F401 — the module's tables
 

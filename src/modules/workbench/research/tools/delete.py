@@ -6,8 +6,8 @@ thing only — the cascade, bound to the type and described here in one list.
 
 A deletion is soft: the entity goes to the trash with what hangs under it, under one mark, and the
 person restores or purges it in the interface. A group leaves alone — its researches stay, ungrouped
-(``detach``). A type without a deletion (``SOURCE@`` is reviewed or refetched; ``SEARCH@`` /
-``PAGE@`` are content_search's, shared by every research) and a bare code meet one refusal that
+(``detach``). A type without a deletion (``SOURCE@`` is reviewed or refetched; ``WEB_SEARCH@`` /
+``WEB_PAGE@`` are web_search's, shared by every research) and a bare code meet one refusal that
 names the forms that do delete.
 """
 
@@ -45,8 +45,8 @@ _DELETE_BY_PREFIX = {
 _NOTHING_TO_DELETE = (
     f"code must be a {' / '.join(f'{prefix}@' for prefix in _DELETE_BY_PREFIX)} code — those are "
     "the entities that can be deleted. A source (SOURCE@) is reviewed with source_review or "
-    "re-downloaded with sources_refetch, never deleted; SEARCH@ / PAGE@ are the shared "
-    "content-search cache and are not removed from here either."
+    "re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared "
+    "web search cache and are not removed from here either."
 )
 
 
@@ -58,7 +58,7 @@ def register(mcp: "FastMCP") -> None:
 
         The code decides both what goes and what goes with it:
         RESEARCH@ — the research with its areas, notes, searches and the source rows beneath
-        them (the pages themselves, held by content search, stay);
+        them (the pages themselves, held by web search, stay);
         AREA@ — the area with its searches and sources;
         QUERY@ — the search run with its sources;
         RESEARCHNOTE@ — just the note;

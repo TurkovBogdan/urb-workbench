@@ -11,15 +11,15 @@ from __future__ import annotations
 import pytest
 from fastmcp.exceptions import ToolError
 
-from src.modules.content_search.crud import page as page_crud
-from src.modules.content_search.crud import query as query_crud
-from src.modules.content_search.providers.base import FetchOutcome
 from src.modules.research.crud import area as area_crud
 from src.modules.research.crud import group as group_crud
 from src.modules.research.crud import note as note_crud
 from src.modules.research.crud import research as research_crud
 from src.modules.research.crud import source_document as source_document_crud
 from src.modules.research.crud import source_query as source_query_crud
+from src.modules.web_search.crud import page as page_crud
+from src.modules.web_search.crud import search as search_crud
+from src.modules.web_search.providers.base import FetchOutcome
 
 from tests.modules.research.conftest import FetchStub, FinderStub, hits
 from tests.modules.workbench.research.conftest import MISSING
@@ -71,7 +71,7 @@ async def _state(world: dict[str, str]) -> dict:
         "researches": await research_crud.research_count(include_deleted=True),
         "areas": len(await area_crud.area_list_by_research(_bare(world["research"]), include_deleted=True)),
         "notes": len(await note_crud.note_list_by_research(_bare(world["research"]), include_deleted=True)),
-        "runs": await query_crud.query_count(),
+        "runs": await search_crud.search_count(),
     }
 
 
@@ -112,19 +112,25 @@ async def test_every_tool_meets_the_trash_as_not_found_and_writes_nothing(call, 
 
 
 async def test_a_refused_delete_of_a_real_code_deletes_nothing(call, engines):
-    """A source, a run and a page are refused by their type word — before anything is read, so a
-    real row behind the code changes nothing."""
+    """A source, a run and a page are refused by their type word — the retired words of a run and a
+    page included — before anything is read, so a real row behind the code changes nothing."""
     world = await _world(call, engines)
     search = await source_query_crud.source_query_get(_bare(world["query"]))
     source, _ = await source_document_crud.source_document_get(_bare(world["source"]))
     before = await _state(world)
 
-    for code in (world["source"], f"SEARCH@{search.search_code}", f"PAGE@{source.page_code}"):
+    for code in (
+        world["source"],
+        f"WEB_SEARCH@{search.search_code}",
+        f"WEB_PAGE@{source.page_code}",
+        f"SEARCH@{search.search_code}",
+        f"PAGE@{source.page_code}",
+    ):
         with pytest.raises(ToolError, match="RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@"):
             await call("delete", code=code)
 
     assert await _state(world) == before
-    assert await query_crud.query_get(search.search_code) is not None
+    assert await search_crud.search_get(search.search_code) is not None
     assert await page_crud.page_get(source.page_code) is not None
 
 
@@ -132,6 +138,8 @@ async def test_a_refused_delete_of_a_real_code_deletes_nothing(call, engines):
     "code",
     [
         f"SOURCE@{MISSING}",
+        f"WEB_SEARCH@{MISSING}",
+        f"WEB_PAGE@{MISSING}",
         f"SEARCH@{MISSING}",
         f"PAGE@{MISSING}",
         f"GROUP@{MISSING}",
@@ -139,7 +147,17 @@ async def test_a_refused_delete_of_a_real_code_deletes_nothing(call, engines):
         f"TASK@{MISSING}",
         MISSING,
     ],
-    ids=["source", "search", "page", "task-group-word", "task-note-word", "task", "bare"],
+    ids=[
+        "source",
+        "search",
+        "page",
+        "retired-search-word",
+        "retired-page-word",
+        "task-group-word",
+        "task-note-word",
+        "task",
+        "bare",
+    ],
 )
 async def test_a_code_that_deletes_nothing_is_refused_naming_what_does(call, code):
     with pytest.raises(ToolError, match=r"RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@"):

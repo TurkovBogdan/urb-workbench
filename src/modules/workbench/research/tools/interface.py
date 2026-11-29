@@ -5,10 +5,11 @@ opens in the local browser. The app is local and the backend serves the built SP
 address is built from ``server_host`` / ``server_port`` — the base url the stdio shim opens.
 
 The page is picked by the type word, and the paths are the ones the code's own module gives its
-previews (``research.lookup``, ``content_search.lookup``) — a pill in a body and this tool lead to
+previews (``research.lookup``, ``web_search.service``) — a pill in a body and this tool lead to
 the same place. The code goes into the path canonical, with its type word: a group's page and a
-research's share a segment, and only the word tells them apart. No row is read: the page itself
-tells the person when there is nothing to show.
+research's share a segment, and only the word tells them apart. A retired word of web_search
+(``SEARCH@``, ``PAGE@``) is read as its current one. No row is read: the page itself tells the
+person when there is nothing to show.
 """
 
 from __future__ import annotations
@@ -18,8 +19,6 @@ import webbrowser
 from typing import TYPE_CHECKING
 
 from src.core.config import get_config
-from src.modules.content_search import lookup as content_search_lookup
-from src.modules.content_search.constants import PAGE_CODE_PREFIX, SEARCH_CODE_PREFIX
 from src.modules.research import lookup as research_lookup
 from src.modules.research.codes import code_prefix, strip_prefix
 from src.modules.research.constants import (
@@ -30,6 +29,7 @@ from src.modules.research.constants import (
     SOURCE_DOCUMENT_CODE_PREFIX,
     SOURCE_QUERY_CODE_PREFIX,
 )
+from src.modules.web_search import service as web_search
 
 if TYPE_CHECKING:  # fastmcp fork — backend only (via research_mcp_server(ctx))
     from fastmcp import FastMCP
@@ -42,14 +42,15 @@ _PAGE_OF = {
     SOURCE_QUERY_CODE_PREFIX: research_lookup.query_page,
     SOURCE_DOCUMENT_CODE_PREFIX: research_lookup.source_page,
     GROUP_CODE_PREFIX: research_lookup.group_page,
-    SEARCH_CODE_PREFIX: content_search_lookup.query_page,
-    PAGE_CODE_PREFIX: content_search_lookup.page_page,
+    web_search.SEARCH_CODE_PREFIX: web_search.search_path,
+    web_search.PAGE_CODE_PREFIX: web_search.page_path,
 }
 
 
 def _page_path(code: str) -> str:
     """A code → the path of its page; a type without one is a refusal."""
-    page_of = _PAGE_OF.get(code_prefix(code))
+    word = code_prefix(code)
+    page_of = _PAGE_OF.get(web_search.LEGACY_CODE_PREFIXES.get(word, word))
     if page_of is None:
         raise ValueError(f"code must be a {' / '.join(f'{prefix}@' for prefix in _PAGE_OF)} code.")
     return page_of(strip_prefix(code) or "")
@@ -78,8 +79,8 @@ def register(mcp: "FastMCP") -> None:
 
         Args:
             code: Any entity code — RESEARCH@ / AREA@ / RESEARCHNOTE@ / QUERY@ / SOURCE@ /
-                RESEARCHGROUP@ (a research entity) or SEARCH@ / PAGE@ (a content-search run or a
-                fetched page).
+                RESEARCHGROUP@ (a research entity) or WEB_SEARCH@ / WEB_PAGE@ (a web search run
+                or a fetched page).
         """
         url = _app_url(_page_path(code))
         # Launching a browser is a synchronous call of unknown duration (process spawn, cold

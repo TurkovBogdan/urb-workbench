@@ -9,7 +9,6 @@ import json
 
 import pytest
 
-from src.modules.content_search.providers.base import FetchOutcome
 from src.modules.core_changes.bus import bus
 from src.modules.core_changes.capture import install
 from src.modules.core_changes.entities import clear_entities, register_entity
@@ -23,6 +22,7 @@ from src.modules.research.crud import source_query as source_query_crud
 from src.modules.research.module import CHANGE_ENTITIES
 from src.modules.research.services.refetch import refetch_sources
 from src.modules.research.services.search_run import run_area_search
+from src.modules.web_search.providers.base import FetchOutcome
 
 from tests.modules.research.conftest import FetchStub, FinderStub, hits, page_done, page_failed, tree
 

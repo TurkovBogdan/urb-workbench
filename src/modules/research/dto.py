@@ -7,9 +7,9 @@ added for a column of a table would start costing the agent context in every ses
 ``*Row`` mirrors a table row (``from_attributes``); a detail adds what only its page needs — the
 way up (``research_code`` / ``research_title``, ``area_code`` / ``area_title``): a page reached by a
 link has no history to go back by. A code goes out with its type word (``prefixed``: only in
-JSON, ``model_dump()`` stays bare), a page's and a run's as content_search's ``PAGE@`` and
-``SEARCH@``. ``deleted_at`` says a row is in the trash: a detail reads deleted rows too. Dates are
-the core's ``DatetimeUTCStr`` — the SQL format the frontend parser expects.
+JSON, ``model_dump()`` stays bare), a page's and a run's as web_search's ``WEB_PAGE@`` and
+``WEB_SEARCH@``. ``deleted_at`` says a row is in the trash: a detail reads deleted rows too. Dates
+are the core's ``DatetimeUTCStr`` — the SQL format the frontend parser expects.
 """
 
 from __future__ import annotations
@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict
 
 from src.core.utils.date import DatetimeUTCStr
-from src.modules.content_search.constants import PAGE_CODE_PREFIX, SEARCH_CODE_PREFIX
 from src.modules.research.codes import prefixed
 from src.modules.research.constants import (
     AREA_CODE_PREFIX,
@@ -29,10 +28,11 @@ from src.modules.research.constants import (
     SOURCE_DOCUMENT_CODE_PREFIX,
     SOURCE_QUERY_CODE_PREFIX,
 )
+from src.modules.web_search.service import PAGE_CODE_PREFIX, SEARCH_CODE_PREFIX
 
 if TYPE_CHECKING:
-    from src.modules.content_search.models import ContentSearchPage
     from src.modules.research.models import ResearchGroup, ResearchSourceDocument
+    from src.modules.web_search.service import WebSearchPage
 
 GroupCode = prefixed(GROUP_CODE_PREFIX)
 ResearchCode = prefixed(RESEARCH_CODE_PREFIX)
@@ -145,7 +145,7 @@ class NoteRow(BaseModel):
 
 
 class ResearchSourceQueryRow(BaseModel):
-    """A search of an area; ``search_code`` — the run of content_search behind it."""
+    """A search of an area; ``search_code`` — the run of web_search behind it."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -217,8 +217,8 @@ class NoteDetail(BaseModel):
 class ResearchSourceDocumentRow(BaseModel):
     """A source without its material: the state, the review and the page's url and title.
 
-    ``page_code`` is the page of content_search behind it; ``error`` — the code content_search gave
-    the page's last fetch attempt, ``None`` when it did not fail: why an ``error`` source has no
+    ``page_code`` is the page of web_search behind it; ``error`` — the code web_search gave the
+    page's last fetch attempt, ``None`` when it did not fail: why an ``error`` source has no
     material.
     """
 
@@ -277,8 +277,8 @@ class UnfetchedPageRow(BaseModel):
     """A page without material: what it is, why it did not come and how many sources wait for it.
 
     ``code`` is one of those sources: a refetch is asked by a source, a page is what is fetched,
-    and it lifts ``error`` from all its sources at once. ``error`` is the code content_search gave
-    the page's last fetch attempt; ``None`` — no attempt has failed.
+    and it lifts ``error`` from all its sources at once. ``error`` is the code web_search gave the
+    page's last fetch attempt; ``None`` — no attempt has failed.
     """
 
     code: SourceDocumentCode
@@ -291,7 +291,7 @@ class UnfetchedPageRow(BaseModel):
 class UnfetchedPlan(BaseModel):
     """What a level has to fetch again and in what pieces to ask for it.
 
-    ``chunk_size`` is content_search's — one wave of its batches: cutting the work into pieces is
+    ``chunk_size`` is web_search's — one wave of its batches: cutting the work into pieces is
     the caller's business, the size of a piece is known to whoever fetches.
     """
 
@@ -328,7 +328,7 @@ def group_style_fields(group: ResearchGroup | None) -> dict:
 
 
 def _source_fields(
-    doc: ResearchSourceDocument, page: ContentSearchPage | None, error: str | None
+    doc: ResearchSourceDocument, page: WebSearchPage | None, error: str | None
 ) -> dict:
     """A source's own fields plus what it is — the url and the title of its page — and why that
     page did not come."""
@@ -348,7 +348,7 @@ def _source_fields(
 
 
 def source_document_row(
-    doc: ResearchSourceDocument, page: ContentSearchPage | None, *, error: str | None
+    doc: ResearchSourceDocument, page: WebSearchPage | None, *, error: str | None
 ) -> ResearchSourceDocumentRow:
     """A row of a source; the error of its page's last attempt comes resolved from outside."""
     return ResearchSourceDocumentRow(**_source_fields(doc, page, error))
@@ -356,7 +356,7 @@ def source_document_row(
 
 def source_document_detail(
     doc: ResearchSourceDocument,
-    page: ContentSearchPage | None,
+    page: WebSearchPage | None,
     *,
     error: str | None,
     body: str | None,
@@ -377,7 +377,7 @@ def source_document_detail(
 
 def unfetched_page_row(
     doc: ResearchSourceDocument,
-    page: ContentSearchPage | None,
+    page: WebSearchPage | None,
     *,
     sources: int,
     error: str | None,

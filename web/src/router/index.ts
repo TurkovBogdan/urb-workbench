@@ -7,7 +7,6 @@ import { setupChunkReload } from './reload'
 import { designSystemRoutes } from './design-system'
 import { aboutRoutes } from '../features/about/routes'
 import { codexRoutes } from '../features/codex/routes'
-import { contentSearchRoutes } from '../features/content_search/routes'
 import { coreConnectorsRoutes } from '../features/core_connectors/routes'
 import { coreMcpRoutes } from '../features/core_mcp/routes'
 import { coreMonitoringRoutes } from '../features/core_monitoring/routes'
@@ -15,6 +14,7 @@ import { researchRoutes } from '../features/research/routes'
 import { settingsRoutes } from '../features/settings/routes'
 import { setupRoutes } from '../features/setup/routes'
 import { tasksRoutes } from '../features/tasks/routes'
+import { webSearchRoutes } from '../features/web_search/routes'
 import { workspacesRoutes } from '../features/workspace/routes'
 
 const router = createRouter({
@@ -41,7 +41,7 @@ const router = createRouter({
     ...tasksRoutes,
     ...codexRoutes,
     ...researchRoutes,
-    ...contentSearchRoutes,
+    ...webSearchRoutes,
     ...workspacesRoutes,
     ...settingsRoutes,
     ...coreConnectorsRoutes,

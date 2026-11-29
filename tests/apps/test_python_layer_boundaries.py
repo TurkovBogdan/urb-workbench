@@ -3,7 +3,7 @@
 The application's modules are stacked, and the stack is what lets one be removed or added without
 touching its neighbours:
 
-- level 1 — ``workspace``, ``notes``, ``content_search``: the base entities, importing no
+- level 1 — ``workspace``, ``notes``, ``web_search``: the base entities, importing no
   application module;
 - level 2 — ``tasks``, ``codex``, ``research``: domains on top of them;
 - level 3 — ``workbench``: the agent surface, built on every domain below it.
@@ -15,6 +15,10 @@ here fails the census below, rather than slipping past the check unclassified.
 
 The domain modules also carry no agent-surface code: no ``mcp/`` package and no ``fastmcp``
 import — that is all ``workbench``'s.
+
+A module that publishes a surface (``PUBLISHED_SURFACES``) is reached from outside through it
+alone: the other modules and ``src/apps`` import that surface or the package itself for what its
+``__init__`` exports (the module class), never its CRUD, services or settings.
 
 Imports are read with ``ast`` from every ``.py`` file, function bodies and ``TYPE_CHECKING``
 blocks included: a deferred import is still a dependency, only a later one. The frontend's own
@@ -37,7 +41,7 @@ _PLATFORM_PREFIX = "core_"
 LEVELS = {
     "workspace": 1,
     "notes": 1,
-    "content_search": 1,
+    "web_search": 1,
     "tasks": 2,
     "codex": 2,
     "research": 2,
@@ -46,6 +50,9 @@ LEVELS = {
 
 # What only the agent surface may hold.
 _AGENT_SURFACE_IMPORTS = ("fastmcp",)
+
+# A module → the one submodule the rest of the application may import from it.
+PUBLISHED_SURFACES = {"web_search": "service"}
 
 
 def _imported(path: Path) -> set[str]:
@@ -97,6 +104,59 @@ def _packages() -> list[str]:
     return sorted(p.name for p in _MODULES.iterdir() if (p / "__init__.py").is_file())
 
 
+def _package_exports(package: Path) -> set[str]:
+    """The names a package's ``__init__`` lists in ``__all__``."""
+    tree = ast.parse((package / "__init__.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "__all__" for target in node.targets
+        ):
+            return {element.value for element in node.value.elts}
+    return set()
+
+
+def _reaches_past_the_surface(
+    node: ast.AST, package: str, surface: str, exports: set[str]
+) -> str | None:
+    """The name an import takes from ``package`` past its surface; ``None`` — the import is fine."""
+    root = f"src.modules.{package}"
+    allowed = {root, f"{root}.{surface}"}
+    if isinstance(node, ast.Import):
+        for alias in node.names:
+            if alias.name.startswith(f"{root}.") and alias.name not in allowed:
+                return alias.name
+        return None
+    if not isinstance(node, ast.ImportFrom) or node.level != 0 or not node.module:
+        return None
+    if node.module == root:
+        stray = [alias.name for alias in node.names if alias.name not in exports | {surface}]
+        return f"{root}.{stray[0]}" if stray else None
+    if node.module.startswith(f"{root}.") and node.module != f"{root}.{surface}":
+        return node.module
+    return None
+
+
+def surface_violations(src_root: Path, surfaces: dict[str, str]) -> list[str]:
+    """``file → name`` imports that reach into a published module past its surface, from any
+    other package of ``src/modules`` or from ``src/apps``."""
+    modules_root = src_root / "modules"
+    found = []
+    for package, surface in surfaces.items():
+        exports = _package_exports(modules_root / package)
+        outside = [
+            path
+            for path in _python_files(src_root)
+            if (modules_root / package) not in path.parents
+        ]
+        for path in outside:
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                name = _reaches_past_the_surface(node, package, surface, exports)
+                if name is not None:
+                    found.append(f"{path.relative_to(src_root)} imports {name}")
+    return found
+
+
 # ── the real tree ─────────────────────────────────────────────────────────────
 
 
@@ -139,6 +199,10 @@ def test_a_domain_module_holds_no_agent_surface(module):
     assert offenders == []
 
 
+def test_a_published_module_is_reached_through_its_surface_alone():
+    assert surface_violations(_SRC, PUBLISHED_SURFACES) == []
+
+
 # ── the check itself can go red ───────────────────────────────────────────────
 
 
@@ -174,6 +238,49 @@ def test_an_import_at_the_same_level_or_above_is_caught(tmp_path, importer, line
     )
 
     assert len(level_violations(root, LEVELS)) == 1
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "from src.modules.web_search.crud import page as page_crud",
+        "from src.modules.web_search.services.search import search",
+        "import src.modules.web_search.settings",
+        "from src.modules.web_search import settings",
+        "    from src.modules.web_search.models import WebSearchPage  # deferred, still a dependency",
+    ],
+)
+def test_an_import_past_the_surface_is_caught(tmp_path, line):
+    body = f"def late():\n{line}\n" if line.startswith(" ") else f"{line}\n"
+    src = _tree(
+        tmp_path,
+        {
+            "modules/web_search/__init__.py": '__all__ = ["WebSearchModule"]\n',
+            "modules/web_search/service.py": "",
+            "modules/research/offender.py": body,
+        },
+    )
+
+    assert len(surface_violations(src, PUBLISHED_SURFACES)) == 1
+
+
+def test_the_surface_and_the_package_exports_pass(tmp_path):
+    src = _tree(
+        tmp_path,
+        {
+            "modules/web_search/__init__.py": '__all__ = ["WebSearchModule"]\n',
+            "modules/web_search/service.py": "",
+            "modules/web_search/crud/page.py": "from src.modules.web_search.models import WebSearchPage\n",
+            "modules/research/user.py": (
+                "from src.modules.web_search import service as web_search\n"
+                "from src.modules.web_search.service import WebSearchPage\n"
+                "import src.modules.web_search.service\n"
+            ),
+            "apps/app/modules.py": "from src.modules.web_search import WebSearchModule\n",
+        },
+    )
+
+    assert surface_violations(src, PUBLISHED_SURFACES) == []
 
 
 def test_an_import_from_below_or_from_the_platform_passes(tmp_path):

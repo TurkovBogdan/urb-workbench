@@ -20,8 +20,8 @@ const scenarios = {
     assert.deepEqual(
       [...REF_TYPES].sort(),
       [
-        'AREA', 'CODEX', 'FILE', 'IMAGE', 'JOURNAL', 'NOTE', 'PAGE', 'QUERY', 'RESEARCH', 'RESEARCHGROUP',
-        'RESEARCHNOTE', 'SEARCH', 'SOURCE', 'STAGE', 'TASK', 'TASKGROUP', 'WORKSPACE',
+        'AREA', 'CODEX', 'FILE', 'IMAGE', 'JOURNAL', 'NOTE', 'QUERY', 'RESEARCH', 'RESEARCHGROUP',
+        'RESEARCHNOTE', 'SOURCE', 'STAGE', 'TASK', 'TASKGROUP', 'WEB_PAGE', 'WEB_SEARCH', 'WORKSPACE',
       ],
     )
   },
@@ -68,6 +68,22 @@ const scenarios = {
     assert.equal(parseRefCode(`GROUP@${HASH}`), null)
   },
 
+  // The backend still reads the retired words of a web search run and page; a body draws them as
+  // text, as it does a retired `GROUP@`.
+  a_retired_word_of_web_search_is_plain_text() {
+    assert.deepEqual(scan(`SEARCH@${HASH} PAGE@${HASH}`), [])
+    assert.equal(parseRefCode(`PAGE@${HASH}`), null)
+  },
+
+  // A word of a system and its entity, joined by an underscore, is one type in either case.
+  a_word_joined_by_an_underscore_is_one_type() {
+    assert.deepEqual(scan(`web_page@${HASH} WEB_SEARCH@${HASH}`), [
+      ['WEB_PAGE', HASH],
+      ['WEB_SEARCH', HASH],
+    ])
+    assert.equal(parseRefCode(` web_search@abcdef0123 `), 'WEB_SEARCH@ABCDEF0123')
+  },
+
   // Pinned, not desired: the scanner has no left word boundary, so a code glued to a longer word
   // still becomes a pill of the word's tail. Flips when a boundary is added to REF_CODE.
   a_code_glued_to_a_word_is_read_from_its_tail() {
@@ -91,8 +107,8 @@ const scenarios = {
     assert.equal(refPath(`TASKGROUP@${HASH}`), '/tasks/groups')
     assert.equal(refPath(`WORKSPACE@${HASH}`), '/workspaces')
     assert.equal(refPath(`CODEX@${HASH}`), `/codex/materials/CODEX@${HASH}`)
-    assert.equal(refPath(`SEARCH@${HASH}`), `/content-search/queries/SEARCH@${HASH}`)
-    assert.equal(refPath(`PAGE@${HASH}`), `/content-search/pages/PAGE@${HASH}`)
+    assert.equal(refPath(`WEB_SEARCH@${HASH}`), `/web-search/searches/WEB_SEARCH@${HASH}`)
+    assert.equal(refPath(`WEB_PAGE@${HASH}`), `/web-search/pages/WEB_PAGE@${HASH}`)
     assert.equal(refPath(`RESEARCHGROUP@${HASH}`), `/research/researches/RESEARCHGROUP@${HASH}`)
     assert.equal(refPath(`RESEARCH@${HASH}`), `/research/researches/RESEARCH@${HASH}`)
     assert.equal(refPath(`AREA@${HASH}`), `/research/areas/AREA@${HASH}`)

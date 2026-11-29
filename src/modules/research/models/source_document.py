@@ -1,8 +1,8 @@
 """ORM ``research_source_document`` — a source: a page a search found, and its review.
 
-**No copy of the page.** url, title and text are read by a join with ``content_search_page`` and
-``content_search_page_body`` over ``page_code`` — the ``PAGE@`` code, a soft reference without a
-foreign key: the page belongs to content_search and is shared by every research that found it.
+**No copy of the page.** url, title and text are read by a join with ``web_search_page`` and
+``web_search_page_body`` over ``page_code`` — the ``WEB_PAGE@`` code, a soft reference without a
+foreign key: the page belongs to web_search and is shared by every research that found it.
 Here — the place in the tree (``research_code`` / ``area_code`` / ``query_code``) and the review:
 ``status``, ``relevance`` (1–10), ``summary`` (the search engine's snippet as the run gave it) and
 ``note`` (why it is useful, or why it was filtered out). One source per run and page

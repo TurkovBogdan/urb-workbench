@@ -1,6 +1,6 @@
 """Codes of the research entities: generation, the presentation prefix and its removal.
 
-The same technique as ``content_search.codes``, in a copy of its own: a module takes no codec from
+The same technique as ``web_search.codes``, in a copy of its own: a module takes no codec from
 a neighbour. The stored code is a **bare hex hash** of length ``CODE_LEN`` in upper case; the type
 word (``RESEARCH@``, ``AREA@``, …) is added at the boundary and stripped on input, and every
 incoming code is folded to upper case before it reaches SQL. A code of a foreign type is a mixed-up

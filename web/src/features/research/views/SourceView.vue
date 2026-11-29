@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A source's page, inside the shared detail frame: what the review made of the page — its status,
 // score and words — and the material. The page's own life (its fetch attempts, a refetch by route)
-// is content search's page, one link away.
+// is web search's page, one link away.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconExternalLink, IconWorldWww } from '@tabler/icons-vue'
@@ -155,13 +155,13 @@ useDetailRail(() => ({
              menu), so there is no editing in place anywhere here. -->
         <h1 class="src-title">{{ store.source.title || store.source.url }}</h1>
 
-        <!-- Going to the site, or to the page content search keeps of it, is an action on the
+        <!-- Going to the site, or to the page web search keeps of it, is an action on the
              object: it stands in the header's row of actions, not in the card under it. -->
         <template #actions>
           <VBtn
             v-if="store.source.page_code"
             variant="text"
-            :to="`/content-search/pages/${store.source.page_code}`"
+            :to="`/web-search/pages/${store.source.page_code}`"
           >
             <template #prepend><IconWorldWww :size="16" /></template>
             {{ t('research.source.detail.open_page') }}
