@@ -9,9 +9,10 @@ hundreds of entries under it — and in urb-research it is a research note's; ``
 group's here and a research group's there.
 
 **A long code is shortened under any word.** urb-research gave its codes 22 characters, and the
-import brings texts over as they are, shortening only the codes of the rows: a code longer than
-ten is read by its first ten, upper case, under an old word and a current one alike. A code
-shorter than ten names nothing.
+import brings texts over as they are, shortening only the codes of the rows: a code of exactly
+that length is read by its first ten, upper case, under an old word and a current one alike. A
+run of hex of any other length past ten is a code with text stuck to it (``TASK@…Added``) — cut
+to ten, it would take the text with it — and stays as it is, as does a code shorter than ten.
 
 A code the map does not hold under any meaning stays as it was: its entity may come later (an
 import), and the next run will find it.
@@ -22,7 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from src.modules.content_repair.code_map import CodeMap
-from src.modules.content_repair.constants import CODE_LEN
+from src.modules.content_repair.constants import CODE_LEN, LONG_CODE_LEN
 from src.modules.core_storage.constants import FILE_CODE_PREFIX, IMAGE_CODE_PREFIX
 from src.modules.handbook.constants import HANDBOOK_CODE_PREFIX
 from src.modules.research import constants as research
@@ -66,17 +67,18 @@ def resolve(word: str, code: str, *, home: str, code_map: CodeMap) -> str | None
     """What the reference ``word@code`` reads as now — ``None`` keeps it as it is.
 
     An old word is read as the meaning the map holds the code under; a current word stays itself
-    and changes only when its code is long. ``home`` is the module whose text quotes the reference:
-    of two meanings the map holds, its own is taken.
+    and changes only when its code is a long one. ``home`` is the module whose text quotes the
+    reference: of two meanings the map holds, its own is taken.
     """
     word, code = word.upper(), code.upper()
-    if len(code) < CODE_LEN:
+    is_long = len(code) == LONG_CODE_LEN
+    if len(code) != CODE_LEN and not is_long:
         return None
     short = code[:CODE_LEN]
     old = OLD_WORDS_BY_WORD.get(word)
     if old is not None:
         meanings = old.meanings
-    elif len(code) > CODE_LEN:
+    elif is_long:
         meanings = (word,)
     else:
         return None

@@ -21,9 +21,11 @@ PIECE_ROWS_SHORT = 200
 PIECE_ROWS_LONG = 50
 PIECE_ROWS_MAX = 500
 
-# A code is ten hex characters in every module; a longer one — urb-research gave its codes 22 — is
-# read by its first ten (``words.resolve``).
+# A code is ten hex characters in every module. urb-research gave its codes 22 — the core's default
+# hash length — and such a code is read by its first ten (``words.resolve``); a hex run of any other
+# length past ten is a code with text stuck to it.
 CODE_LEN = 10
+LONG_CODE_LEN = 22
 
 # A run is named by a random code: only the page that started it goes on with it.
 RUN_CODE_LEN = 10
@@ -34,6 +36,7 @@ __all__ = [
     "CONTENT_VERSION_KEY",
     "CONTENT_VERSION_REPAIRED",
     "LOG_CHANNEL",
+    "LONG_CODE_LEN",
     "MODULE_NAME",
     "PIECE_ROWS_LONG",
     "PIECE_ROWS_MAX",
