@@ -51,7 +51,7 @@ def test_the_assembled_app_takes_uploads_at_one_address_and_nowhere_else():
     # named here one by one, so that any other upload address still fails this test.
     transfer = {
         f"/internal/{zone}/transfer/{step}"
-        for zone in ("workbench", "codex")
+        for zone in ("workbench", "handbook")
         for step in ("upload", "{upload_id}/analyze", "{upload_id}/apply")
     }
     uploads = sorted(

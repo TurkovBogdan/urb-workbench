@@ -132,21 +132,21 @@ def register(mcp: "FastMCP") -> None:
         path: str | None = None,
         file: str | None = None,
     ) -> AgentFileAttached:
-        """Attach a file to a task, a task note, a stage or a codex note — and get the code to
+        """Attach a file to a task, a task note, a stage or a handbook page — and get the code to
         put it into a text.
 
         The holder: TASK@ — the task. NOTE@ or STAGE@ — the same task, with the file marked as
         brought in there; it is not a second place. A file is in a task once, and its code
         serves every text of the task. A file the task already has is refused, whatever its
         name: the same bytes are the same file. To show it in a note or a stage, put its code
-        into that text instead — task_get lists the task's files. CODEX@ — a codex note, only
-        where codex_index shows the codex editable.
+        into that text instead — task_get lists the task's files. HANDBOOK@ — a handbook page,
+        only where handbook_index shows the handbook editable; a handbook itself holds no files.
 
         The file, one of:
         - `path` — a file on the server's disk, read and left where it is. A server on your
           machine reaches your absolute paths; its own files — /proc, /sys, /dev, its runtime
           folder, .env files, database, stored files and copies — it refuses.
-        - `file` — a FILE@ already stored here (from task_get, codex_get or file_get): the same
+        - `file` — a FILE@ already stored here (from task_get, handbook_get or file_get): the same
           file, attached to one more holder.
         - neither, or a `path` the server cannot see (another machine, a relative path) — the
           answer carries `upload`: a one-time address, open for minutes, and a ready `command`
@@ -159,7 +159,7 @@ def register(mcp: "FastMCP") -> None:
         new file goes last among the holder's.
 
         Args:
-            code: What holds the file — a TASK@, NOTE@, STAGE@ or CODEX@ (a note) code.
+            code: What holds the file — a TASK@, NOTE@, STAGE@ or HANDBOOK@ (a page) code.
             title: What the file is called at this holder, up to 256 characters; empty shows its
                 name.
             description: What is inside the file, up to 256 characters.
@@ -234,7 +234,7 @@ def register(mcp: "FastMCP") -> None:
         you through MCP — a picture as a picture, text as text; other types only download.
         `path` is where its bytes lie on the server — when the server runs on your machine,
         reading it directly is the shortest way to look at the file; never write there. `places` — the holders here: a task (once, whatever
-        note or stage the file came in through) or a codex note, with what the file is called
+        note or stage the file came in through) or a handbook page, with what the file is called
         and holds at each; name one as `holder` in delete to take the file out of it.
 
         Args:

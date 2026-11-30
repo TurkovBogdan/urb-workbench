@@ -39,9 +39,8 @@ function navLabel(entry: { label: string; labelKey?: string }): string {
 
 const navSections: NavSection[] = [
   { kind: 'section', code: 'tasks', labelKey: 'common.nav.tasks', order: 20 },
-  // The codex section, called "knowledge base" in the interface — a test implementation
-  // (TASK@8EAB179834).
-  { kind: 'section', code: 'codex', labelKey: 'common.nav.codex', order: 25 },
+  // The handbook section — a test implementation (TASK@8EAB179834).
+  { kind: 'section', code: 'handbook', labelKey: 'common.nav.handbook', order: 25 },
   // Right above the material it is built of: a research's sources are web search's pages.
   { kind: 'section', code: 'research', labelKey: 'common.nav.research', order: 35 },
   { kind: 'section', code: 'web_search', labelKey: 'common.nav.web_search', order: 40 },
@@ -54,10 +53,10 @@ const navEntries: NavSectionEntry[] = [
   // The task page is part of the tasks section, even though its address isn't under `/tasks/list`.
   { section: 'tasks', order: 10, path: '/tasks/list', activeOn: ['/tasks/task'], label: 'Tasks', labelKey: 'tasks.nav_tasks', icon: IconChecklist },
   { section: 'tasks', order: 20, path: '/tasks/groups', label: 'Task groups', labelKey: 'tasks.nav_groups', icon: IconCategory },
-  // Materials — the canvas editor, its node pages under the same prefix; available — every codex
-  // and its mount. The prefixes do not nest (`features/codex/paths.ts`).
-  { section: 'codex', order: 10, path: '/codex/materials', label: 'Knowledge base', labelKey: 'codex.nav_materials', icon: IconBook2 },
-  { section: 'codex', order: 20, path: '/codex/available', label: 'Manage', labelKey: 'codex.nav_available', icon: IconAdjustments },
+  // Materials — the canvas editor, its node pages under the same prefix; available — every handbook
+  // and its mount. The prefixes do not nest (`features/handbook/paths.ts`).
+  { section: 'handbook', order: 10, path: '/handbook/materials', label: 'Handbook', labelKey: 'handbook.nav_materials', icon: IconBook2 },
+  { section: 'handbook', order: 20, path: '/handbook/available', label: 'Manage', labelKey: 'handbook.nav_available', icon: IconAdjustments },
   // A research and a group open under the registry's prefix; an area, a query, a note and a source
   // live under prefixes of their own (the shared detail frame) and are part of the registry too.
   { section: 'research', order: 10, path: '/research/researches', activeOn: ['/research/areas', '/research/queries', '/research/notes', '/research/sources'], label: 'Researches', labelKey: 'research.nav', icon: IconTelescope },

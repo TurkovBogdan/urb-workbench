@@ -2,9 +2,9 @@
 
 ``content_*``, ``delete``, ``interface_open`` and the fence dispatch by code prefix to a handler,
 and the handler — not the tool — finds the row by the code and decides whether the code is
-visible in the active workspace. That is what a type unlike the task family needs: the codex
-(TASK@8B21CF0C62) keeps one ``CODEX@`` prefix over two tables, and a codex is attached to several
-workspaces, so "visible here" is not "owner == active".
+visible in the active workspace. That is what a type unlike the task family needs: the handbook
+(TASK@8B21CF0C62) keeps one ``HANDBOOK@`` prefix over two tables, and a handbook is attached to
+several workspaces, so "visible here" is not "owner == active".
 
 The stub below is that shape: rows in two dicts under one prefix, each row visible in a set of
 workspaces. It is registered into the live registries for one test at a time, and the tools are
@@ -144,7 +144,9 @@ async def test_the_handler_s_limit_applies(call, bound):
 
 
 async def test_a_registered_type_joins_the_content_refusal(call, bound):
-    with pytest.raises(ToolError, match="TASK@ / STAGE@ / JOURNAL@ / NOTE@ / CODEX@ / STUB@ codes"):
+    with pytest.raises(
+        ToolError, match="TASK@ / STAGE@ / JOURNAL@ / NOTE@ / HANDBOOK@ / STUB@ codes"
+    ):
         await call("content_set", code="SOURCE@1", field="body", text="х")
 
 
@@ -192,7 +194,7 @@ async def test_the_fence_registry_asks_the_handler_too(call, bound):
 
 def test_two_handlers_for_one_prefix_are_a_wiring_error():
     """A second handler for a prefix would silently replace the first in a plain dict — the
-    codex's two tables must share ONE handler, not register two."""
+    handbook's two tables must share ONE handler, not register two."""
     from src.modules.workbench.contracts import by_prefix
 
     first, second = _StubVisibility(), _StubVisibility()

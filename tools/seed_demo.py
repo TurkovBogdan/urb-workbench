@@ -1,11 +1,11 @@
-"""Demo data seeder: workspaces, groups, tasks with stages, journal and notes, codexes with their
+"""Demo data seeder: workspaces, groups, tasks with stages, journal and notes, handbooks with their
 trees and mounts.
 
 Meant for debugging the interface: an empty list tests nothing, and typing in thirty-odd tasks with
 stages and a journal by hand costs half an hour per run. The script lays down a coherent slice in
 which every enum value and every state the interface must be able to show occurs at least once —
-including the trash (a deleted workspace, task, codex and codex note), an empty workspace, a codex
-switched off in a workspace and a codex tree at its depth limit.
+including the trash (a deleted workspace, task, handbook and handbook page), an empty workspace, a
+handbook switched off in a workspace and a handbook tree at its depth limit.
 
 **Writes to the database from ``.env``** — the same one the application sees (``Config()`` reads
 the provider and path from there). It writes ONLY by inserting: there is no ``DROP``, ``TRUNCATE``
@@ -18,10 +18,10 @@ that phase timestamps (``started_at`` and friends) are set by the status change 
 
 Every run adds a NEW set: codes are random, and a second run yields a second set of workspaces with
 the same contents. That is intended — comparing two slices is easier than guessing what changed in one.
-Codex segments are unique across the installation, so a second run's codexes come as ``python-2`` and so on.
+Handbook segments are unique across the installation, so a second run's handbooks come as ``python-2`` and so on.
 
-    uv run python tools/seed_demo.py           # every codex and eight workspaces, the bulk included
-    uv run python tools/seed_demo.py --small   # the hand-written codexes and only "Demo: development"
+    uv run python tools/seed_demo.py           # every handbook and eight workspaces, the bulk included
+    uv run python tools/seed_demo.py --small   # the hand-written handbooks and only "Demo: development"
     uv run python tools/seed_demo.py --bulk    # only the long texts and the volume (``seed_demo_bulk.py``)
 """
 
@@ -39,9 +39,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.core.config import Config
 from src.core.database import close_database, init_database
 from src.core.utils.date import utc_now
-from src.modules.codex.crud import codex as codex_crud
-from src.modules.codex.crud import mount as mount_crud
-from src.modules.codex.crud import note as codex_note_crud
+from src.modules.handbook.crud import handbook as handbook_crud
+from src.modules.handbook.crud import mount as mount_crud
+from src.modules.handbook.crud import page as page_crud
 from src.modules.tasks.constants import (
     ACTOR_AGENT,
     JOURNAL_DECISION,
@@ -90,7 +90,7 @@ def md(text: str) -> str:
 # Colors and icons are names from the frontend palettes (`web/src/shared/colors.ts`, `icons.ts`): a
 # name outside them is stored without complaint and renders as nothing.
 #
-# ``codexes`` mounts codexes by their spec segment, in that order; ``off`` mounts and switches off again,
+# ``handbooks`` mounts handbooks by their spec segment, in that order; ``off`` mounts and switches off again,
 # so the row keeps its place and shows as disabled. ``deleted`` sends the workspace to the trash.
 WORKSPACES = [
     {
@@ -106,7 +106,7 @@ WORKSPACES = [
             # they also serve as drop targets. Without an empty group in the data this case is never seen.
             {"title": "Documentation", "description": "Texts, README, help", "color": "teal", "icon": "notebook"},
         ],
-        "codexes": [
+        "handbooks": [
             {"segment": "python", "agent_can_edit": True},
             {"segment": "vue", "agent_can_edit": True},
             {"segment": "sql", "agent_can_edit": False},
@@ -124,7 +124,7 @@ WORKSPACES = [
             {"title": "Health", "description": "Doctors, sport, routine", "color": "rose", "icon": "heart"},
             {"title": "Home", "description": "Chores and repairs", "color": "orange", "icon": "hammer"},
         ],
-        "codexes": [
+        "handbooks": [
             {"segment": "writing", "agent_can_edit": False},
         ],
     },
@@ -136,7 +136,7 @@ WORKSPACES = [
         "groups": [
             {"title": "Integration", "description": "Data exchange with their system", "color": "teal", "icon": "network"},
         ],
-        "codexes": [
+        "handbooks": [
             {"segment": "security", "agent_can_edit": False},
             {"segment": "python", "agent_can_edit": False},
             {"segment": "git", "agent_can_edit": False},
@@ -152,13 +152,13 @@ WORKSPACES = [
             {"title": "Issues", "description": "Reports from users", "color": "red", "icon": "bug"},
             {"title": "Community", "description": "Contributors, reviews, docs", "color": "sky", "icon": "users-group"},
         ],
-        "codexes": [
+        "handbooks": [
             {"segment": "git", "agent_can_edit": True},
             {"segment": "python", "agent_can_edit": True},
             {"segment": "writing", "agent_can_edit": True},
         ],
     },
-    # No groups, no tasks, no codexes: the empty states of every page that opens a workspace.
+    # No groups, no tasks, no handbooks: the empty states of every page that opens a workspace.
     {
         "title": "Demo: empty",
         "description": f"Nothing inside — exercises the empty states ({MARK})",
@@ -174,7 +174,7 @@ WORKSPACES = [
         "groups": [
             {"title": "Old backlog", "description": "What was left when the project closed", "color": "slate", "icon": "folder"},
         ],
-        "codexes": [
+        "handbooks": [
             {"segment": "python", "agent_can_edit": False},
         ],
         "deleted": True,
@@ -712,11 +712,11 @@ ARCHIVED_TASKS = [
     },
 ]
 
-# Codexes are not per workspace — one set for the whole installation, mounted by the workspaces
-# above. The trees reach the depth limit (codex / note / note / note) on purpose, carry a deleted
-# note and a deleted codex for the trash, and one codex has no notes at all.
-# Notes go top to bottom in the order given; ``deleted`` sends a leaf note to the trash.
-CODEXES = [
+# Handbooks are not per workspace — one set for the whole installation, mounted by the workspaces
+# above. The trees reach the depth limit (handbook / page / page / page) on purpose, carry a
+# deleted page and a deleted handbook for the trash, and one handbook has no pages at all.
+# Pages go top to bottom in the order given; ``deleted`` sends a leaf page to the trash.
+HANDBOOKS = [
     {
         "segment": "python",
         "title": "Python backend",
@@ -731,7 +731,7 @@ CODEXES = [
             - Ошибка правила — `ValueError` с числами, до первой записи в базу.
             - Ни одного `print` в `src/` — только логгеры модуля.
         """),
-        "notes": [
+        "pages": [
             {
                 "segment": "style",
                 "title": "Стиль",
@@ -822,7 +822,7 @@ CODEXES = [
                                 "segment": "naming",
                                 "title": "Имена фабрик",
                                 "description": "make_<сущность>, без префикса модуля",
-                                "body": "`make_task`, `make_codex` — модуль и так понятен из пути к conftest.",
+                                "body": "`make_task`, `make_handbook` — модуль и так понятен из пути к conftest.",
                             },
                             {
                                 "segment": "defaults",
@@ -847,7 +847,7 @@ CODEXES = [
                 "description": "Кто кого может импортировать",
                 "body": md("""
                     1. `workspace`, `notes` — уровень 1, не импортируют прикладные модули.
-                    2. `tasks`, `codex` — уровень 2.
+                    2. `tasks`, `handbook` — уровень 2.
                     3. `workbench` — уровень 3, вся поверхность агента.
 
                     Проверяется тестом `tests/apps/test_python_layer_boundaries.py`.
@@ -867,7 +867,7 @@ CODEXES = [
 
             Проверка в браузере обязательна: реальные клавиши, реальный указатель, вычисленные значения.
         """),
-        "notes": [
+        "pages": [
             {
                 "segment": "components",
                 "title": "Компоненты",
@@ -906,7 +906,7 @@ CODEXES = [
             Миграции обязаны проходить на обоих провайдерах. Одна таблица — одна миграция.
             Хвост любой таблицы: `deleted_at`, `created_at`, `updated_at`.
         """),
-        "notes": [
+        "pages": [
             {
                 "segment": "portable",
                 "title": "Переносимые типы",
@@ -933,11 +933,11 @@ CODEXES = [
         "icon": "git-branch",
         "body": md("""
             Коммит — одна строка по-английски, в повелительном наклонении после префикса модуля:
-            `codex: mount order survives a switch-off`.
+            `handbook: mount order survives a switch-off`.
 
             Добавлять файлы по одному. Никаких `git add -A`.
         """),
-        "notes": [
+        "pages": [
             {
                 "segment": "commits",
                 "title": "Коммиты",
@@ -962,7 +962,7 @@ CODEXES = [
             Пиши коротко: одно предложение — одна мысль. Без «данный», «осуществить»,
             «в рамках». Сначала вывод, потом подробности.
         """),
-        "notes": [
+        "pages": [
             {
                 "segment": "brief",
                 "title": "Бриф задачи",
@@ -991,7 +991,7 @@ CODEXES = [
         "color": "red",
         "icon": "shield-lock",
         "body": "Секрет никогда не попадает в лог, в коммит и в текст задачи. Ключи — только из `.env`.",
-        "notes": [
+        "pages": [
             {
                 "segment": "secrets",
                 "title": "Секреты",
@@ -1000,7 +1000,7 @@ CODEXES = [
             },
         ],
     },
-    # A codex with no notes: the tree of a codex that has only its rules.
+    # A handbook with no pages: the tree of a handbook that has only its rules.
     {
         "segment": "shell",
         "title": "Shell-скрипты",
@@ -1008,16 +1008,16 @@ CODEXES = [
         "color": "slate",
         "icon": "tools",
         "body": "`set -euo pipefail` в первой строке после шебанга. Комментарий — над командой, не в конце строки.",
-        "notes": [],
+        "pages": [],
     },
     {
         "segment": "jquery",
         "title": "jQuery (устарело)",
-        "description": "Остался от старого фронтенда — exercises the deleted codexes.",
+        "description": "Остался от старого фронтенда — exercises the deleted handbooks.",
         "color": "slate",
         "icon": "archive",
         "body": "Не использовать.",
-        "notes": [
+        "pages": [
             {"segment": "plugins", "title": "Плагины", "description": "", "body": "Список больше не поддерживается."},
         ],
         "deleted": True,
@@ -1114,58 +1114,58 @@ async def seed_task(*, workspace_code: str, spec: dict, groups: dict[str, str], 
     return task.code
 
 
-async def free_codex_segment(segment: str) -> str:
-    """``segment``, or ``segment-2``, ``segment-3``… — a codex segment is unique across the installation, and
-    a second run must not collide with the first or with a person's own codex."""
+async def free_handbook_segment(segment: str) -> str:
+    """``segment``, or ``segment-2``, ``segment-3``… — a handbook segment is unique across the installation,
+    and a second run must not collide with the first or with a person's own handbook."""
     candidate, n = segment, 1
-    while await codex_crud.codex_get_by_segment(candidate) is not None:
+    while await handbook_crud.handbook_get_by_segment(candidate) is not None:
         n += 1
         candidate = f"{segment}-{n}"
     return candidate
 
 
-async def seed_codex_notes(parent_code: str, specs: list[dict]) -> int:
-    """A level of a codex tree and everything under it; returns the number of notes written."""
+async def seed_handbook_pages(parent_code: str, specs: list[dict]) -> int:
+    """A level of a handbook tree and everything under it; returns the number of pages written."""
     count = 0
     for spec in specs:
-        note = await codex_note_crud.note_create(
+        page = await page_crud.page_create(
             parent_code=parent_code,
             segment=spec["segment"],
             title=spec["title"],
             description=spec.get("description", ""),
             body=spec.get("body", ""),
         )
-        count += 1 + await seed_codex_notes(note.code, spec.get("children", []))
+        count += 1 + await seed_handbook_pages(page.code, spec.get("children", []))
         if spec.get("deleted"):
-            await codex_note_crud.note_delete(note.code)
+            await page_crud.page_delete(page.code)
     return count
 
 
-async def seed_codexes(specs: list[dict]) -> tuple[dict[str, str], list[dict]]:
-    """Every codex with its tree. Returns spec segment → code (live ones only) and report rows."""
+async def seed_handbooks(specs: list[dict]) -> tuple[dict[str, str], list[dict]]:
+    """Every handbook with its tree. Returns spec segment → code (live ones only) and report rows."""
     codes: dict[str, str] = {}
     report = []
     for spec in specs:
-        codex = await codex_crud.codex_create(
-            segment=await free_codex_segment(spec["segment"]),
+        handbook = await handbook_crud.handbook_create(
+            segment=await free_handbook_segment(spec["segment"]),
             title=spec["title"],
             description=spec["description"],
             body=spec["body"],
             color=spec["color"],
             icon=spec["icon"],
         )
-        notes = await seed_codex_notes(codex.code, spec["notes"])
+        pages = await seed_handbook_pages(handbook.code, spec["pages"])
         if spec.get("deleted"):
-            await codex_crud.codex_delete(codex.code)
+            await handbook_crud.handbook_delete(handbook.code)
         else:
-            codes[spec["segment"]] = codex.code
-        report.append({"codex": codex.title, "code": codex.code, "segment": codex.segment, "notes": notes,
-                       "deleted": bool(spec.get("deleted"))})
+            codes[spec["segment"]] = handbook.code
+        report.append({"handbook": handbook.title, "code": handbook.code, "segment": handbook.segment,
+                       "pages": pages, "deleted": bool(spec.get("deleted"))})
     return codes, report
 
 
-async def seed_workspace(spec: dict, tasks: list[dict], codexes: dict[str, str]) -> dict:
-    """A whole workspace: card, groups, tasks, mounted codexes. Returns counters for the report."""
+async def seed_workspace(spec: dict, tasks: list[dict], handbooks: dict[str, str]) -> dict:
+    """A whole workspace: card, groups, tasks, mounted handbooks. Returns counters for the report."""
     workspace = await workspace_crud.workspace_create(
         title=spec["title"],
         description=spec["description"],
@@ -1189,16 +1189,16 @@ async def seed_workspace(spec: dict, tasks: list[dict], codexes: dict[str, str])
     for task_spec in tasks:
         await seed_task(workspace_code=workspace.code, spec=task_spec, groups=groups)
 
-    for mount_spec in spec.get("codexes", []):
-        # Under ``--bulk`` a hand-written codex may not exist yet — that mount is skipped.
-        codex_code = codexes.get(mount_spec["segment"])
-        if codex_code is None:
+    for mount_spec in spec.get("handbooks", []):
+        # Under ``--bulk`` a hand-written handbook may not exist yet — that mount is skipped.
+        handbook_code = handbooks.get(mount_spec["segment"])
+        if handbook_code is None:
             continue
         await mount_crud.mount_add(
-            codex_code, workspace.code, agent_can_edit=mount_spec.get("agent_can_edit", True)
+            handbook_code, workspace.code, agent_can_edit=mount_spec.get("agent_can_edit", True)
         )
         if mount_spec.get("off"):
-            await mount_crud.mount_remove(codex_code, workspace.code)
+            await mount_crud.mount_remove(handbook_code, workspace.code)
 
     rows = await task_crud.task_list_by_workspace(workspace.code, include_deleted=True)
     notes = 0
@@ -1210,15 +1210,15 @@ async def seed_workspace(spec: dict, tasks: list[dict], codexes: dict[str, str])
         await workspace_crud.workspace_delete(workspace.code)
 
     return {"workspace": workspace.title, "code": workspace.code, "groups": len(groups), "tasks": len(rows),
-            "notes": notes, "codexes": len(spec.get("codexes", [])), "deleted": bool(spec.get("deleted"))}
+            "notes": notes, "handbooks": len(spec.get("handbooks", [])), "deleted": bool(spec.get("deleted"))}
 
 
-async def existing_codexes(specs: list[dict]) -> dict[str, str]:
-    """Spec segment → code of the live codex already holding that segment — what ``--bulk`` mounts
-    instead of seeding the hand-written codexes a second time."""
+async def existing_handbooks(specs: list[dict]) -> dict[str, str]:
+    """Spec segment → code of the live handbook already holding that segment — what ``--bulk`` mounts
+    instead of seeding the hand-written handbooks a second time."""
     found = {}
     for spec in specs:
-        row = await codex_crud.codex_get_by_segment(spec["segment"])
+        row = await handbook_crud.handbook_get_by_segment(spec["segment"])
         if row is not None:
             found[spec["segment"]] = row.code
     return found
@@ -1231,48 +1231,48 @@ async def main(small: bool, bulk_only: bool) -> int:
 
     tasks_by_workspace = [DEV_TASKS, PERSONAL_TASKS, CLIENT_TASKS, OSS_TASKS, [], ARCHIVED_TASKS]
     plan = list(zip(WORKSPACES, tasks_by_workspace, strict=True))
-    codex_specs = list(CODEXES)
+    handbook_specs = list(HANDBOOKS)
     if small:
         plan = plan[:1]
     else:
         writer = bulk.Writer()
         if bulk_only:
-            plan, codex_specs = [], []
-        codex_specs.append(bulk.handbook_codex(writer))
+            plan, handbook_specs = [], []
+        handbook_specs.append(bulk.long_handbook(writer))
         plan += bulk.workspaces(writer)
 
     await init_database(config)
     try:
-        # Read before seeding: the handbook seeded below must not be mistaken for an older one.
-        mounted = await existing_codexes(CODEXES) if bulk_only else {}
-        codexes, codex_report = await seed_codexes(codex_specs)
-        codexes = mounted | codexes
-        report = [await seed_workspace(spec, tasks, codexes) for spec, tasks in plan]
+        # Read before seeding: the long handbook seeded below must not be mistaken for an older one.
+        mounted = await existing_handbooks(HANDBOOKS) if bulk_only else {}
+        handbooks, handbook_report = await seed_handbooks(handbook_specs)
+        handbooks = mounted | handbooks
+        report = [await seed_workspace(spec, tasks, handbooks) for spec, tasks in plan]
     finally:
         await close_database()
 
-    print("\ncodexes:")
-    for row in codex_report:
+    print("\nhandbooks:")
+    for row in handbook_report:
         trash = " — in the trash" if row["deleted"] else ""
-        print(f"  {row['codex']} ({row['code']}, /{row['segment']}): notes {row['notes']}{trash}")
+        print(f"  {row['handbook']} ({row['code']}, /{row['segment']}): pages {row['pages']}{trash}")
     print("\nworkspaces:")
     for row in report:
         trash = " — in the trash" if row["deleted"] else ""
         print(f"  {row['workspace']} ({row['code']}): groups {row['groups']}, tasks {row['tasks']}, "
-              f"task notes {row['notes']}, codexes {row['codexes']}{trash}")
+              f"task notes {row['notes']}, handbooks {row['handbooks']}{trash}")
     print('\nremove the demo from the interface: "Workspaces" → delete → "Delete forever"; '
-          '"Codex" → delete for the codexes.')
+          '"Handbook" → "Manage" → delete for the handbooks.')
     return 0
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Demo data: workspaces, groups, tasks with notes, codexes with their trees and mounts."
+        description="Demo data: workspaces, groups, tasks with notes, handbooks with their trees and mounts."
     )
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--small", action="store_true", help="only the single development workspace")
     scope.add_argument("--bulk", action="store_true",
-                       help="only the long texts and the volume: the handbook codex and two workspaces, "
-                            "mounting the hand-written codexes already in the database")
+                       help="only the long texts and the volume: the long handbook and two workspaces, "
+                            "mounting the hand-written handbooks already in the database")
     args = parser.parse_args()
     raise SystemExit(asyncio.run(main(args.small, args.bulk)))

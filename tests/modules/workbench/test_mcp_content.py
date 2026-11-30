@@ -29,10 +29,10 @@ from src.modules.tasks.constants import (
     TYPE_SIMPLE,
     TYPE_STANDARD,
 )
-from src.modules.codex.constants import BODY_MAX as CODEX_BODY_MAX
-from src.modules.codex.crud import codex as codex_crud
-from src.modules.codex.crud import mount as mount_crud
-from src.modules.codex.crud import note as codex_note_crud
+from src.modules.handbook.constants import BODY_MAX as HANDBOOK_BODY_MAX
+from src.modules.handbook.crud import handbook as handbook_crud
+from src.modules.handbook.crud import mount as mount_crud
+from src.modules.handbook.crud import page as page_crud
 from src.modules.tasks.crud import journal as journal_crud
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import stage as stage_crud
@@ -53,9 +53,12 @@ FIELDS = [
     ("STAGE", "body", BODY_MAX),
     ("JOURNAL", "body", JOURNAL_BODY_MAX),
     ("NOTE", "body", NOTE_BODY_MAX),
-    ("CODEX", "body", CODEX_BODY_MAX),
+    ("HANDBOOK", "body", HANDBOOK_BODY_MAX),
 ]
-FIELD_IDS = [f"{prefix}.{field}" for prefix, field, _ in FIELDS]
+# What every action runs on: each field, and the root page of a handbook besides — ``HANDBOOK@``
+# names two tables, and the one handler writes both.
+TARGETS = [*FIELDS, ("HANDBOOK_ROOT", "body", HANDBOOK_BODY_MAX)]
+TARGET_IDS = [f"{prefix}.{field}" for prefix, field, _ in TARGETS]
 
 BASE_TEXT = "## А\nстарое\n\n## Б\nхвост\n"
 
@@ -85,23 +88,25 @@ async def note(task):
 
 
 @pytest.fixture
-async def codex_note(workspace):
-    """A note of a codex mounted into the workspace with the agent's right to write."""
-    codex = await codex_crud.codex_create(segment="python", title="Python")
-    await mount_crud.mount_add(codex.code, workspace.code)
-    return await codex_note_crud.note_create(parent_code=codex.code, segment="test", title="Тесты")
+async def handbook_page(workspace):
+    """A page of a handbook mounted into the workspace with the agent's right to write."""
+    handbook = await handbook_crud.handbook_create(segment="python", title="Python")
+    await mount_crud.mount_add(handbook.code, workspace.code)
+    return await page_crud.page_create(parent_code=handbook.code, segment="test", title="Тесты")
 
 
 @pytest.fixture
-async def codes(call, workspace, task, stage, entry, note, codex_note) -> dict[str, str]:
-    """The session bound to the workspace; a code per prefix, the way the agent passes it."""
+async def codes(call, workspace, task, stage, entry, note, handbook_page) -> dict[str, str]:
+    """The session bound to the workspace; a code per prefix, the way the agent passes it — and
+    the root page of the handbook under a key of its own."""
     await call("workspace_use", workspace_code=workspace.code)
     return {
         "TASK": f"TASK@{task.code}",
         "STAGE": f"STAGE@{stage.code}",
         "JOURNAL": f"JOURNAL@{entry.code}",
         "NOTE": f"NOTE@{note.code}",
-        "CODEX": f"CODEX@{codex_note.code}",
+        "HANDBOOK": f"HANDBOOK@{handbook_page.code}",
+        "HANDBOOK_ROOT": f"HANDBOOK@{handbook_page.handbook_code}",
     }
 
 
@@ -120,8 +125,10 @@ async def stored(prefix: str, code: str, field: str) -> str:
         row = await stage_crud.stage_get(bare)
     elif prefix == "NOTE":
         row = await note_crud.task_note_get(bare, include_deleted=True)
-    elif prefix == "CODEX":
-        row = await codex_note_crud.note_get(bare, include_deleted=True)
+    elif prefix == "HANDBOOK":
+        row = await page_crud.page_get(bare, include_deleted=True)
+    elif prefix == "HANDBOOK_ROOT":
+        row = await handbook_crud.handbook_get(bare, include_deleted=True)
     else:
         row = await journal_crud.journal_get(bare)
     return getattr(row, field)
@@ -145,35 +152,37 @@ async def test_every_long_text_column_has_a_handler_and_no_short_one_does():
     without a handler fails here. "Long" is the line the module draws — wider than the 1024 of
     ``evidence`` and ``resolution``, which are pointers and verdicts, not content.
 
-    ``CODEX@`` names two tables; its content is the note's. A codex's own ``body`` — its rules — is
-    long too and deliberately has no handler: the codex is the person's, and the agent is refused
-    on it (``test_mcp_codex.py``)."""
+    ``HANDBOOK@`` names two tables under one handler: a page's ``body`` is its text, the
+    handbook's own — its root page — its rules (``test_mcp_handbook.py``). Both columns are
+    counted, and both must fit the handler's limit."""
     from sqlalchemy import String
 
-    from src.modules.codex.models import CodexNote
+    from src.modules.handbook.models import Handbook, HandbookPage
     from src.modules.tasks.models.journal import TasksJournal
     from src.modules.tasks.models.note import TasksNote
     from src.modules.tasks.models.stage import TasksStage
     from src.modules.tasks.models.task import TasksTask
 
     models = {
-        "TASK": TasksTask,
-        "STAGE": TasksStage,
-        "JOURNAL": TasksJournal,
-        "NOTE": TasksNote,
-        "CODEX": CodexNote,
+        "TASK": [TasksTask],
+        "STAGE": [TasksStage],
+        "JOURNAL": [TasksJournal],
+        "NOTE": [TasksNote],
+        "HANDBOOK": [HandbookPage, Handbook],
     }
-    long_columns = {
+    long_columns = [
         (prefix, column.name)
-        for prefix, model in models.items()
+        for prefix, tables in models.items()
+        for model in tables
         for column in model.__table__.columns
         if isinstance(column.type, String) and (column.type.length or 0) > 1024
-    }
+    ]
 
-    assert len(long_columns) == 10
-    assert long_columns == set(MCP_CONTENT_HANDLERS)
+    assert len(long_columns) == 11
+    assert set(long_columns) == set(MCP_CONTENT_HANDLERS)
     for (prefix, field), handler in MCP_CONTENT_HANDLERS.items():
-        assert handler.limit == models[prefix].__table__.columns[field].type.length
+        for model in models[prefix]:
+            assert handler.limit == model.__table__.columns[field].type.length, model
 
 
 async def test_content_tools_replace_the_body_tools(mcp):
@@ -193,7 +202,7 @@ async def test_field_is_a_required_argument_of_every_content_tool(mcp):
 # ── every field × every action ────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize(("prefix", "field", "limit"), FIELDS, ids=FIELD_IDS)
+@pytest.mark.parametrize(("prefix", "field", "limit"), TARGETS, ids=TARGET_IDS)
 async def test_set_replaces_the_field_whole(call, codes, prefix, field, limit):
     code = codes[prefix]
 
@@ -203,7 +212,7 @@ async def test_set_replaces_the_field_whole(call, codes, prefix, field, limit):
     assert await stored(prefix, code, field) == BASE_TEXT
 
 
-@pytest.mark.parametrize(("prefix", "field", "limit"), FIELDS, ids=FIELD_IDS)
+@pytest.mark.parametrize(("prefix", "field", "limit"), TARGETS, ids=TARGET_IDS)
 async def test_replace_swaps_one_fragment(call, codes, prefix, field, limit):
     code = codes[prefix]
     await call("content_set", code=code, field=field, text=BASE_TEXT)
@@ -215,7 +224,7 @@ async def test_replace_swaps_one_fragment(call, codes, prefix, field, limit):
     assert await stored(prefix, code, field) == BASE_TEXT.replace("старое", "новое")
 
 
-@pytest.mark.parametrize(("prefix", "field", "limit"), FIELDS, ids=FIELD_IDS)
+@pytest.mark.parametrize(("prefix", "field", "limit"), TARGETS, ids=TARGET_IDS)
 async def test_set_section_rewrites_one_section(call, codes, prefix, field, limit):
     code = codes[prefix]
     await call("content_set", code=code, field=field, text=BASE_TEXT)
@@ -228,7 +237,7 @@ async def test_set_section_rewrites_one_section(call, codes, prefix, field, limi
     assert await stored(prefix, code, field) == "## А\nновое\n\n## Б\nхвост\n"
 
 
-@pytest.mark.parametrize(("prefix", "field", "limit"), FIELDS, ids=FIELD_IDS)
+@pytest.mark.parametrize(("prefix", "field", "limit"), TARGETS, ids=TARGET_IDS)
 async def test_add_appends_at_the_end(call, codes, prefix, field, limit):
     """Appending is how a progress entry is written — and it works the same on every field."""
     code = codes[prefix]
@@ -281,6 +290,9 @@ async def test_a_lower_case_code_is_answered_in_upper_case(call, bound):
         ("JOURNAL", "resolution", "journal_resolve"),
         ("NOTE", "title", "task_note_update"),
         ("NOTE", "description", "task_note_update"),
+        ("HANDBOOK", "title", "handbook_update"),
+        ("HANDBOOK", "segment", "handbook_update"),
+        ("HANDBOOK_ROOT", "description", "handbook_update"),
     ],
 )
 async def test_a_field_that_is_not_content_is_refused_naming_its_tool(
@@ -498,7 +510,7 @@ async def test_a_missing_heading_is_refused(call, bound):
 # ── limit ─────────────────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize(("prefix", "field", "limit"), FIELDS, ids=FIELD_IDS)
+@pytest.mark.parametrize(("prefix", "field", "limit"), TARGETS, ids=TARGET_IDS)
 async def test_the_whole_limit_fits(call, codes, prefix, field, limit):
     code = codes[prefix]
 
@@ -508,7 +520,7 @@ async def test_the_whole_limit_fits(call, codes, prefix, field, limit):
     assert len(await stored(prefix, code, field)) == limit
 
 
-@pytest.mark.parametrize(("prefix", "field", "limit"), FIELDS, ids=FIELD_IDS)
+@pytest.mark.parametrize(("prefix", "field", "limit"), TARGETS, ids=TARGET_IDS)
 async def test_the_limit_names_the_length_of_the_result_and_writes_nothing(
     call, codes, prefix, field, limit
 ):
@@ -525,7 +537,7 @@ async def test_the_limit_names_the_length_of_the_result_and_writes_nothing(
     assert await stored(prefix, code, field) == "я" * (limit - 2)
 
 
-@pytest.mark.parametrize(("prefix", "field", "limit"), FIELDS, ids=FIELD_IDS)
+@pytest.mark.parametrize(("prefix", "field", "limit"), TARGETS, ids=TARGET_IDS)
 async def test_an_oversized_set_is_refused_not_trimmed(call, codes, prefix, field, limit):
     code = codes[prefix]
     await call("content_set", code=code, field=field, text="было")
@@ -536,7 +548,7 @@ async def test_an_oversized_set_is_refused_not_trimmed(call, codes, prefix, fiel
     assert await stored(prefix, code, field) == "было"
 
 
-@pytest.mark.parametrize(("prefix", "field", "limit"), FIELDS, ids=FIELD_IDS)
+@pytest.mark.parametrize(("prefix", "field", "limit"), TARGETS, ids=TARGET_IDS)
 async def test_a_nul_character_is_refused_on_every_field(call, codes, prefix, field, limit):
     """PostgreSQL cannot store U+0000 in text and fails the write with an encoding error, while
     SQLite keeps it: the same call would pass in dev and break in production. Refused here, on

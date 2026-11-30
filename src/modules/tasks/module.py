@@ -132,7 +132,7 @@ CHANGE_ENTITIES = (
 )
 
 # The codes this module answers for in the lookup. ``FILE@`` is not here: ``workbench`` answers for
-# it, the only module that reads the files of tasks and of codexes both.
+# it, the only module that reads the files of tasks and of handbooks both.
 LOOKUP_TYPES = (
     LookupType(TASK_CODE_PREFIX, lookup.task_preview),
     LookupType(

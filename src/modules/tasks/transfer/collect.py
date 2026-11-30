@@ -5,7 +5,7 @@ notes, and the files they hold — the binding rows and the bytes. What does not
 workspace (the import asks for them), the tree edge of the root (the import places it), deleted
 subtasks and notes. A file whose place was a note left behind stays in the task without a place.
 
-References out of the archive — to other tasks, groups, codexes — are not followed: that would
+References out of the archive — to other tasks, groups, handbooks — are not followed: that would
 drag half the base along. They are named in the manifest instead.
 """
 

@@ -22,7 +22,7 @@ class PreviewRequest(BaseModel):
     codes: list[Annotated[str, StringConstraints(max_length=CODE_MAX)]] = Field(max_length=MAX_CODES)
     # The workspace the person works in (``WORKSPACE@…``); passed to the handlers as a filter.
     workspace: str | None = None
-    # The entity whose page shows the codes (``TASK@…``, ``CODEX@…``); a filter as well.
+    # The entity whose page shows the codes (``TASK@…``, ``HANDBOOK@…``); a filter as well.
     holder: Annotated[str, StringConstraints(max_length=CODE_MAX)] | None = None
 
 

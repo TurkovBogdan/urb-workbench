@@ -29,7 +29,8 @@ class HolderCheck(Protocol):
 
     ``workspace`` — the workspace whose agent sends the file (an upload request remembers it, a
     path on the server names it): the holder asks the agent's rights there as well — a task of
-    that workspace, a codex note its mount lets the agent write. ``None`` — the person's own page.
+    that workspace, a handbook page its mount lets the agent write. ``None`` — the person's own
+    page.
     """
 
     def __call__(

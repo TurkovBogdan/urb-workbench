@@ -22,7 +22,7 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.core.utils.date import DatetimeUTCStr
-from src.modules.codex.dto import CodexCode
+from src.modules.handbook.dto import HandbookCode
 from src.modules.tasks.dto import FileCode, GroupCode, JournalCode, NoteCode, StageCode, TaskCode
 from src.modules.workspace.dto import WorkspaceCode
 
@@ -32,13 +32,12 @@ def _absent(value: object) -> bool:
 
 
 # ── workspace ─────────────────────────────────────────────────────────────────
-# The workspace the call ran in — goes into every response about the work (``codex_index``,
-# ``codex_get`` and ``codex_tree`` aside: they read what is mounted into the active one). Not a
-# service field
-# and not debugging: the agent has no other way to notice it is working in the wrong context — a
-# list of someone else's tasks looks like a list of tasks, and an empty one like "no work". A
-# named workspace turns this mistake from invisible into obvious from the first response, and it
-# costs two fields.
+# The workspace the call ran in — goes into every response about the work (``handbook_index``,
+# ``handbook_get`` and ``handbook_tree`` aside: they read what is mounted into the active one).
+# Not a service field and not debugging: the agent has no other way to notice it is working in the
+# wrong context — a list of someone else's tasks looks like a list of tasks, and an empty one like
+# "no work". A named workspace turns this mistake from invisible into obvious from the first
+# response, and it costs two fields.
 class AgentScope(BaseModel):
     workspace: WorkspaceCode
     workspace_title: str
@@ -187,7 +186,7 @@ class AgentTaskNoteCreated(AgentScope):
 
 
 # ── file ──────────────────────────────────────────────────────────────────────
-# A file as its holder lists it (task_get, codex_get): the code to use and what it is called and
+# A file as its holder lists it (task_get, handbook_get): the code to use and what it is called and
 # holds there — nothing else; file_get reads the rest when the work needs it.
 class AgentFileRow(BaseModel):
     code: FileCode
@@ -362,20 +361,19 @@ class AgentContentSectionSet(BaseModel):
     stopped_at: str | None = None
 
 
-# ── codex ─────────────────────────────────────────────────────────────────────
+# ── handbook ──────────────────────────────────────────────────────────────────
 # Every ``path`` here is the full one from the canvas root with a leading slash (``/python``,
 # ``/python/test``): one form in every answer, so a path read anywhere can be passed back as is.
-# Every codex or note row opens with the same trio — ``code``, ``path``, ``segment`` (the row's own
-# last path part; for a codex, its first): together they say where a record lives.
+# Every handbook or page row opens with the same trio — ``code``, ``path``, ``segment`` (the row's
+# own last path part; for a handbook, its first): together they say where a record lives.
 #
-# A mounted codex as the index shows it: the line the agent decides by (``description`` — when to
-# turn to it) and whether it may write there. The rules themselves are a separate read. No
-# workspace fields: the index is always of the active one. ``records`` — the live notes of the
-# codex at every depth, as codex_tree shows them; named neutrally because "notes" means several
-# things here (task notes ``NOTE@``, codex notes), and the person speaks of documentation. Unlike
-# ``children``, a zero stays: it says the codex is empty.
-class AgentCodexRow(BaseModel):
-    code: CodexCode
+# A mounted handbook as the index shows it: the line the agent decides by (``description`` — when
+# to turn to it) and whether it may write there. The rules themselves are a separate read. No
+# workspace fields: the index is always of the active one. ``records`` — the live pages of the
+# handbook at every depth, as handbook_tree shows them; named neutrally, as a count of whatever the
+# tree holds. Unlike ``children``, a zero stays: it says the handbook is empty.
+class AgentHandbookRow(BaseModel):
+    code: HandbookCode
     path: str
     segment: str
     title: str
@@ -384,31 +382,32 @@ class AgentCodexRow(BaseModel):
     editable: bool
 
 
-class AgentCodexIndex(BaseModel):
-    codexes: list[AgentCodexRow] = []
+class AgentHandbookIndex(BaseModel):
+    handbooks: list[AgentHandbookRow] = []
 
 
-# A codex's rules of keeping its notes — its own shape, not a row of the index: the rules are one
-# field today and are meant to split into several (editing, base structure, what belongs there).
-# The answer of ``codex_rules``, which stays off the server until then (``tools/codex.py``).
-class AgentCodexRules(BaseModel):
-    code: CodexCode
+# A handbook's rules of keeping its pages — its own shape, not a row of the index: the rules are
+# one field today and are meant to split into several (editing, base structure, what belongs
+# there). The answer of ``handbook_rules``, which stays off the server until then
+# (``tools/handbook.py``).
+class AgentHandbookRules(BaseModel):
+    code: HandbookCode
     path: str
     segment: str
     title: str
     rules: str = ""
 
 
-# Always a list, also for one codex, in the order asked; no workspace fields, as in the index.
-class AgentCodexRulesList(BaseModel):
-    nodes: list[AgentCodexRules] = []
+# Always a list, also for one handbook, in the order asked; no workspace fields, as in the index.
+class AgentHandbookRulesList(BaseModel):
+    nodes: list[AgentHandbookRules] = []
 
 
 # A child is listed to be chosen, not read: no text, and ``children`` is how many it holds itself.
-# Across the codex answers an empty ``children`` (list or count) is left out rather than sent as
+# Across the handbook answers an empty ``children`` (list or count) is left out rather than sent as
 # ``[]`` / ``0``: a leaf costs no tokens, and the docstrings say a missing key means "none".
-class AgentCodexChild(BaseModel):
-    code: CodexCode
+class AgentHandbookChild(BaseModel):
+    code: HandbookCode
     path: str
     segment: str
     title: str
@@ -416,48 +415,51 @@ class AgentCodexChild(BaseModel):
     children: int = Field(default=0, exclude_if=lambda v: not v)
 
 
-# A codex or a note, by code or path; a codex is the one with no ``parent_code`` and a one-segment
-# path. ``body`` is the text — for a codex, its rules of working in its area.
-# ``parent_code`` is the parent note, or the codex for a top-level note. No codex code and no write
-# right: the codex is the first path segment, and the right is per codex — codex_index carries it.
-class AgentCodexNode(BaseModel):
-    code: CodexCode
+# A handbook or a page, by code or path; a handbook is the one with no ``parent_code`` and a
+# one-segment path. ``body`` is the text — for a handbook, its rules of working in its area.
+# ``parent_code`` is the parent page, or the handbook for a top-level page. No handbook code and no
+# write right: the handbook is the first path segment, and the right is per handbook —
+# handbook_index carries it.
+class AgentHandbookNode(BaseModel):
+    code: HandbookCode
     path: str
     segment: str
-    parent_code: CodexCode | None = None
+    parent_code: HandbookCode | None = None
     title: str
     description: str = ""
     body: str = ""
-    children: list[AgentCodexChild] = Field(default_factory=list, exclude_if=lambda v: not v)
+    children: list[AgentHandbookChild] = Field(default_factory=list, exclude_if=lambda v: not v)
     files: list[AgentFileRow] = Field(default_factory=list, exclude_if=lambda v: not v)
 
 
 # Always a list, also for one node, in the order asked; no workspace fields, as in the index. A
 # named list rather than ``-> list[...]``: MCP structured content must be an object, so the fork
 # wraps a bare list as ``{"result": [...]}`` anyway.
-class AgentCodexNodeList(BaseModel):
-    nodes: list[AgentCodexNode] = []
+class AgentHandbookNodeList(BaseModel):
+    nodes: list[AgentHandbookNode] = []
 
 
 # ``description`` only in the long form (``with_description=true``): ``None`` is left out, while
 # an empty "when to read" in the long form still comes as ``""``.
-class AgentCodexTreeNode(BaseModel):
-    code: CodexCode
+class AgentHandbookTreeNode(BaseModel):
+    code: HandbookCode
     path: str
     segment: str
     title: str
     description: str | None = Field(default=None, exclude_if=lambda v: v is None)
-    children: list[AgentCodexTreeNode] = Field(default_factory=list, exclude_if=lambda v: not v)
+    children: list[AgentHandbookTreeNode] = Field(
+        default_factory=list, exclude_if=lambda v: not v
+    )
 
 
-# No workspace fields, as in the other codex reads.
-class AgentCodexTree(BaseModel):
+# No workspace fields, as in the other handbook reads.
+class AgentHandbookTree(BaseModel):
     root: str
-    nodes: list[AgentCodexTreeNode] = []
+    nodes: list[AgentHandbookTreeNode] = []
 
 
-class AgentCodexHit(BaseModel):
-    code: CodexCode
+class AgentHandbookHit(BaseModel):
+    code: HandbookCode
     path: str
     segment: str
     title: str
@@ -465,30 +467,19 @@ class AgentCodexHit(BaseModel):
     fragment: str = ""
 
 
-class AgentCodexSearch(AgentScope):
-    hits: list[AgentCodexHit] = []
+class AgentHandbookSearch(AgentScope):
+    hits: list[AgentHandbookHit] = []
 
 
-# After a write: where the note now is — the path is what changes on a rename or a move.
-class AgentCodexNoteWritten(AgentScope):
-    code: CodexCode
+# After a write: where the page — or the handbook's root page — now is; the path is what changes
+# on a rename or a move.
+class AgentHandbookPageWritten(AgentScope):
+    code: HandbookCode
     path: str
     segment: str
 
 
 __all__ = [
-    "AgentCodexChild",
-    "AgentCodexHit",
-    "AgentCodexIndex",
-    "AgentCodexNode",
-    "AgentCodexNodeList",
-    "AgentCodexNoteWritten",
-    "AgentCodexRow",
-    "AgentCodexRules",
-    "AgentCodexRulesList",
-    "AgentCodexSearch",
-    "AgentCodexTree",
-    "AgentCodexTreeNode",
     "AgentContentAdded",
     "AgentContentReplaced",
     "AgentContentSectionSet",
@@ -500,6 +491,18 @@ __all__ = [
     "AgentFileUpload",
     "AgentGroupList",
     "AgentGroupRow",
+    "AgentHandbookChild",
+    "AgentHandbookHit",
+    "AgentHandbookIndex",
+    "AgentHandbookNode",
+    "AgentHandbookNodeList",
+    "AgentHandbookPageWritten",
+    "AgentHandbookRow",
+    "AgentHandbookRules",
+    "AgentHandbookRulesList",
+    "AgentHandbookSearch",
+    "AgentHandbookTree",
+    "AgentHandbookTreeNode",
     "AgentJournalCreated",
     "AgentJournalList",
     "AgentJournalRow",

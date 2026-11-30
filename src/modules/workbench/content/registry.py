@@ -18,10 +18,10 @@ from src.modules.tasks.constants import (
     STAGE_CODE_PREFIX,
     TASK_CODE_PREFIX,
 )
-from src.modules.codex.constants import CODEX_CODE_PREFIX
+from src.modules.handbook.constants import HANDBOOK_CODE_PREFIX
 from src.modules.workbench.codes import code_prefix
 from src.modules.workbench.content.base import McpContentHandler
-from src.modules.workbench.content.codex_note import McpCodexNoteBodyHandler
+from src.modules.workbench.content.handbook_page import McpHandbookPageBodyHandler
 from src.modules.workbench.content.journal import McpJournalBodyHandler
 from src.modules.workbench.content.stage import McpStageBodyHandler
 from src.modules.workbench.content.task_note import McpTaskNoteBodyHandler
@@ -46,7 +46,7 @@ MCP_CONTENT_HANDLERS: dict[tuple[str, str], McpContentHandler] = {
         McpStageBodyHandler(),
         McpJournalBodyHandler(),
         McpTaskNoteBodyHandler(),
-        McpCodexNoteBodyHandler(),
+        McpHandbookPageBodyHandler(),
     )
 }
 
@@ -62,9 +62,9 @@ _SET_ELSEWHERE = {
     (JOURNAL_CODE_PREFIX, "resolution"): "journal_resolve, once, together with closing the entry",
     (NOTE_CODE_PREFIX, "title"): "task_note_update",
     (NOTE_CODE_PREFIX, "description"): "task_note_update",
-    (CODEX_CODE_PREFIX, "title"): "codex_update",
-    (CODEX_CODE_PREFIX, "description"): "codex_update",
-    (CODEX_CODE_PREFIX, "segment"): "codex_update",
+    (HANDBOOK_CODE_PREFIX, "title"): "handbook_update",
+    (HANDBOOK_CODE_PREFIX, "description"): "handbook_update",
+    (HANDBOOK_CODE_PREFIX, "segment"): "handbook_update",
 }
 
 def content_prefixes() -> tuple[str, ...]:
@@ -81,12 +81,12 @@ def handler_for(code: str, field: str) -> McpContentHandler:
     """The handler of ``field`` on the entity ``code`` names, or a refusal saying what to pass."""
     prefix = code_prefix(code)
     prefixes = content_prefixes()
-    # A codex path (`vue/components`) is how notes are found, not how they are edited: a path moves
-    # with every rename, a code does not.
+    # A handbook path (`vue/components`) is how pages are found, not how they are edited: a path
+    # moves with every rename, a code does not.
     if not prefix and "/" in code:
         raise ValueError(
-            f"{code!r} looks like a codex path — content_* takes the note's CODEX@ code; "
-            f"codex_get([{code!r}]) returns it."
+            f"{code!r} looks like a handbook path — content_* takes the page's HANDBOOK@ code; "
+            f"handbook_get([{code!r}]) returns it."
         )
     if prefix not in prefixes:
         raise ValueError(

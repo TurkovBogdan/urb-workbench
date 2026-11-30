@@ -1,6 +1,6 @@
 """The choices of an import's conflicts in the window — the same rules the server checks.
 
-The import window (`TaskImportDialog`, `CodexImportDialog`) offers «update» and «replace» per
+The import window (`TaskImportDialog`, `HandbookImportDialog`) offers «update» and «replace» per
 conflict; `components/transfer/types.ts` keeps them consistent: nothing chosen by default, a
 dependent «update» falling back to «replace» once what it requires is replaced, the choices of a
 changed plan carried over where they still fit.

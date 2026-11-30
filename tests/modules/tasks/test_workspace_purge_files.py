@@ -83,13 +83,13 @@ async def test_another_workspace_and_another_holder_keep_their_files(db, storage
     doomed, doomed_task, doomed_codes = await _workspace_with_files("Под снос")
     kept, kept_task, kept_codes = await _workspace_with_files("Остаётся")
     shared = doomed_codes[0]
-    await file_attach(shared, Owner("CODEX", "AAAAAAAAAA"))
+    await file_attach(shared, Owner("HANDBOOK", "AAAAAAAAAA"))
 
     await workspace_crud.workspace_delete(doomed.code, hard=True)
 
     for code in kept_codes:
         assert len(await _owners(code)) == 1 and not await _marked(code)
-    assert await _owners(shared) == [Owner("CODEX", "AAAAAAAAAA")]
+    assert await _owners(shared) == [Owner("HANDBOOK", "AAAAAAAAAA")]
     assert not await _marked(shared)
     assert len(await file_crud.task_file_list(kept_task.code)) == 3
 

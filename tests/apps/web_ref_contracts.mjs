@@ -20,7 +20,7 @@ const scenarios = {
     assert.deepEqual(
       [...REF_TYPES].sort(),
       [
-        'AREA', 'CODEX', 'FILE', 'IMAGE', 'JOURNAL', 'NOTE', 'QUERY', 'RESEARCH', 'RESEARCHGROUP',
+        'AREA', 'FILE', 'HANDBOOK', 'IMAGE', 'JOURNAL', 'NOTE', 'QUERY', 'RESEARCH', 'RESEARCHGROUP',
         'RESEARCHNOTE', 'SOURCE', 'STAGE', 'TASK', 'TASKGROUP', 'WEB_PAGE', 'WEB_SEARCH', 'WORKSPACE',
       ],
     )
@@ -44,10 +44,10 @@ const scenarios = {
   },
 
   several_codes_in_one_text_are_all_found() {
-    assert.deepEqual(scan(`TASK@${HASH}, STAGE@${HASH} и CODEX@${HASH}`), [
+    assert.deepEqual(scan(`TASK@${HASH}, STAGE@${HASH} и HANDBOOK@${HASH}`), [
       ['TASK', HASH],
       ['STAGE', HASH],
-      ['CODEX', HASH],
+      ['HANDBOOK', HASH],
     ])
   },
 
@@ -73,6 +73,13 @@ const scenarios = {
   a_retired_word_of_web_search_is_plain_text() {
     assert.deepEqual(scan(`SEARCH@${HASH} PAGE@${HASH}`), [])
     assert.equal(parseRefCode(`PAGE@${HASH}`), null)
+  },
+
+  // Bodies written before the handbook took its new word still quote `CODEX@`: no type reads it any
+  // more, neither whole nor by its tail, so it stays text, as a retired `GROUP@` does.
+  a_retired_word_of_the_handbook_is_plain_text() {
+    assert.deepEqual(scan(`CODEX@${HASH} codex@abcdef0123`), [])
+    assert.equal(parseRefCode(`CODEX@${HASH}`), null)
   },
 
   // A word of a system and its entity, joined by an underscore, is one type in either case.
@@ -106,7 +113,7 @@ const scenarios = {
     assert.equal(refPath(`TASK@${HASH}`), `/tasks/task/TASK@${HASH}`)
     assert.equal(refPath(`TASKGROUP@${HASH}`), '/tasks/groups')
     assert.equal(refPath(`WORKSPACE@${HASH}`), '/workspaces')
-    assert.equal(refPath(`CODEX@${HASH}`), `/codex/materials/CODEX@${HASH}`)
+    assert.equal(refPath(`HANDBOOK@${HASH}`), `/handbook/materials/HANDBOOK@${HASH}`)
     assert.equal(refPath(`WEB_SEARCH@${HASH}`), `/web-search/searches/WEB_SEARCH@${HASH}`)
     assert.equal(refPath(`WEB_PAGE@${HASH}`), `/web-search/pages/WEB_PAGE@${HASH}`)
     assert.equal(refPath(`RESEARCHGROUP@${HASH}`), `/research/researches/RESEARCHGROUP@${HASH}`)
@@ -140,7 +147,7 @@ const scenarios = {
     assert.ok(!refIsMissing(`FILE@${HASH}`, undefined), 'found or pending')
     assert.ok(refIsMissing(`TASK@${HASH}`, 'not_found'))
     assert.ok(!refIsMissing(`TASK@${HASH}`, 'deleted'))
-    assert.ok(!refIsMissing(`CODEX@${HASH}`, 'foreign_scope'))
+    assert.ok(!refIsMissing(`HANDBOOK@${HASH}`, 'foreign_scope'))
   },
 }
 

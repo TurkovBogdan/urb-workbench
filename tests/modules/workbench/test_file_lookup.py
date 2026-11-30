@@ -15,19 +15,19 @@ from sqlalchemy import event
 
 from src.core.config import Config
 from src.core.database.runtime import get_engine
-from src.modules.codex import files as codex_files
-from src.modules.codex.crud import codex as codex_crud
-from src.modules.codex.crud import mount as mount_crud
-from src.modules.codex.crud import note as codex_note_crud
 from src.modules.core_lookup import engine
 from src.modules.core_storage.dto import Owner
 from src.modules.core_storage.services.files import file_delete, file_get, file_path
 from src.modules.core_storage.services.registration import file_register_bytes
+from src.modules.handbook import files as handbook_files
+from src.modules.handbook.crud import handbook as handbook_crud
+from src.modules.handbook.crud import mount as mount_crud
+from src.modules.handbook.crud import page as page_crud
 from src.modules.tasks import files as task_files
 from src.modules.tasks.crud import task as task_crud
 from src.modules.workbench.module import WorkbenchModule
 from src.modules.workspace.crud.workspace import workspace_create
-from tests.modules.codex.file_support import codex_file_attach_bytes
+from tests.modules.handbook.file_support import handbook_file_attach_bytes
 from tests.modules.tasks.file_support import task_file_attach_bytes
 
 pytestmark = pytest.mark.db
@@ -85,11 +85,11 @@ def _without_code(record: dict) -> dict:
     return {key: value for key, value in record.items() if key != "code"}
 
 
-async def _codex_note(workspace_code: str | None, segment: str = "python"):
-    codex = await codex_crud.codex_create(segment=segment, title=segment.title())
+async def _handbook_page(workspace_code: str | None, segment: str = "python"):
+    handbook = await handbook_crud.handbook_create(segment=segment, title=segment.title())
     if workspace_code is not None:
-        await mount_crud.mount_add(codex.code, workspace_code)
-    return await codex_note_crud.note_create(parent_code=codex.code, segment="test", title="Тесты")
+        await mount_crud.mount_add(handbook.code, workspace_code)
+    return await page_crud.page_create(parent_code=handbook.code, segment="test", title="Тесты")
 
 
 async def test_both_words_answer_under_the_word_asked(task, here):
@@ -143,18 +143,20 @@ async def test_the_type_is_the_files_own_and_names_its_glyph(task, here):
 
 async def test_the_link_opens_the_file_and_names_no_holder(task, here):
     """The address only opens the file: whichever page asks, it carries no holder and no name."""
-    note = await _codex_note(here.code)
+    page = await _handbook_page(here.code)
     bound = await task_file_attach_bytes(task.code, PNG, filename="t.png", title="Из задачи")
-    await codex_files.codex_file_attach_existing(note.code, bound.file_code, title="Из заметки")
+    await handbook_files.handbook_file_attach_existing(
+        page.code, bound.file_code, title="Из страницы"
+    )
     code = f"FILE@{bound.file_code}"
 
     by_task = await _preview([code], here.code, f"TASK@{task.code}")
-    by_note = await _preview([code], here.code, f"CODEX@{note.code}")
+    by_page = await _preview([code], here.code, f"HANDBOOK@{page.code}")
 
     assert by_task[code]["link"] == f"/storage/public/{bound.file_code}"
-    assert by_note[code]["link"] == f"/storage/public/{bound.file_code}"
+    assert by_page[code]["link"] == f"/storage/public/{bound.file_code}"
     assert by_task[code]["title"] == "Из задачи"
-    assert by_note[code]["title"] == "Из заметки"
+    assert by_page[code]["title"] == "Из страницы"
 
 
 async def test_held_only_where_the_pages_own_holder_binds_the_file(task, here):
@@ -202,13 +204,17 @@ async def test_the_page_s_own_holder_names_the_file_as_its_files_panel_does(task
     assert (await _preview([code], here.code, f"task@{other.code.lower()}"))[code]["title"] == "5. Отчёт"
 
 
-async def test_a_codex_note_page_names_the_file_by_its_own_binding(task, here):
-    note = await _codex_note(here.code)
+async def test_a_handbook_page_names_the_file_by_its_own_binding(task, here):
+    page = await _handbook_page(here.code)
     bound = await task_file_attach_bytes(task.code, PNG, filename="t.png", title="Из задачи")
-    await codex_files.codex_file_attach_existing(note.code, bound.file_code, title="Из заметки")
+    await handbook_files.handbook_file_attach_existing(
+        page.code, bound.file_code, title="Из страницы"
+    )
     code = f"FILE@{bound.file_code}"
 
-    assert (await _preview([code], here.code, f"CODEX@{note.code}"))[code]["title"] == "Из заметки"
+    assert (await _preview([code], here.code, f"HANDBOOK@{page.code}"))[code][
+        "title"
+    ] == "Из страницы"
 
 
 async def test_a_holder_of_another_workspace_names_nothing_here(task, here, there):
@@ -229,10 +235,10 @@ async def test_a_file_with_no_name_anywhere_is_called_by_its_code(task, here):
     assert got[f"FILE@{bound.file_code}"]["title"] == f"{bound.file_code}.png"
 
 
-async def test_a_codex_note_s_file_is_named_where_the_codex_is_mounted(here, there):
-    note = await _codex_note(here.code)
-    bound = await codex_file_attach_bytes(
-        note.code, PNG, filename="flow.png", title="Поток"
+async def test_a_handbook_page_s_file_is_named_where_the_handbook_is_mounted(here, there):
+    page = await _handbook_page(here.code)
+    bound = await handbook_file_attach_bytes(
+        page.code, PNG, filename="flow.png", title="Поток"
     )
     code = f"FILE@{bound.file_code}"
 
@@ -241,20 +247,20 @@ async def test_a_codex_note_s_file_is_named_where_the_codex_is_mounted(here, the
 
 
 async def test_a_switched_off_mount_shows_the_file_by_its_code(here):
-    note = await _codex_note(here.code)
-    bound = await codex_file_attach_bytes(note.code, PNG, filename="flow.png")
-    await mount_crud.mount_remove(note.codex_code, here.code)
+    page = await _handbook_page(here.code)
+    bound = await handbook_file_attach_bytes(page.code, PNG, filename="flow.png")
+    await mount_crud.mount_remove(page.handbook_code, here.code)
     code = f"FILE@{bound.file_code}"
 
     assert _without_code((await _preview([code], here.code))[code]) == _neutral(bound.file_code)
 
 
-async def test_a_deleted_codex_still_mounted_names_nothing_here(here):
-    """The tools see no place in a deleted codex (``mount_get``); the preview names none either.
-    The codex's note still holds the file, so it is shown."""
-    note = await _codex_note(here.code)
-    bound = await codex_file_attach_bytes(note.code, PNG, filename="flow.png")
-    await codex_crud.codex_delete(note.codex_code)
+async def test_a_deleted_handbook_still_mounted_names_nothing_here(here):
+    """The tools see no place in a deleted handbook (``mount_get``); the preview names none
+    either. The handbook's page still holds the file, so it is shown."""
+    page = await _handbook_page(here.code)
+    bound = await handbook_file_attach_bytes(page.code, PNG, filename="flow.png")
+    await handbook_crud.handbook_delete(page.handbook_code)
     code = f"FILE@{bound.file_code}"
 
     assert _without_code((await _preview([code], here.code))[code]) == _neutral(bound.file_code)
@@ -359,7 +365,7 @@ async def test_a_trashed_holder_in_another_workspace_tells_nothing_here(here, th
 
 
 async def test_the_sql_count_does_not_grow_with_the_batch(here):
-    note = await _codex_note(here.code)
+    page = await _handbook_page(here.code)
     tasks = [
         await task_crud.task_create(workspace_code=here.code, title=f"Задача {n}") for n in range(6)
     ]
@@ -368,7 +374,7 @@ async def test_the_sql_count_does_not_grow_with_the_batch(here):
         bound = await task_file_attach_bytes(
             holder.code, PNG + bytes([n]), filename=f"shot{n}.png", title="" if n % 2 else "Экран"
         )
-        await codex_files.codex_file_attach_existing(note.code, bound.file_code)
+        await handbook_files.handbook_file_attach_existing(page.code, bound.file_code)
         codes += [f"FILE@{bound.file_code}", f"IMAGE@{bound.file_code}"]
 
     async def statements(batch: list[str]) -> int:

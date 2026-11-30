@@ -118,7 +118,7 @@ OUTSIDE_REFERENCES = ReferenceScheme(
         NOTE_CODE_PREFIX,
         FILE_CODE_PREFIX,
         GROUP_CODE_PREFIX,
-        "CODEX",
+        "HANDBOOK",
         "WORKSPACE",
     ],
     aliases={IMAGE_WORD: FILE_CODE_PREFIX, "GROUP": GROUP_CODE_PREFIX},

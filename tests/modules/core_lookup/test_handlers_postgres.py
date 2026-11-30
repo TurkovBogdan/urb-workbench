@@ -14,7 +14,7 @@ import pytest
 from tests.modules.core_lookup.test_handlers import (  # noqa: F401 — collected here under `heavy`
     db,
     registered,
-    test_a_deleted_codex_takes_its_notes_along,
+    test_a_deleted_handbook_takes_its_pages_along,
     test_a_miss_carries_its_reason_and_nothing_else,
     test_a_workspace_is_shown_whichever_one_the_person_works_in,
     test_a_workspace_nobody_has_narrows_everything_away_but_workspaces,

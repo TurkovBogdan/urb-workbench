@@ -2,7 +2,7 @@
 
 The hand-written set in ``seed_demo.py`` shows every state once; it does not show what a page does
 with a 60 000-character note, a progress log at its cap, sixteen journal entries or a hundred rows in
-a list. This module builds that: two more workspaces and a codex, as specs of the same shape
+a list. This module builds that: two more workspaces and a handbook, as specs of the same shape
 ``seed_demo.py`` already seeds.
 
 The texts are assembled, not typed: a library of real-sounding paragraphs, lists, tables and code is
@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import random
 
-from src.modules.codex.constants import BODY_MAX as CODEX_BODY_MAX
-from src.modules.codex.constants import DESCRIPTION_MAX as CODEX_DESCRIPTION_MAX
+from src.modules.handbook.constants import BODY_MAX as HANDBOOK_BODY_MAX
+from src.modules.handbook.constants import DESCRIPTION_MAX as HANDBOOK_DESCRIPTION_MAX
 from src.modules.tasks.constants import (
     BODY_MAX as STAGE_BODY_MAX,
     CONSTRAINTS_MAX,
@@ -729,54 +729,56 @@ HANDBOOK_SECTIONS = [
 ]
 
 
-def handbook_codex(w: Writer) -> dict:
-    """A codex sized like a real handbook: a long root, wide levels, leaves up to the body cap."""
-    notes = []
+def long_handbook(w: Writer) -> dict:
+    """A handbook sized like a real one: a long root, wide levels, leaves up to the body cap."""
+    pages = []
     for segment, title, children in HANDBOOK_SECTIONS:
         if segment == "changelog":
-            body = w.changelog(near(CODEX_BODY_MAX))
+            body = w.changelog(near(HANDBOOK_BODY_MAX))
         elif segment == "glossary":
             body = "# Глоссарий\n\n" + "\n\n".join(
                 f"**{h}** — {w.paragraph()}" for h in sorted(set(HEADINGS)))
-            body = fit_to(body, CODEX_BODY_MAX)
+            body = fit_to(body, HANDBOOK_BODY_MAX)
         else:
-            body = w.article(w.rng.randint(6000, 20000), CODEX_BODY_MAX)
-        note = {
+            body = w.article(w.rng.randint(6000, 20000), HANDBOOK_BODY_MAX)
+        page = {
             "segment": segment,
             "title": title,
-            "description": w.short(w.rng.randint(120, near(CODEX_DESCRIPTION_MAX))),
+            "description": w.short(w.rng.randint(120, near(HANDBOOK_DESCRIPTION_MAX))),
             "body": body,
             "children": [],
         }
         for child in children:
-            # The fourth level — the depth limit, codex / section / topic / page.
+            # The fourth level — the depth limit, handbook / section / topic / page.
             grandchildren = [
                 {
                     "segment": f"{child}-{n}",
                     "title": f"{w.rng.choice(HEADINGS)}: {w.rng.choice(BULLETS)}"[:120],
                     "description": w.short(w.rng.randint(80, 400)),
-                    "body": w.article(w.rng.randint(3000, 25000), CODEX_BODY_MAX),
+                    "body": w.article(w.rng.randint(3000, 25000), HANDBOOK_BODY_MAX),
                 }
                 for n in range(1, w.rng.randint(2, 5))
             ]
-            note["children"].append({
+            page["children"].append({
                 "segment": child,
                 "title": f"{child.replace('-', ' ').capitalize()} — {w.rng.choice(HEADINGS).lower()}",
-                "description": w.short(w.rng.randint(100, near(CODEX_DESCRIPTION_MAX))),
-                "body": w.article(w.rng.randint(4000, 40000), CODEX_BODY_MAX),
+                "description": w.short(w.rng.randint(100, near(HANDBOOK_DESCRIPTION_MAX))),
+                "body": w.article(w.rng.randint(4000, 40000), HANDBOOK_BODY_MAX),
                 "children": grandchildren,
             })
-        notes.append(note)
-    # One leaf at the very cap of a codex note body.
-    notes[0]["children"][0]["children"][0]["body"] = w.article(near(CODEX_BODY_MAX), CODEX_BODY_MAX)
+        pages.append(page)
+    # One leaf at the very cap of a page body.
+    pages[0]["children"][0]["children"][0]["body"] = w.article(
+        near(HANDBOOK_BODY_MAX), HANDBOOK_BODY_MAX
+    )
     return {
         "segment": "handbook",
         "title": "Справочник разработчика — всё, что накопилось за три года работы над проектом и соседними",
-        "description": w.short(near(CODEX_DESCRIPTION_MAX)),
+        "description": w.short(near(HANDBOOK_DESCRIPTION_MAX)),
         "color": "yellow",
         "icon": "books",
-        "body": w.article(near(CODEX_BODY_MAX) // 2, CODEX_BODY_MAX),
-        "notes": notes,
+        "body": w.article(near(HANDBOOK_BODY_MAX) // 2, HANDBOOK_BODY_MAX),
+        "pages": pages,
     }
 
 
@@ -797,8 +799,8 @@ def workspaces(w: Writer) -> list[tuple[dict, list[dict]]]:
              "description": fit_to("Группа с длинным названием и описанием на весь лимит поля описания группы задач в списке", 128),
              "color": "orange", "icon": "books"},
         ],
-        "codexes": [{"segment": "handbook", "agent_can_edit": True}, {"segment": "python", "agent_can_edit": True},
-                    {"segment": "writing", "agent_can_edit": False}],
+        "handbooks": [{"segment": "handbook", "agent_can_edit": True}, {"segment": "python", "agent_can_edit": True},
+                      {"segment": "writing", "agent_can_edit": False}],
     }
     volume = {
         "title": "Demo: объём — сотня задач",
@@ -806,11 +808,11 @@ def workspaces(w: Writer) -> list[tuple[dict, list[dict]]]:
         "color": "teal",
         "icon": "layers-linked",
         "groups": [{"title": t, "description": f"Группа «{t}»", "color": c, "icon": i} for t, c, i in VOLUME_GROUPS],
-        "codexes": [{"segment": s, "agent_can_edit": e} for s, e in
-                    [("handbook", False), ("python", True), ("vue", True), ("sql", False), ("git", False),
-                     ("writing", True), ("security", False), ("shell", True)]],
+        "handbooks": [{"segment": s, "agent_can_edit": e} for s, e in
+                      [("handbook", False), ("python", True), ("vue", True), ("sql", False), ("git", False),
+                       ("writing", True), ("security", False), ("shell", True)]],
     }
     return [(long_reads, long_reads_tasks(w)), (volume, volume_tasks(w))]
 
 
-__all__ = ["Writer", "handbook_codex", "workspaces"]
+__all__ = ["Writer", "long_handbook", "workspaces"]

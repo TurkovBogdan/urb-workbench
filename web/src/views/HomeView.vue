@@ -31,7 +31,7 @@ interface HomeLink {
 
 interface HomeGroup {
   /** The menu section's code: the card is titled `common.nav.<key>` and described by `common.home.groups.<key>`. */
-  key: 'tasks' | 'codex' | 'research' | 'web_search' | 'app'
+  key: 'tasks' | 'handbook' | 'research' | 'web_search' | 'app'
   icon: TablerIcon
   links: HomeLink[]
   /** Takes the whole row. */
@@ -52,11 +52,11 @@ const groups: HomeGroup[] = [
     ],
   },
   {
-    key: 'codex',
+    key: 'handbook',
     icon: IconBook2,
     links: [
-      { path: '/codex/materials', labelKey: 'codex.nav_materials', icon: IconBook2 },
-      { path: '/codex/available', labelKey: 'codex.nav_available', icon: IconAdjustments },
+      { path: '/handbook/materials', labelKey: 'handbook.nav_materials', icon: IconBook2 },
+      { path: '/handbook/available', labelKey: 'handbook.nav_available', icon: IconAdjustments },
     ],
   },
   {

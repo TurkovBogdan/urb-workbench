@@ -21,10 +21,10 @@
   "home": {
     "badge": "Experimental project",
     "title": "Uroboros.Workbench",
-    "lead": "A workplace for a person and coding agents. The person sets tasks and keeps the knowledge base here, and the agent works with the same data over MCP: reads the rules, takes a task, writes the plan and reports on the progress.",
+    "lead": "A workplace for a person and coding agents. The person sets tasks and keeps the handbooks here, and the agent works with the same data over MCP: reads the rules, takes a task, writes the plan and reports on the progress.",
     "groups": {
       "tasks": "Tasks in workspaces: brief, plan, stages, a journal of decisions, notes and files. The agent runs a task over MCP, and the progress shows here.",
-      "codex": "Codexes — development rules shared between projects: trees of notes mounted into workspaces. The agent reads them before the work.",
+      "handbook": "Handbooks — development rules shared between projects: trees of notes mounted into workspaces. The agent reads them before the work.",
       "research": "Research by topic: areas, web searches, sources with their review and notes with conclusions.",
       "web_search": "Link search through Tavily, Firecrawl and Grok, and fetching the pages found as Markdown by the primary and the fallback route.",
       "app": "MCP servers with a ready config to connect an agent, integrations with external services, interface and module settings, background jobs and the server."
@@ -34,7 +34,7 @@
     "workspace": "Workspace",
     "data": "Data",
     "tasks": "Tasks",
-    "codex": "Knowledge base",
+    "handbook": "Handbook",
     "research": "Research",
     "web_search": "Web search",
     "settings": "Settings",
@@ -108,7 +108,7 @@
     "transfer_upload_not_found": "The uploaded archive is not found — choose the file again",
     "transfer_plan_changed": "The data changed while the options were being chosen — check the conflicts again",
     "transfer_decision_invalid": "No valid option is chosen for {id}",
-    "transfer_depth_exceeded": "With these options the record {record} would lie deeper than {levels} levels — choose \"Replace\" for the knowledge base or \"Update\" for the records above it"
+    "transfer_depth_exceeded": "With these options the record {record} would lie deeper than {levels} levels — choose \"Replace\" for the handbook or \"Update\" for the records above it"
   },
   "task_status": {
     "button": "Task status",

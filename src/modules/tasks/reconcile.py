@@ -16,7 +16,7 @@ its task for good. The reconciliation finds those owners and releases them.
   whose file the file manager deleted is the designed state — the binding waits for the file to
   come back — and is not reported.
 
-Only owners of type ``TASK`` are this module's; the codex reconciles its own.
+Only owners of type ``TASK`` are this module's; the handbook reconciles its own.
 """
 
 from __future__ import annotations

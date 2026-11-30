@@ -49,7 +49,7 @@ const { movePicture, nearestSeam, removePicture, stepPicture } = await import(sr
 const { renderMarkdown } = await import(src('components/markdown/renderer/render.ts'))
 const { resolveFeatures } = await import(src('components/markdown/editor/modes.ts'))
 const { TASK_BRIEF_FEATURES, TASK_DOCUMENT_FEATURES } = await import(src('features/tasks/editor.ts'))
-const { CODEX_DOCUMENT_FEATURES } = await import(src('features/codex/editor.ts'))
+const { HANDBOOK_DOCUMENT_FEATURES } = await import(src('features/handbook/editor.ts'))
 
 // ProseMirror itself, the very files the editor's modules import: a selection made here must be the
 // class `pictureMove.ts` checks against.
@@ -103,7 +103,7 @@ const D = 'IMAGE@2222222222'
 const FIELDS = {
   TASK_DOCUMENT_FEATURES,
   TASK_BRIEF_FEATURES,
-  CODEX_DOCUMENT_FEATURES,
+  HANDBOOK_DOCUMENT_FEATURES,
 }
 
 /** The text after a load and a save with nothing edited. */
@@ -173,7 +173,7 @@ const scenarios = {
     }
   },
 
-  every_task_and_codex_field_draws_pictures() {
+  every_task_and_handbook_field_draws_pictures() {
     for (const [name, features] of Object.entries(FIELDS)) {
       const set = resolveFeatures('full', features)
       assert.ok(set.has('image'), `${name} has pictures`)

@@ -158,19 +158,19 @@ async def test_a_soft_deleted_file_with_the_same_bytes_is_revived(rich, tmp_path
     assert task_owner(rich.root) in await _owners(binned.file_code)
 
 
-async def test_bytes_a_codex_record_holds_are_shared_with_the_task(rich, tmp_path, other_installation, monkeypatch):
-    from src.modules.codex.crud import codex as codex_crud
-    from src.modules.codex.crud import note as codex_note_crud
-    from src.modules.codex.file_owner import note_owner
+async def test_bytes_a_handbook_page_holds_are_shared_with_the_task(rich, tmp_path, other_installation, monkeypatch):
+    from src.modules.handbook.crud import handbook as handbook_crud
+    from src.modules.handbook.crud import page as page_crud
+    from src.modules.handbook.file_owner import page_owner
 
-    from ...codex.file_support import codex_file_attach_bytes
+    from ...handbook.file_support import handbook_file_attach_bytes
 
     path, workspace = await _carried(rich, tmp_path, other_installation)
-    codex = await codex_crud.codex_create(segment="kb", title="База")
-    record = (await codex_note_crud.note_create(parent_code=codex.code, segment="r", title="Запись")).code
-    held = await codex_file_attach_bytes(record, PNG, filename="kb.png")
+    handbook = await handbook_crud.handbook_create(segment="kb", title="База")
+    page = (await page_crud.page_create(parent_code=handbook.code, segment="r", title="Запись")).code
+    held = await handbook_file_attach_bytes(page, PNG, filename="kb.png")
 
-    # A failed import leaves the record's file as it was.
+    # A failed import leaves the page's file as it was.
     async def broken(*_args, **_kwargs):
         raise RuntimeError("the rows failed")
 
@@ -179,13 +179,13 @@ async def test_bytes_a_codex_record_holds_are_shared_with_the_task(rich, tmp_pat
     plan = await analyze_archive(path, workspace_code=workspace)
     with pytest.raises(RuntimeError):
         await import_archive(path, workspace_code=workspace, group_code=None, decisions={}, plan_token=plan.token)
-    assert await _owners(held.file_code) == {note_owner(record)}
+    assert await _owners(held.file_code) == {page_owner(page)}
     # Only this patch goes back: the storage and the transfer folder stay the test's own.
     monkeypatch.setattr(apply_module, "_write_rows", real_write)
 
     await run_import(path, workspace)
 
-    assert await _owners(held.file_code) == {note_owner(record), task_owner(rich.root)}
+    assert await _owners(held.file_code) == {page_owner(page), task_owner(rich.root)}
     assert f"IMAGE@{held.file_code}" in (await task_crud.task_get(rich.root)).context
 
 

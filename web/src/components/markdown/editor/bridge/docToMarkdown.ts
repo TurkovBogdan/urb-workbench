@@ -222,7 +222,7 @@ function sameMarks(a: JSONContent, b: JSONContent): boolean {
 
 // A code ends as a word of its own. A pill the document holds right before a letter, a digit or
 // another pill — text pasted after it, a word typed there — would otherwise print glued: before a
-// hex letter or digit (`FILE@`, `CODEX@` begin with one) the code reads as no code at all, before
+// hex letter or digit (`FILE@`, `AREA@` begin with one) the code reads as no code at all, before
 // any other letter it reads as one word to the person and to an agent reading the body. The space
 // carries the pill's marks, so a bold run around the pill stays one run. Nothing changes where
 // anything is printed between the two already — a delimiter, a backtick, punctuation, a blank —

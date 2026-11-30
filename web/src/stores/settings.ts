@@ -83,8 +83,8 @@ export const useSettingsStore = defineStore('settings', () => {
 
   const ui = reactive({
     sidebarCollapsed: synced('interface_sidebar_collapsed', false, boolCodec),
-    codexNavWidth: synced('interface_codex_nav_width', 300, intCodec),
-    codexShowDeleted: synced('interface_codex_show_deleted', false, boolCodec),
+    handbookNavWidth: synced('interface_handbook_nav_width', 300, intCodec),
+    handbookShowDeleted: synced('interface_handbook_show_deleted', false, boolCodec),
   })
 
   const message = reactive({

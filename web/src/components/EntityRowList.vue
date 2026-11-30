@@ -33,10 +33,10 @@ export interface EntityRowLabels {
 </script>
 
 <script setup lang="ts" generic="T extends EntityRow">
-// Entity rows, and the order they stand in — the workspaces, groups and available codexes pages.
+// Entity rows, and the order they stand in — the workspaces, groups and available handbooks pages.
 //
 // The line is shared, the middle is the caller's: by default the counters and the last change,
-// and a page with other columns (the codexes' switches) puts its own into the `columns` slot,
+// and a page with other columns (the handbooks' switches) puts its own into the `columns` slot,
 // dividers included. The menu and an extra row class follow the same rule — unset, a row offers
 // edit/delete or restore/purge. A click on a live row always edits it.
 //
@@ -94,7 +94,7 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-  /** After the name, before the deleted mark — a secondary name such as a codex's code. */
+  /** After the name, before the deleted mark — a secondary name such as a handbook's code. */
   'title-extra'?: (props: { item: T }) => unknown
   /** Everything between the name block and the actions, its dividers included. */
   columns?: (props: { item: T }) => unknown
