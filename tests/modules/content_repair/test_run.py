@@ -79,8 +79,6 @@ async def test_a_refused_copy_starts_no_run(world, copies):
         ("CODEX@{}", "page", "HANDBOOK@{}"),
         ("SEARCH@{}", "search", "WEB_SEARCH@{}"),
         ("PAGE@{}", "web_page", "WEB_PAGE@{}"),
-        ("search@{}0123456789ab", "search", "WEB_SEARCH@{}"),
-        ("PAGE@{}0123456789AB", "web_page", "WEB_PAGE@{}"),
         ("RESEARCHGROUP@{}", "research_group", "RESEARCH_GROUP@{}"),
         ("AREA@{}", "area", "RESEARCH_AREA@{}"),
         ("QUERY@{}", "query", "RESEARCH_QUERY@{}"),
@@ -92,8 +90,38 @@ async def test_every_old_word_is_rewritten_to_the_entity_the_map_holds(
     world, copies, old, entity, new
 ):
     code = getattr(world, entity)
-    old_reference = old.format(code.lower() if old.islower() else code)
-    await set_texts("tasks.task", (world.task,), context=f"see {old_reference}.")
+    await set_texts("tasks.task", (world.task,), context=f"see {old.format(code)}.")
+
+    pieces = await walk(await runs.run_start(), kinds=["tasks.task"])
+
+    assert (await texts_of("tasks.task", (world.task,)))["context"] == f"see {new.format(code)}."
+    assert fixed_by_kind(pieces) == {"tasks.task": 1}
+
+
+# urb-research gave its codes 22 characters; the import brings its texts over as they are.
+TAIL = "0123456789ab"
+
+
+@pytest.mark.parametrize(
+    ("long", "entity", "new"),
+    [
+        ("search@{}" + TAIL, "search", "WEB_SEARCH@{}"),
+        ("PAGE@{}" + TAIL, "web_page", "WEB_PAGE@{}"),
+        ("RESEARCH@{}" + TAIL, "research", "RESEARCH@{}"),
+        ("research@{}" + TAIL, "research", "RESEARCH@{}"),
+        ("AREA@{}" + TAIL, "area", "RESEARCH_AREA@{}"),
+        ("NOTE@{}" + TAIL, "research_note", "RESEARCH_NOTE@{}"),
+        ("WEB_PAGE@{}" + TAIL, "web_page", "WEB_PAGE@{}"),
+        ("TASK@{}abc", "task", "TASK@{}"),
+        ("IMAGE@{}" + TAIL, "file", "IMAGE@{}"),
+    ],
+)
+async def test_a_long_code_is_shortened_to_its_first_ten_under_any_word(
+    world, copies, long, entity, new
+):
+    code = getattr(world, entity)
+    long_reference = long.format(code.lower() if long[0].islower() else code)
+    await set_texts("tasks.task", (world.task,), context=f"see {long_reference}.")
 
     pieces = await walk(await runs.run_start(), kinds=["tasks.task"])
 
@@ -112,10 +140,16 @@ async def test_every_old_word_is_rewritten_to_the_entity_the_map_holds(
         "SUBTASK@A000000002",
         "TASK_NOTE@A000000006",
         "NOTE@A000000002",
+        "TASK@009C469BECabc",
+        "RESEARCH@a5881de230dd1ecd52ae85",
+        "RESEARCH@A000000002" + TAIL,
+        "MAIL@CE747AFC74714B881822DC",
+        "INTERCOM@215476750827450",
     ],
 )
 async def test_a_reference_the_map_does_not_answer_stays(world, copies, text):
-    """An unknown code, a half-typed one, a current word, a glued word, a hash of another kind."""
+    """An unknown code, a half-typed one, a current word, a glued word, a hash of another kind, a
+    long code whose first ten name nothing here or another entity, a code of another service."""
     await set_texts("tasks.task", (world.task,), context=text)
 
     pieces = await walk(await runs.run_start(), kinds=["tasks.task"])

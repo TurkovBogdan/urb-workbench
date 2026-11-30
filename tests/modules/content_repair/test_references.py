@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 
+from src.modules.content_repair import runs
 from src.modules.content_repair.references import reference_pattern, rewrite
 from src.modules.content_repair.words import OLD_WORDS
 
@@ -128,6 +129,23 @@ def test_rewrite_is_one_pass():
     text, count = rewrite("NOTE@3F2A9C01B7", PATTERN, lambda word, code: f"CODEX@{code}")
 
     assert (text, count) == ("CODEX@3F2A9C01B7", 1)
+
+
+def test_a_run_reads_the_old_words_and_every_word_the_installation_answers_for():
+    """A current word is read too — its long code is shortened; a code of another service is not
+    a reference here."""
+    pattern = runs.references_read()
+    text = (
+        "TASK_NOTE@3F2A9C01B7 RESEARCH@3f2a9c01b70123456789ab NOTE@3F2A9C01B7 "
+        "IMAGE@3F2A9C01B7 MAIL@CE747AFC74714B881822DC SUBTASK@3F2A9C01B7"
+    )
+
+    assert [match.group(1) for match in pattern.finditer(text)] == [
+        "TASK_NOTE",
+        "RESEARCH",
+        "NOTE",
+        "IMAGE",
+    ]
 
 
 def test_a_rewritten_text_holds_no_old_word():
