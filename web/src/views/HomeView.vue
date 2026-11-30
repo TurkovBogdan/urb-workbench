@@ -14,6 +14,7 @@ import {
   IconServerBolt,
   IconServerCog,
   IconTelescope,
+  IconTool,
   IconTypography,
   IconWorldWww,
 } from '@tabler/icons-vue'
@@ -86,6 +87,7 @@ const groups: HomeGroup[] = [
       { path: '/settings/modules', labelKey: 'settings.nav_modules', icon: IconAdjustments },
       { path: '/monitoring', labelKey: 'core_monitoring.nav', icon: IconClock },
       { path: '/settings/core', labelKey: 'setup.nav', icon: IconServerCog },
+      { path: '/settings/content-repair', labelKey: 'content_repair.nav', icon: IconTool },
       { path: '/about', labelKey: 'about.nav', icon: IconInfoCircle },
     ],
   },

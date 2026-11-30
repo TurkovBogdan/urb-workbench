@@ -123,6 +123,31 @@ async def workspace_update(
     return row
 
 
+async def workspace_texts_put(
+    code: str, *, title: str | None = None, description: str | None = None
+) -> bool:
+    """Write the texts as given — a deleted workspace too; ``False`` — no such workspace.
+
+    The content repair's write (``content_repair``): rewriting the codes a text quotes moves data,
+    it does not edit it, so the deleted mark does not close the row here. The column still holds:
+    a text longer than it is refused, because PostgreSQL would refuse the row and SQLite would
+    keep it silently.
+    """
+    if title is not None:
+        fit(title, TITLE_MAX, "workspace title")
+    if description is not None:
+        fit(description, DESCRIPTION_MAX, "workspace description")
+    async with write_scope() as s:
+        row = await s.get(Workspace, code)
+        if row is None:
+            return False
+        if title is not None:
+            row.title = title
+        if description is not None:
+            row.description = description
+    return True
+
+
 async def workspace_reorder(
     code: str, *, after: str | None = None, before: str | None = None
 ) -> Workspace | None:
@@ -234,5 +259,6 @@ __all__ = [
     "workspace_list",
     "workspace_reorder",
     "workspace_restore",
+    "workspace_texts_put",
     "workspace_update",
 ]

@@ -1,0 +1,73 @@
+{
+  "nav": "Error repair",
+  "page": {
+    "title": "Error repair",
+    "description": "References to entities in the texts of every section — brought to the current codes"
+  },
+  "panel": {
+    "title": "What the check does",
+    "text": "The system checks every entity, deleted ones too, and repairs the codes quoted in the materials: a reference with an old code word gets the current one. A backup of the installation is taken before the check. It can be run any number of times — a second check does not change what is repaired. Leaving the page stops the check after the current piece."
+  },
+  "version": "Content version: {version}",
+  "action": {
+    "start": "Check and repair",
+    "stop": "Stop"
+  },
+  "counter": {
+    "fixed": "repaired: {n}",
+    "not_checked": "not checked"
+  },
+  "status": {
+    "copying": "Taking the backup…",
+    "running": "Processed {done} of {total}, references repaired: {fixed}",
+    "stopped": "The check stopped: processed {done} of {total}, references repaired: {fixed}. Run it again to walk the rest.",
+    "finished": "Done: processed {done}, references repaired: {fixed}.",
+    "partial": "Before it stopped: processed {done}, references repaired: {fixed}."
+  },
+  "backup": "Backup:",
+  "skipped": {
+    "title": "Fields not repaired: {n} — the text would not fit the field",
+    "item": "{kind}, field {field}: {length} characters after the repair, the field takes {limit}"
+  },
+  "kind": {
+    "workspace": {
+      "workspace": "Workspaces"
+    },
+    "web_search": {
+      "search": "Searches",
+      "page": "Web pages"
+    },
+    "tasks": {
+      "group": "Task groups",
+      "task": "Tasks",
+      "stage": "Stages",
+      "journal": "Journal entries",
+      "note": "Task notes",
+      "file": "Task files"
+    },
+    "handbook": {
+      "handbook": "Handbooks",
+      "page": "Handbook records",
+      "file": "Record files"
+    },
+    "research": {
+      "group": "Research groups",
+      "research": "Researches",
+      "area": "Areas",
+      "query": "Area searches",
+      "source": "Sources",
+      "note": "Research notes"
+    }
+  },
+  "error": {
+    "run": {
+      "not_found": "The check was interrupted: another one started or the server restarted. Run it again."
+    },
+    "kind": {
+      "not_found": "The server knows no kind «{kind}»."
+    },
+    "backup": {
+      "refused": "The backup was not taken, the check did not start: {reason}"
+    }
+  }
+}

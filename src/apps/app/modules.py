@@ -8,6 +8,7 @@ match what the server actually brings up.
 from __future__ import annotations
 
 from src.core.module import Module
+from src.modules.content_repair import ContentRepairModule
 from src.modules.core_changes import CoreChangesModule
 from src.modules.core_connectors import CoreConnectorsModule
 from src.modules.core_interface import CoreInterfaceModule
@@ -48,17 +49,18 @@ def build_modules() -> list[Module]:
     ``tasks`` — the task store inside a workspace (groups, task tree, plan, journal and notes),
     ``handbook`` — development rules shared across projects, mounted into workspaces,
     ``research`` — researches with areas, searches, reviewed sources and notes over the runs and
-    pages of ``web_search``, and
+    pages of ``web_search``,
     ``workbench`` — the agent surface over all of them: the ``workbench`` and ``research`` MCP
-    servers.
+    servers, and
+    ``content_repair`` — the codes quoted in every module's texts brought to the current words.
     A new module — add an instance to the list.
 
     **The order is dependencies, not taste.** Level-1 modules (``workspace``, ``web_search``) come
     before the ones that reference them: the ``configure()`` of the modules above registers their
     counters in the workspace, and there is nothing to register into in a module not yet built.
-    ``workbench`` (level 3) is last: it serves every domain module below it. Between other modules'
-    migration branches the order is set not by this list but by ``depends_on`` in the revisions
-    themselves.
+    ``workbench`` (level 3) serves every domain module below it, and ``content_repair`` (level 4)
+    is last: it walks the texts of all of them. Between other modules' migration branches the
+    order is set not by this list but by ``depends_on`` in the revisions themselves.
     """
     return [
         CoreSetupModule(),
@@ -88,6 +90,7 @@ def build_modules() -> list[Module]:
         HandbookModule(),
         ResearchModule(),
         WorkbenchModule(),
+        ContentRepairModule(),
     ]
 
 
