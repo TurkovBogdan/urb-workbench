@@ -231,22 +231,22 @@ async def test_a_refused_add_writes_nothing(call, args, refusal):
 @pytest.mark.parametrize(
     "code",
     [
-        f"QUERY@{MISSING}",
-        f"SOURCE@{MISSING}",
-        f"RESEARCHGROUP@{MISSING}",
+        f"RESEARCH_QUERY@{MISSING}",
+        f"RESEARCH_SOURCE@{MISSING}",
+        f"RESEARCH_GROUP@{MISSING}",
         f"TASK_NOTE@{MISSING}",
         f"WEB_SEARCH@{MISSING}",
         MISSING,
     ],
 )
 async def test_the_editor_names_the_three_types_that_have_a_body(call, code):
-    with pytest.raises(ToolError, match=r"not supported .* RESEARCH@ / AREA@ / RESEARCHNOTE@"):
+    with pytest.raises(ToolError, match=r"not supported .* RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@"):
         await call("body_set", code=code, text="x")
 
 
-@pytest.mark.parametrize("prefix", ["RESEARCH", "AREA", "RESEARCHNOTE"])
+@pytest.mark.parametrize("prefix", ["RESEARCH", "RESEARCH_AREA", "RESEARCH_NOTE"])
 async def test_a_missing_entity_is_not_found(call, prefix):
-    noun = {"RESEARCH": "Research", "AREA": "Area", "RESEARCHNOTE": "Note"}[prefix]
+    noun = {"RESEARCH": "Research", "RESEARCH_AREA": "Area", "RESEARCH_NOTE": "Note"}[prefix]
 
     with pytest.raises(ToolError, match=f"{noun} {prefix}@{MISSING} not found"):
         await call("body_set", code=f"{prefix}@{MISSING}", text="x")

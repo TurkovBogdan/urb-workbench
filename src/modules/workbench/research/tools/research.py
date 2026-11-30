@@ -84,7 +84,7 @@ def register(mcp: "FastMCP") -> None:
             description: Optional short description / abstract (up to 512 chars).
             body: Optional main body in markdown (fill in as the research progresses).
                 Markup rules — skill_get('body-markup'); a diagram in it — skill_get('mermaid').
-            group_code: Optional RESEARCHGROUP@ code to file this research under (see
+            group_code: Optional RESEARCH_GROUP@ code to file this research under (see
                 group_list); skip it unless the user asked for grouping.
         """
         group = bare_code(group_code, GROUP_CODE_PREFIX)
@@ -133,7 +133,7 @@ def register(mcp: "FastMCP") -> None:
         research is not filed in a group) and updated_at.
 
         Args:
-            group_code: Omit for every research; pass a RESEARCHGROUP@ code for that group only,
+            group_code: Omit for every research; pass a RESEARCH_GROUP@ code for that group only,
                 or an empty string for the researches that sit in no group.
         """
         group = bare_code(group_code, GROUP_CODE_PREFIX)
@@ -162,7 +162,7 @@ def register(mcp: "FastMCP") -> None:
             description: New short description (up to 512 chars), or omit to keep.
             body: New main body in markdown, or omit to keep the current one.
                 Markup rules — skill_get('body-markup'); a diagram in it — skill_get('mermaid').
-            group_code: RESEARCHGROUP@ code to file this research in, or an empty string to take
+            group_code: RESEARCH_GROUP@ code to file this research in, or an empty string to take
                 it out of its group; omit to keep.
         """
         bare = bare_code(research_code, RESEARCH_CODE_PREFIX) or ""
@@ -187,7 +187,7 @@ def register(mcp: "FastMCP") -> None:
         """Run a web search for an area and record it as a search (blocking).
 
         Runs a web search to completion and records it under the area as a search, whatever it
-        brought. The answer: `code` — the QUERY@ of that search (sources_list and
+        brought. The answer: `code` — the RESEARCH_QUERY@ of that search (sources_list and
         query_search_list take it); `status` — `done` when the search engine answered, `error`
         when it failed; `error` — why it failed; `sources` — every page it found, registered as
         a source (no body — read one with source_get). `done` with no sources means the engine
@@ -244,12 +244,12 @@ def register(mcp: "FastMCP") -> None:
         reason in `error`). A code that is gone or in the trash is refused as not found.
 
         Args:
-            code: An AREA@ code (its searches) or a RESEARCH@ code (all its searches).
+            code: A RESEARCH_AREA@ code (its searches) or a RESEARCH@ code (all its searches).
         """
         prefix = code_prefix(code)
         searches_of = _SEARCHES_BY_LEVEL.get(prefix)
         if searches_of is None:
-            raise ValueError("code must be an AREA@ or RESEARCH@ code.")
+            raise ValueError(f"code must be a {AREA_CODE_PREFIX}@ or {RESEARCH_CODE_PREFIX}@ code.")
         bare = strip_prefix(code) or ""
         if await _LIVE_PARENT[prefix](bare) is None:
             raise not_found(prefix, bare)

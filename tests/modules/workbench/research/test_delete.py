@@ -124,7 +124,7 @@ async def test_a_refused_delete_of_a_real_code_deletes_nothing(call, engines):
         f"WEB_SEARCH@{search.search_code}",
         f"WEB_PAGE@{source.page_code}",
     ):
-        with pytest.raises(ToolError, match="RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@"):
+        with pytest.raises(ToolError, match="RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ / RESEARCH_NOTE@ / RESEARCH_GROUP@"):
             await call("delete", code=code)
     for code in (f"SEARCH@{search.search_code}", f"PAGE@{source.page_code}"):
         with pytest.raises(ToolError, match=rf": {code} does not exist\.$"):
@@ -138,7 +138,7 @@ async def test_a_refused_delete_of_a_real_code_deletes_nothing(call, engines):
 @pytest.mark.parametrize(
     "code",
     [
-        f"SOURCE@{MISSING}",
+        f"RESEARCH_SOURCE@{MISSING}",
         f"WEB_SEARCH@{MISSING}",
         f"WEB_PAGE@{MISSING}",
         f"TASK_GROUP@{MISSING}",
@@ -149,16 +149,18 @@ async def test_a_refused_delete_of_a_real_code_deletes_nothing(call, engines):
     ids=["source", "search", "page", "task-group-word", "task-note-word", "task", "bare"],
 )
 async def test_a_code_that_deletes_nothing_is_refused_naming_what_does(call, code):
-    with pytest.raises(ToolError, match=r"RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@"):
+    with pytest.raises(ToolError, match=r"RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ / RESEARCH_NOTE@ / RESEARCH_GROUP@"):
         await call("delete", code=code)
 
 
 async def test_a_source_is_told_to_be_reviewed_or_refetched(call):
     with pytest.raises(ToolError, match="source_review.*sources_refetch"):
-        await call("delete", code=f"SOURCE@{MISSING}")
+        await call("delete", code=f"RESEARCH_SOURCE@{MISSING}")
 
 
-@pytest.mark.parametrize("prefix", ["RESEARCH", "AREA", "QUERY", "RESEARCHNOTE", "RESEARCHGROUP"])
+@pytest.mark.parametrize(
+    "prefix", ["RESEARCH", "RESEARCH_AREA", "RESEARCH_QUERY", "RESEARCH_NOTE", "RESEARCH_GROUP"]
+)
 async def test_every_deletable_type_answers_false_for_a_code_that_names_nothing(call, prefix):
     assert (await call("delete", code=f"{prefix}@{MISSING}"))["result"] is False
 

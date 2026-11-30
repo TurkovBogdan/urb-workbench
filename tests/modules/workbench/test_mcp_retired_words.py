@@ -2,8 +2,9 @@
 
 The switch to the new code words is whole. A code under an old word — a task's group, stage,
 journal entry or note as they were once written, a web search run or page, a handbook page under
-the codex's word — names nothing: every argument that takes a code answers it as a code that does
-not exist, with no hint of the word that took its place, even when the hash is a live entity's. The
+the codex's word, a research's group, area, note, search or source before their words took
+``RESEARCH_`` — names nothing: every argument that takes a code answers it as a code that does not
+exist, with no hint of the word that took its place, even when the hash is a live entity's. The
 arguments are swept from the server's own schemas, so a new tool or argument that takes a code joins
 the table below or fails the sweep.
 """
@@ -32,9 +33,26 @@ from tests.modules.tasks.file_support import task_file_attach_bytes
 
 pytestmark = pytest.mark.db
 
-RETIRED = ("TASKGROUP", "GROUP", "STAGE", "JOURNAL", "NOTE", "SEARCH", "PAGE", "CODEX")
+RETIRED = (
+    "TASKGROUP",
+    "GROUP",
+    "STAGE",
+    "JOURNAL",
+    "NOTE",
+    "SEARCH",
+    "PAGE",
+    "CODEX",
+    "RESEARCHGROUP",
+    "AREA",
+    "RESEARCHNOTE",
+    "QUERY",
+    "SOURCE",
+)
 # The words that took the retired ones' places: a refusal naming one would be a hint.
-CURRENT_WORD = re.compile(r"TASK_(GROUP|STAGE|JOURNAL|NOTE)@|WEB_(SEARCH|PAGE)@|HANDBOOK@")
+CURRENT_WORD = re.compile(
+    r"TASK_(GROUP|STAGE|JOURNAL|NOTE)@|WEB_(SEARCH|PAGE)@|HANDBOOK@"
+    r"|RESEARCH_(GROUP|AREA|NOTE|QUERY|SOURCE)@"
+)
 
 # The names an argument that takes a code goes by on this server.
 _CODE_ARGUMENTS = {
@@ -126,6 +144,11 @@ async def world(call, workspace, storage, monkeypatch):
             "SEARCH": task.code,
             "PAGE": bound.file_code,
             "CODEX": page.code,
+            "RESEARCHGROUP": group.code,
+            "AREA": task.code,
+            "RESEARCHNOTE": note.code,
+            "QUERY": stage.code,
+            "SOURCE": entry.code,
         },
     )
 

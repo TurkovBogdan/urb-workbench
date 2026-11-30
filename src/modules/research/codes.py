@@ -2,9 +2,9 @@
 
 The same technique as ``web_search.codes``, in a copy of its own: a module takes no codec from
 a neighbour. The stored code is a **bare hex hash** of length ``CODE_LEN`` in upper case; the type
-word (``RESEARCH@``, ``AREA@``, …) is added at the boundary and stripped on input, and every
-incoming code is folded to upper case before it reaches SQL. A code of a foreign type is a mixed-up
-argument, not a missing row, and the refusal names both types.
+word (``RESEARCH@``, ``RESEARCH_AREA@``, …) is added at the boundary and stripped on input, and
+every incoming code is folded to upper case before it reaches SQL. A code of a foreign type is a
+mixed-up argument, not a missing row, and the refusal names both types.
 
 A fresh code must be free in its table, deleted rows included — ``crud.common.free_code`` checks
 that; ``new_code`` here only draws one.
@@ -26,7 +26,8 @@ def new_code() -> str:
 
 
 def code_prefix(value: str) -> str:
-    """The type word of an input code (``AREA`` from ``area@<hash>``); ``""`` — bare."""
+    """The type word of an input code, folded up (``research_area@<hash>`` → ``RESEARCH_AREA``);
+    ``""`` — bare."""
     return value.split("@", 1)[0].upper() if "@" in value else ""
 
 

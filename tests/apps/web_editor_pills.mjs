@@ -87,7 +87,6 @@ const A = 'IMAGE@0123456789'
 const B = 'IMAGE@ABCDEF0123'
 const T = 'TASK@1A2B3C4D5E'
 const F = 'FILE@FEEDFACE00'
-const R = 'AREA@ACE0FACE00'
 const H = 'HANDBOOK@C0DEC0DE00'
 
 const pill = (code, marks = []) => ({ type: 'entityRef', attrs: { code }, ...(marks.length ? { marks } : {}) })
@@ -164,8 +163,8 @@ const SCENARIOS = {
   },
 
   'two-pills-side-by-side-keep-both-codes'() {
-    // FILE@ and AREA@ begin with hex letters: glued after a code, they ate it.
-    for (const [first, second] of [[T, F], [A, R], [B, A]]) {
+    // FILE@ begins with a hex letter: glued after a code ending in a letter or a digit, it ate it.
+    for (const [first, second] of [[T, F], [A, F], [B, A]]) {
       const printed = docToMarkdown(paragraphOf(pill(first), pill(second)))
       assert.equal(printed, `${first} ${second}`)
       assert.deepEqual(codesIn(printed), [first, second])

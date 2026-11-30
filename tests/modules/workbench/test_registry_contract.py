@@ -150,7 +150,7 @@ async def test_a_registered_type_joins_the_content_refusal(call, bound):
     with pytest.raises(
         ToolError, match="TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ / STUB@ codes"
     ):
-        await call("content_set", code="SOURCE@1", field="body", text="х")
+        await call("content_set", code="RESEARCH_SOURCE@1", field="body", text="х")
 
 
 # ── delete ────────────────────────────────────────────────────────────────────

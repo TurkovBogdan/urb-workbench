@@ -76,7 +76,7 @@ def test_tagged_puts_the_prefix_on_and_strip_takes_it_off():
 def test_strip_prefix_is_idempotent_on_a_bare_code():
     """An internal value crosses the boundary as many times as needed and comes out intact."""
     assert strip_prefix(BARE) == BARE
-    assert strip_prefix(strip_prefix(f"AREA@{BARE}")) == BARE
+    assert strip_prefix(strip_prefix(f"RESEARCH_AREA@{BARE}")) == BARE
 
 
 @pytest.mark.pure

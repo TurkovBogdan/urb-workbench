@@ -1,4 +1,4 @@
-"""research server: notes — the typed working memory of a research, under the word RESEARCHNOTE@.
+"""research server: notes — the typed working memory of a research, under the word RESEARCH_NOTE@.
 
 The kind is checked before anything is read or written, and an unknown one is refused naming the
 six; a note of this server is not a task note, and a TASK_NOTE@ is refused as a foreign type.
@@ -15,7 +15,7 @@ from tests.modules.workbench.research.conftest import MISSING
 
 pytestmark = pytest.mark.db
 
-_UNKNOWN_NOTE = f"RESEARCHNOTE@{MISSING}"
+_UNKNOWN_NOTE = f"RESEARCH_NOTE@{MISSING}"
 
 
 async def _research(call) -> str:
@@ -32,7 +32,7 @@ async def test_note_create_returns_only_the_code(call):
     created = await call("note_create", research_code=await _research(call), kind="idea", title="N")
 
     assert list(created) == ["code"]
-    assert created["code"].startswith("RESEARCHNOTE@")
+    assert created["code"].startswith("RESEARCH_NOTE@")
 
 
 async def test_an_unknown_kind_is_refused_before_anything_is_written(call):
@@ -96,8 +96,8 @@ async def test_a_task_note_s_word_is_a_foreign_type(call):
     instead of looking a research note up by its hash."""
     note = await _note(call, await _research(call))
 
-    with pytest.raises(ToolError, match="names TASK_NOTE@, while this argument takes RESEARCHNOTE@"):
-        await call("note_get", note_code=note.replace("RESEARCHNOTE@", "TASK_NOTE@"))
+    with pytest.raises(ToolError, match="names TASK_NOTE@, while this argument takes RESEARCH_NOTE@"):
+        await call("note_get", note_code=note.replace("RESEARCH_NOTE@", "TASK_NOTE@"))
 
 
 async def test_an_overlong_note_field_is_refused_and_nothing_is_written(call):

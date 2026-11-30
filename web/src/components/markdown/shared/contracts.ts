@@ -9,7 +9,7 @@
 // Entity cross-references: a `TYPE@<hash>` code in a body is a typed link to that entity — every
 // type the backend lookup answers for (`core_lookup`). The order is free: `TASK` inside
 // `TASK_GROUP@…` fails on the `_` and the alternation backtracks to the whole word.
-export const REF_TYPES = ['TASK_GROUP', 'TASK', 'TASK_STAGE', 'TASK_JOURNAL', 'TASK_NOTE', 'WORKSPACE', 'HANDBOOK', 'FILE', 'IMAGE', 'WEB_SEARCH', 'WEB_PAGE', 'RESEARCHGROUP', 'RESEARCH', 'AREA', 'RESEARCHNOTE', 'QUERY', 'SOURCE'] as const
+export const REF_TYPES = ['TASK_GROUP', 'TASK', 'TASK_STAGE', 'TASK_JOURNAL', 'TASK_NOTE', 'WORKSPACE', 'HANDBOOK', 'FILE', 'IMAGE', 'WEB_SEARCH', 'WEB_PAGE', 'RESEARCH_GROUP', 'RESEARCH', 'RESEARCH_AREA', 'RESEARCH_NOTE', 'RESEARCH_QUERY', 'RESEARCH_SOURCE'] as const
 
 export type RefType = (typeof REF_TYPES)[number]
 
@@ -27,12 +27,12 @@ const REF_PATH: Record<RefType, ((code: string) => string) | null> = {
   WEB_PAGE: (code) => `/web-search/pages/${code}`,
   // A research group's page shares the registry's segment with a research's: the word tells them
   // apart.
-  RESEARCHGROUP: (code) => `/research/researches/${code}`,
+  RESEARCH_GROUP: (code) => `/research/researches/${code}`,
   RESEARCH: (code) => `/research/researches/${code}`,
-  AREA: (code) => `/research/areas/${code}`,
-  RESEARCHNOTE: (code) => `/research/notes/${code}`,
-  QUERY: (code) => `/research/queries/${code}`,
-  SOURCE: (code) => `/research/sources/${code}`,
+  RESEARCH_AREA: (code) => `/research/areas/${code}`,
+  RESEARCH_NOTE: (code) => `/research/notes/${code}`,
+  RESEARCH_QUERY: (code) => `/research/queries/${code}`,
+  RESEARCH_SOURCE: (code) => `/research/sources/${code}`,
   TASK_STAGE: null,
   TASK_JOURNAL: null,
   TASK_NOTE: null,

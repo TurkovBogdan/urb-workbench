@@ -313,11 +313,11 @@
           "IMAGE": "File code",
           "WEB_SEARCH": "Web search code",
           "WEB_PAGE": "Page code",
-          "RESEARCHGROUP": "Group code",
+          "RESEARCH_GROUP": "Group code",
           "RESEARCH": "Research code",
-          "AREA": "Area code",
-          "RESEARCHNOTE": "Note code",
-          "QUERY": "Search code"
+          "RESEARCH_AREA": "Area code",
+          "RESEARCH_NOTE": "Note code",
+          "RESEARCH_QUERY": "Search code"
         },
         "download": "Download"
       }

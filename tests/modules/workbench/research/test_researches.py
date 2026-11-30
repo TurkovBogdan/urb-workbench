@@ -17,7 +17,7 @@ from tests.modules.workbench.research.conftest import MISSING
 pytestmark = pytest.mark.db
 
 _UNKNOWN_RESEARCH = f"RESEARCH@{MISSING}"
-_UNKNOWN_AREA = f"AREA@{MISSING}"
+_UNKNOWN_AREA = f"RESEARCH_AREA@{MISSING}"
 
 
 async def _research(call, **fields) -> str:
@@ -46,7 +46,7 @@ async def test_research_get_carries_the_body_areas_and_notes_and_ends_with_the_d
     assert "created_at" not in view
     assert [set(area) for area in view["areas"]] == [{"code", "title", "description"}]
     assert [set(note) for note in view["notes"]] == [{"code", "kind", "title", "description"}]
-    assert view["notes"][0]["code"].startswith("RESEARCHNOTE@")
+    assert view["notes"][0]["code"].startswith("RESEARCH_NOTE@")
 
 
 async def test_research_list_rows_are_lean(call):
@@ -167,7 +167,7 @@ async def test_area_create_returns_only_the_code(call):
     created = await call("area_create", research_code=await _research(call), title="A", description="d")
 
     assert list(created) == ["code"]
-    assert created["code"].startswith("AREA@")
+    assert created["code"].startswith("RESEARCH_AREA@")
 
 
 async def test_area_get_shows_the_brief_before_the_body_and_hides_the_way_up(call):

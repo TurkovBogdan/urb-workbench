@@ -31,10 +31,10 @@ pytestmark = pytest.mark.db
 # A key of ``tree()`` → its entity in the feed and the type word of its codes.
 _FEED_NAME = {
     "research": ("research.research", "RESEARCH"),
-    "area": ("research.area", "AREA"),
-    "note": ("research.note", "RESEARCHNOTE"),
-    "query": ("research.query", "QUERY"),
-    "document": ("research.source", "SOURCE"),
+    "area": ("research.area", "RESEARCH_AREA"),
+    "note": ("research.note", "RESEARCH_NOTE"),
+    "query": ("research.query", "RESEARCH_QUERY"),
+    "document": ("research.source", "RESEARCH_SOURCE"),
 }
 # What a deletion of each root takes with it, the root included.
 _BRANCH = {
@@ -98,7 +98,7 @@ async def test_a_created_area_carries_its_research(feed):
     [created] = [c for c in await feed() if c["entity"] == "research.area"]
     assert (created["event"], created["ids"], created["refs"]) == (
         "created",
-        [f"AREA@{area.code}"],
+        [f"RESEARCH_AREA@{area.code}"],
         [f"RESEARCH@{research.code}"],
     )
 
@@ -168,7 +168,7 @@ async def test_a_research_moved_between_groups_concerns_both_registries(feed):
         "research.research",
         "updated",
         [f"RESEARCH@{research.code}"],
-        {f"RESEARCHGROUP@{old.code}", f"RESEARCHGROUP@{new.code}"},
+        {f"RESEARCH_GROUP@{old.code}", f"RESEARCH_GROUP@{new.code}"},
     )
 
 
@@ -180,7 +180,7 @@ async def test_a_deleted_group_names_the_researches_it_let_go(feed):
     await group_crud.group_delete(group.code)
     changes = await feed()
 
-    assert _ids(changes, "research.group", "updated") == {f"RESEARCHGROUP@{group.code}"}
+    assert _ids(changes, "research.group", "updated") == {f"RESEARCH_GROUP@{group.code}"}
     assert _ids(changes, "research.research", "updated") == {f"RESEARCH@{research.code}"}
 
 
@@ -192,7 +192,7 @@ async def test_a_group_that_takes_its_researches_to_the_trash_names_their_branch
     await group_crud.group_delete(group.code, researches="delete")
 
     assert _named(await feed()) == {
-        ("research.group", "updated"): {f"RESEARCHGROUP@{group.code}"},
+        ("research.group", "updated"): {f"RESEARCH_GROUP@{group.code}"},
         **_expected(branch, _BRANCH["research"], "updated"),
     }
 
@@ -209,7 +209,7 @@ async def test_a_purged_group_names_every_research_the_foreign_key_let_go(feed):
     await group_crud.group_delete(group.code, hard=True)
 
     assert _named(await feed()) == {
-        ("research.group", "deleted"): {f"RESEARCHGROUP@{group.code}"},
+        ("research.group", "deleted"): {f"RESEARCH_GROUP@{group.code}"},
         ("research.research", "updated"): {f"RESEARCH@{live.code}", f"RESEARCH@{trashed.code}"},
     }
 
@@ -234,7 +234,7 @@ async def test_a_refetch_names_the_sources_it_set_and_the_neighbours_it_lifted(f
     await refetch_sources([asked])
 
     assert _named(await feed()) == {
-        ("research.source", "updated"): {f"SOURCE@{sources['asked']}", f"SOURCE@{sources['neighbour']}"}
+        ("research.source", "updated"): {f"RESEARCH_SOURCE@{sources['asked']}", f"RESEARCH_SOURCE@{sources['neighbour']}"}
     }
 
 
@@ -253,10 +253,10 @@ async def test_a_search_run_reaches_the_feed_as_a_search_and_its_sources_under_t
     [search] = await source_query_crud.source_query_list_by_area(area.code)
     by_key = {(change["entity"], change["event"]): change for change in changes}
     assert set(by_key) == {("research.query", "created"), ("research.source", "created")}
-    up = {f"RESEARCH@{research.code}", f"AREA@{area.code}"}
+    up = {f"RESEARCH@{research.code}", f"RESEARCH_AREA@{area.code}"}
     assert (by_key[("research.query", "created")]["ids"], set(by_key[("research.query", "created")]["refs"])) == (
-        [f"QUERY@{search.code}"],
+        [f"RESEARCH_QUERY@{search.code}"],
         up,
     )
-    assert set(by_key[("research.source", "created")]["ids"]) == {f"SOURCE@{doc.code}" for doc, _ in found}
-    assert set(by_key[("research.source", "created")]["refs"]) == up | {f"QUERY@{search.code}"}
+    assert set(by_key[("research.source", "created")]["ids"]) == {f"RESEARCH_SOURCE@{doc.code}" for doc, _ in found}
+    assert set(by_key[("research.source", "created")]["refs"]) == up | {f"RESEARCH_QUERY@{search.code}"}

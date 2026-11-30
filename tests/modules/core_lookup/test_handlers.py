@@ -154,12 +154,12 @@ def test_the_assembled_app_registers_every_prefix(registered):
         "IMAGE",
         "WEB_SEARCH",
         "WEB_PAGE",
-        "RESEARCHGROUP",
+        "RESEARCH_GROUP",
         "RESEARCH",
-        "AREA",
-        "RESEARCHNOTE",
-        "QUERY",
-        "SOURCE",
+        "RESEARCH_AREA",
+        "RESEARCH_NOTE",
+        "RESEARCH_QUERY",
+        "RESEARCH_SOURCE",
     }
 
 

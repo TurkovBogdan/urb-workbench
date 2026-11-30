@@ -32,7 +32,7 @@ def test_the_vocabulary_is_every_word_the_assembled_app_registers(config: Config
     assert TYPE_WORDS == {kind.prefix for kind in registry.registered_types()}
 
 
-@pytest.mark.parametrize("word", ["TASK", "task_note", "Web_Page", "IMAGE", "RESEARCHGROUP"])
+@pytest.mark.parametrize("word", ["TASK", "task_note", "Web_Page", "IMAGE", "Research_Group"])
 def test_a_word_of_the_installation_is_read_in_any_case(word):
     code = f"{word}@{BARE}"
 
@@ -51,6 +51,11 @@ def test_a_word_of_the_installation_is_read_in_any_case(word):
         f"SEARCH@{BARE}",
         f"PAGE@{BARE}",
         f"codex@{BARE}",
+        f"RESEARCHGROUP@{BARE}",
+        f"area@{BARE}",
+        f"RESEARCHNOTE@{BARE}",
+        f"QUERY@{BARE}",
+        f"SOURCE@{BARE}",
         f"WIDGET@{BARE}",
     ],
 )

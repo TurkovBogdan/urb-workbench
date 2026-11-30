@@ -13,7 +13,8 @@ States (``DOC_STATUSES``): ``error`` — the material did not come, the reason i
 fetch attempt; ``pending`` — the material is there, the review is not; ``kept`` / ``filtered`` —
 the verdict, with ``note`` for the reason.
 
-Coded ``SOURCE@``. A source is never deleted on its own: it goes with its search, area or research.
+Coded ``RESEARCH_SOURCE@``. A source is never deleted on its own: it goes with its search, area or
+research.
 """
 
 from __future__ import annotations

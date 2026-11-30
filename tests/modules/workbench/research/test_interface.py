@@ -32,11 +32,11 @@ def opened(monkeypatch):
     ("code", "path"),
     [
         ("RESEARCH@ABC0000001", "/research/researches/RESEARCH@ABC0000001"),
-        ("RESEARCHGROUP@ABC0000002", "/research/researches/RESEARCHGROUP@ABC0000002"),
-        ("AREA@ABC0000003", "/research/areas/AREA@ABC0000003"),
-        ("RESEARCHNOTE@ABC0000004", "/research/notes/RESEARCHNOTE@ABC0000004"),
-        ("QUERY@ABC0000005", "/research/queries/QUERY@ABC0000005"),
-        ("SOURCE@ABC0000006", "/research/sources/SOURCE@ABC0000006"),
+        ("RESEARCH_GROUP@ABC0000002", "/research/researches/RESEARCH_GROUP@ABC0000002"),
+        ("RESEARCH_AREA@ABC0000003", "/research/areas/RESEARCH_AREA@ABC0000003"),
+        ("RESEARCH_NOTE@ABC0000004", "/research/notes/RESEARCH_NOTE@ABC0000004"),
+        ("RESEARCH_QUERY@ABC0000005", "/research/queries/RESEARCH_QUERY@ABC0000005"),
+        ("RESEARCH_SOURCE@ABC0000006", "/research/sources/RESEARCH_SOURCE@ABC0000006"),
         ("WEB_SEARCH@ABC0000007", "/web-search/searches/WEB_SEARCH@ABC0000007"),
         ("WEB_PAGE@ABC0000008", "/web-search/pages/WEB_PAGE@ABC0000008"),
     ],
@@ -61,9 +61,9 @@ async def test_a_code_under_a_retired_word_does_not_exist_and_nothing_opens(call
 async def test_the_code_goes_into_the_path_canonical(call, opened):
     """A group's page and a research's share a segment, and only the upper-case word tells them
     apart to the interface's router."""
-    url = (await call("interface_open", code="researchgroup@abc0000002"))["result"]
+    url = (await call("interface_open", code="research_group@abc0000002"))["result"]
 
-    assert url.endswith("/research/researches/RESEARCHGROUP@ABC0000002")
+    assert url.endswith("/research/researches/RESEARCH_GROUP@ABC0000002")
 
 
 async def test_the_address_is_built_without_looking_the_entity_up(call, opened):
@@ -87,7 +87,7 @@ async def test_a_host_with_no_browser_is_refused_with_the_address(call, monkeypa
 
 @pytest.mark.parametrize("code", ["ABC0000009", "TASK@ABC0000010", "TASK_GROUP@ABC0000010"])
 async def test_a_code_without_a_page_here_is_refused_and_nothing_opens(call, opened, code):
-    with pytest.raises(ToolError, match="RESEARCH@ / AREA@ / RESEARCHNOTE@"):
+    with pytest.raises(ToolError, match="RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@"):
         await call("interface_open", code=code)
 
     assert opened == []

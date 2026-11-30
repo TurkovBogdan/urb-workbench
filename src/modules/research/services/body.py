@@ -1,8 +1,8 @@
 """The body editor — edits of an entity's markdown body, the entity named by its code's prefix.
 
-A body belongs to ``RESEARCH@``, ``AREA@`` and ``RESEARCHNOTE@`` — a search holds links only, a
-source's material is a page of web_search. The code picks the table, the row is loaded live,
-a pure transform is applied to ``body`` and saved — in one transaction.
+A body belongs to ``RESEARCH@``, ``RESEARCH_AREA@`` and ``RESEARCH_NOTE@`` — a search holds links
+only, a source's material is a page of web_search. The code picks the table, the row is loaded
+live, a pure transform is applied to ``body`` and saved — in one transaction.
 
 The transforms are pure functions over a string; an input error (not found, not unique) is a
 ``ValueError``. Most of them return a pair ``(new body, report)`` and go through ``apply_edit``:

@@ -1,13 +1,13 @@
 """Body editor tools — edits of an entity's body, the entity named by its code's type word.
 
 The dispatch and the transforms are ``research.services.body``'s; a body belongs to ``RESEARCH@``,
-``AREA@`` and ``RESEARCHNOTE@``. What a tool returns follows one rule: what the agent does not know
-yet. The text it sent does not come back in place of itself; instead comes the **seam** — the
-window of the body on either side of the insertion, a placeholder where the text went. A window of
-``body_replace(mode='all')`` shows the body as it now reads, so a neighbouring replacement inside
-it carries the new text. Two exceptions: ``body_set`` answers with a receipt (the body is the sent
-text, there is no seam), and ``body_set_section`` with a preview of what it cut — there the
-unpredictable part is the reach of the cut, not the joint.
+``RESEARCH_AREA@`` and ``RESEARCH_NOTE@``. What a tool returns follows one rule: what the agent
+does not know yet. The text it sent does not come back in place of itself; instead comes the
+**seam** — the window of the body on either side of the insertion, a placeholder where the text
+went. A window of ``body_replace(mode='all')`` shows the body as it now reads, so a neighbouring
+replacement inside it carries the new text. Two exceptions: ``body_set`` answers with a receipt
+(the body is the sent text, there is no seam), and ``body_set_section`` with a preview of what it
+cut — there the unpredictable part is the reach of the cut, not the joint.
 
 The code in an answer is the canonical form of the one sent. An entity in the trash is refused by
 the editor in words for the person («restore it first»); the agent reads the server's one «not
@@ -62,7 +62,7 @@ def register(mcp: "FastMCP") -> None:
 
     @mcp.tool()
     async def body_set(code: str, text: str) -> AgentBodySet:
-        """Replace the whole body of a RESEARCH@ / AREA@ / RESEARCHNOTE@ entity with `text`.
+        """Replace the whole body of a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ entity with `text`.
 
         Markup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').
 
@@ -71,8 +71,8 @@ def register(mcp: "FastMCP") -> None:
         instead of rewriting it whole.
 
         Args:
-            code: The entity whose body to replace (RESEARCH@ / AREA@ / RESEARCHNOTE@; searches
-                and sources have no editable body).
+            code: The entity whose body to replace (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@;
+                searches and sources have no editable body).
             text: The new body in markdown — everything there now is discarded.
                 Markup rules — skill_get('body-markup'); a diagram in it — skill_get('mermaid').
         """
@@ -83,7 +83,7 @@ def register(mcp: "FastMCP") -> None:
     async def body_replace(
         code: str, find: str, text: str, mode: str = "single"
     ) -> AgentBodyReplaced:
-        """Replace the exact string `find` with `text` in the body of a RESEARCH@ / AREA@ / RESEARCHNOTE@.
+        """Replace the exact string `find` with `text` in the body of a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@.
 
         Markup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').
 
@@ -98,7 +98,7 @@ def register(mcp: "FastMCP") -> None:
         length of `edits`.
 
         Args:
-            code: The entity whose body to edit (RESEARCH@ / AREA@ / RESEARCHNOTE@).
+            code: The entity whose body to edit (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@).
             find: The exact substring to replace, as it stands in the body.
             text: The replacement.
                 Markup rules — skill_get('body-markup'); a diagram in it — skill_get('mermaid').
@@ -115,7 +115,7 @@ def register(mcp: "FastMCP") -> None:
 
     @mcp.tool()
     async def body_set_section(code: str, heading: str, text: str) -> AgentBodySectionSet:
-        """Replace one heading section of a RESEARCH@ / AREA@ / RESEARCHNOTE@ body with `text`.
+        """Replace one heading section of a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ body with `text`.
 
         Markup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').
 
@@ -143,7 +143,7 @@ def register(mcp: "FastMCP") -> None:
         notice it here or not at all.
 
         Args:
-            code: The entity whose body to edit (RESEARCH@ / AREA@ / RESEARCHNOTE@).
+            code: The entity whose body to edit (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@).
             heading: The heading line, or the path to it (above) when it repeats.
             text: The whole new section, normally starting with the heading again — leave it out
                 and the heading goes too. It goes in as you send it, except for the blank lines
@@ -164,7 +164,7 @@ def register(mcp: "FastMCP") -> None:
     async def body_add(
         code: str, text: str, position: str, anchor: str | None = None
     ) -> AgentBodyAdded:
-        """Add text to the body of a RESEARCH@ / AREA@ / RESEARCHNOTE@ entity.
+        """Add text to the body of a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ entity.
 
         Markup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').
 
@@ -181,7 +181,7 @@ def register(mcp: "FastMCP") -> None:
         it shows exactly what your text ran into.
 
         Args:
-            code: The entity whose body to add to (RESEARCH@ / AREA@ / RESEARCHNOTE@).
+            code: The entity whose body to add to (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@).
             text: The text to add, carrying its own leading/trailing blank lines.
                 Markup rules — skill_get('body-markup'); a diagram in it — skill_get('mermaid').
             position: One of start / end / before / after.

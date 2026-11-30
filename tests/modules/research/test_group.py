@@ -278,7 +278,7 @@ async def test_a_deleted_group_is_no_move_target(db):
         await group_crud.group_delete(group.code, researches="move", move_to=gone.code)
 
     assert caught.value.code == GROUP_DELETED
-    assert caught.value.params == {"code": f"RESEARCHGROUP@{gone.code}"}
+    assert caught.value.params == {"code": f"RESEARCH_GROUP@{gone.code}"}
 
 
 async def test_deleting_a_deleted_group_again_keeps_its_mark(db):

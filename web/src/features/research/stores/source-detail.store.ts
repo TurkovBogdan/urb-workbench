@@ -4,7 +4,7 @@ import { defineStore } from 'pinia'
 import { getSourceDocument, type SourceDocumentDetail } from '../api'
 import { matchesQuery, normalizeQuery } from '../search'
 
-// A source's page — the target of a `SOURCE@` code in a research's text.
+// A source's page — the target of a `RESEARCH_SOURCE@` code in a research's text.
 export const useSourceDetailStore = defineStore('research-source-detail', () => {
   const source = ref<SourceDocumentDetail | null>(null)
   const loading = ref(false)

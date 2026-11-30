@@ -234,7 +234,7 @@ async def test_a_foreign_code_prefix_is_a_bad_request(client):
     """A code of another type is a mixed-up argument, not a missing record: 400, not 404."""
     row = await workspace_crud.workspace_create(title="Работа")
 
-    response = await client.get(f"{BASE}/AREA@{row.code}")
+    response = await client.get(f"{BASE}/RESEARCH_AREA@{row.code}")
 
     assert response.status_code == 400
 

@@ -1,5 +1,5 @@
 {
-  "instructions": "Research registry MCP server — turns a topic into a cited, structured write-up backed by reviewed web sources. It is your durable memory for a research: everything you create here is shown to the user in the app, so treat it as the deliverable, not a scratchpad. Researches belong to the whole installation, not to a workspace: nothing here asks you to pick one.\n\nCODES. Every entity has a code, and the code says what it is — RESEARCH@… (a research), AREA@… (a section), RESEARCHNOTE@… (a note), QUERY@… (a search run), SOURCE@… (a found source), RESEARCHGROUP@… (a group researches are filed under). Always pass a code back whole, exactly as you received it. A TASK_GROUP@ or TASK_NOTE@ is a group or a note of the tasks, another kind of entity in this app, and is refused here. A word no part of this installation uses names nothing: every tool answers such a code as one that does not exist. The hierarchy is research → area → search (query) → source; notes hang off the research, and groups sit above researches as pure filing.\n\nSKILLS. This server also carries its own reference material — the rules of the formats it accepts, which you cannot get right by guessing. skills_list() names what is available; skill_get(skill_name, section?) returns it. Before the first body you write in a session, read skill_get('body-markup'): whether a code becomes a link for the reader is decided by how you type it, and that one rule decides whether the write-up is navigable at all.\nPUTTING A DIAGRAM IN A BODY — read skill_get('mermaid') first, every time. A `mermaid` fence renders as a real diagram, but only for the types and the syntax that skill lists; anything else silently degrades to a block of code, and you will not be told. Give every diagram its own unique heading right above the fence: that is what lets you redraw exactly that one diagram later with body_set_section(code, heading, text) instead of rewriting the body.\n\n─── THE PIPELINE (follow it in order) ───\n1. research_create(title, description?) — open the research. Keep the body for the final synthesis.\n2. area_create(research_code, title, description?, objective?, scope?, expectations?) — break the topic into a few focused areas (thematic directions / report sections). Fill the brief (objective / scope / expectations) up front: it is the plan for that area.\n3. For EACH area, do a search-and-review cycle (see below). Areas are independent.\n4. Write each area's synthesis into its body, citing the sources you kept (see CITATIONS). Where the point IS a structure — a pipeline, a state machine, a data schema, a call flow — a diagram carries it better than a paragraph: bodies render `mermaid` fences as real diagrams, and skill_get('mermaid') is how you learn what this renderer accepts.\n5. Assemble the research body from the area findings; drop notes for anything cross-cutting.\n\n─── SEARCH & REVIEW ONE AREA (delegate to a sub-agent) ───\nRECOMMENDED: research one area per sub-agent. Hand the sub-agent the area code and let it own that area end to end — run the searches, review every source, write the area body. query_search_run is blocking and each run returns many sources that each need reading and judging, so one area is a full unit of work; areas are independent, so sub-agents parallelize cleanly and keep each context focused on one section.\nWithin an area the cycle is:\n  a. query_search_run(area_code, query) — run a web search for the area (blocking). It records the run as a search and answers with that search's QUERY@ code, how it ended and the sources it found — `pending` where the page came with its text. Run it several times with different queries to cover the area's scope.\n     A search that failed answers status `error`, the reason in `error`, and no sources — that is not an empty result: a query the engine rejected is yours to rephrase, an engine without access or out of quota is the user's to fix — say so instead of looping. Status `done` with no sources means nothing was found.\n     A source whose page did not download during the search comes back `error`, not `pending`, and has no body; its `error` says why, and `retry_at` when web search tries the page again by itself. The search is a snapshot: a source never changes by itself — never wait or re-poll for a body, and never judge such a source from its `summary`, which is the search engine's snippet rather than the material; source_review refuses an `error` source. Call sources_refetch(codes) to bring the material in (it does not search again): a page web search has fetched on its own since the search is taken as it is, the rest are downloaded again — pass up to 6 codes at once, so one call fixes a whole area; what comes back `pending` is yours to review. What stays `error` says why: a site that refuses or a page that is gone (`access_denied`, `blocked`, `not_found`) will not come — say so to the user; a failure of the moment may — after its `retry_at` a refetch takes what web search fetched. Never refetch in a loop.\n  b. REVIEW EVERY SOURCE — this is mandatory, not optional. Each source with its material starts `pending`; a source left `pending` is unfinished work. For each: source_get(source_code) to read the page body, then source_review(source_code, decision, relevance, note?) — decision `keep` (you will cite it) or `filter` (irrelevant / low quality / duplicate — say why in note), relevance 1..10 (1 = junk, 5 = medium or duplicate, 10 = key). Filter hard: keep only sources you will actually use. sources_list(code, status?) tracks progress — sources_list(area_code, status='pending') must end empty before you write the synthesis.\n  c. Write the area body from the KEPT sources, citing each one.\n\n─── CITATIONS & CROSS-LINKS (how a body reaches the user) ───\nAny code you write into a body becomes a link to that entity's page in the user's interface — a source, an area, a note, a search, a research, a group alike. Write the code as it is, in the running text: it needs no escaping and no wrapping. The reader sees it as a pill with the code and the entity's type; the entity's title shows only when they hover it — so the sentence has to say in words what it claims, and the code stands where a citation would.\nCite with it: every non-trivial claim should carry the code of a source you reviewed and KEPT — that is how the reader gets from a claim to its evidence. Do not cite a source you filtered or never reviewed, and do not invent codes — only use codes returned by query_search_run / sources_list; a code that names nothing shows as a red pill.\nCross-link with it too: point at a sibling area, a note or a search by its code rather than by name, so the reader can jump there and the reference survives a rename.\n\n─── TOOL REFERENCE ───\nResearch: research_create(title, description?, body?, group_code?) → its code; research_get(research_code) — the research with its body, areas and notes; research_list(group_code?) — researches, recently updated first, optionally only those in one group (empty string = only the ungrouped ones); research_update(research_code, title?, description?, body?, group_code?) — edit fields (omit to keep).\nAreas: area_create(...) (above) → its code; areas_list(research_code) — the scan list; area_get(area_code) — the area with its brief and body; area_update(area_code, title?, description?, objective?, scope?, expectations?, body?) — edit.\nSearches & sources: query_search_run(area_code, query) (above); query_search_list(code) — the searches of an AREA@ or RESEARCH@, each with how it ended; sources_list(code, status?) — sources of a RESEARCH@ / AREA@ / QUERY@ (optional status filter: pending / kept / filtered / error); source_get(source_code) — one source with the page body; sources_refetch(codes) — bring the material to the sources that have none (`error`) under up to 6 SOURCE@ / QUERY@ / AREA@ / RESEARCH@ codes, taking what web search already has and downloading the rest, returning the sources it touched plus the codes it skipped and why; source_review(source_code, decision, relevance, note?) (above). Sources are found by search only — there is no manual source-create.\nNotes: the research's working memory — a self-contained mini-artifact (title, description?, body?) not tied to one source or area. note_create(research_code, kind, title, description?, body?) → its code; kind is required — `result` (an established finding), `idea` (a hypothesis), `question` (an open gap), `memory` (a raw observation to keep), `decision` (your methodological choice), `clarification` (a constraint the user gave). notes_list(research_code, kind?); note_get / note_update.\nBody editor (RESEARCH@ / AREA@ / RESEARCHNOTE@ — searches and sources have no editable body): body_set(code, text) — the whole body, returns only its new length; body_replace(code, find, text, mode) — mode `single` (find must occur exactly once) or `all` (every occurrence); body_set_section(code, heading, text) — one heading section, down to the next heading of equal or higher level, returning a preview and the length of the block it removed (a heading that repeats in the body is refused — name it by path, `## Section > ### Subsection`); body_add(code, text, position, anchor?) with position start / end / before / after (relative to anchor). None of them echo the body back: an edit returns its SEAM — 128 characters of the body on each side of the edit with `<text>` in place of the text you sent, `…` where that window was cut short. Read the seam instead of re-reading the body: it is where a splice goes wrong. Use these for incremental edits instead of rewriting the whole body with *_update.\nDeleting: delete(code) — one tool for every type; it moves the entity to the trash, and the code decides what goes with it: RESEARCH@ (its areas, notes, searches and sources go too), AREA@ (its searches and sources), QUERY@ (its sources), RESEARCHNOTE@ (the note alone), RESEARCHGROUP@ (the group alone — see Groups below). The user can restore it in the app, and only the user can: until then it is gone for you, and every tool answers its code as not found. A source is not deletable: review it or refetch it.\nSkills (the server's own reference material): skills_list() — what it can teach you, one line each; skill_get(skill_name, section?) — the guide, or one section of it. `body-markup` covers writing a body: codes as links, the markdown that renders, how to shape a section. `mermaid` covers diagrams: which types render, the syntax of each, and why every diagram gets its own heading.\nShowing the user: interface_open(code) — opens that entity's page in the user's browser and returns the address. Takes any code (RESEARCH@ / AREA@ / RESEARCHNOTE@ / QUERY@ / SOURCE@ / RESEARCHGROUP@, and WEB_SEARCH@ / WEB_PAGE@ for the underlying web search). Use it when the user asks to see something or when you have finished work worth looking at — it puts the artifact on screen instead of describing it. It acts on the user's machine, so do not fire it after every call.\nGroups (optional, low priority): folders for the research list. A research MAY be filed in one — pass group_code to research_create / research_update (empty string takes it out of the group) — and research_get / research_list report group_code + group_name, where group_name is derived from the group and is not editable on the research. Grouping is cosmetic filing, not part of the research pipeline: leave a research ungrouped unless the user asked for groups. group_create(title, description?) → its code; group_list(); group_get; group_update; delete(group_code) — deleting a group KEEPS its researches, they just become ungrouped. How a group looks and where it sits in the list is the user's to set in the interface — you only name it and file researches into it.",
+  "instructions": "Research registry MCP server — turns a topic into a cited, structured write-up backed by reviewed web sources. It is your durable memory for a research: everything you create here is shown to the user in the app, so treat it as the deliverable, not a scratchpad. Researches belong to the whole installation, not to a workspace: nothing here asks you to pick one.\n\nCODES. Every entity has a code, and the code says what it is — RESEARCH@… (a research), RESEARCH_AREA@… (a section), RESEARCH_NOTE@… (a note), RESEARCH_QUERY@… (a search run), RESEARCH_SOURCE@… (a found source), RESEARCH_GROUP@… (a group researches are filed under). Always pass a code back whole, exactly as you received it. A TASK_GROUP@ or TASK_NOTE@ is a group or a note of the tasks, another kind of entity in this app, and is refused here. A word no part of this installation uses names nothing: every tool answers such a code as one that does not exist. The hierarchy is research → area → search (query) → source; notes hang off the research, and groups sit above researches as pure filing.\n\nSKILLS. This server also carries its own reference material — the rules of the formats it accepts, which you cannot get right by guessing. skills_list() names what is available; skill_get(skill_name, section?) returns it. Before the first body you write in a session, read skill_get('body-markup'): whether a code becomes a link for the reader is decided by how you type it, and that one rule decides whether the write-up is navigable at all.\nPUTTING A DIAGRAM IN A BODY — read skill_get('mermaid') first, every time. A `mermaid` fence renders as a real diagram, but only for the types and the syntax that skill lists; anything else silently degrades to a block of code, and you will not be told. Give every diagram its own unique heading right above the fence: that is what lets you redraw exactly that one diagram later with body_set_section(code, heading, text) instead of rewriting the body.\n\n─── THE PIPELINE (follow it in order) ───\n1. research_create(title, description?) — open the research. Keep the body for the final synthesis.\n2. area_create(research_code, title, description?, objective?, scope?, expectations?) — break the topic into a few focused areas (thematic directions / report sections). Fill the brief (objective / scope / expectations) up front: it is the plan for that area.\n3. For EACH area, do a search-and-review cycle (see below). Areas are independent.\n4. Write each area's synthesis into its body, citing the sources you kept (see CITATIONS). Where the point IS a structure — a pipeline, a state machine, a data schema, a call flow — a diagram carries it better than a paragraph: bodies render `mermaid` fences as real diagrams, and skill_get('mermaid') is how you learn what this renderer accepts.\n5. Assemble the research body from the area findings; drop notes for anything cross-cutting.\n\n─── SEARCH & REVIEW ONE AREA (delegate to a sub-agent) ───\nRECOMMENDED: research one area per sub-agent. Hand the sub-agent the area code and let it own that area end to end — run the searches, review every source, write the area body. query_search_run is blocking and each run returns many sources that each need reading and judging, so one area is a full unit of work; areas are independent, so sub-agents parallelize cleanly and keep each context focused on one section.\nWithin an area the cycle is:\n  a. query_search_run(area_code, query) — run a web search for the area (blocking). It records the run as a search and answers with that search's RESEARCH_QUERY@ code, how it ended and the sources it found — `pending` where the page came with its text. Run it several times with different queries to cover the area's scope.\n     A search that failed answers status `error`, the reason in `error`, and no sources — that is not an empty result: a query the engine rejected is yours to rephrase, an engine without access or out of quota is the user's to fix — say so instead of looping. Status `done` with no sources means nothing was found.\n     A source whose page did not download during the search comes back `error`, not `pending`, and has no body; its `error` says why, and `retry_at` when web search tries the page again by itself. The search is a snapshot: a source never changes by itself — never wait or re-poll for a body, and never judge such a source from its `summary`, which is the search engine's snippet rather than the material; source_review refuses an `error` source. Call sources_refetch(codes) to bring the material in (it does not search again): a page web search has fetched on its own since the search is taken as it is, the rest are downloaded again — pass up to 6 codes at once, so one call fixes a whole area; what comes back `pending` is yours to review. What stays `error` says why: a site that refuses or a page that is gone (`access_denied`, `blocked`, `not_found`) will not come — say so to the user; a failure of the moment may — after its `retry_at` a refetch takes what web search fetched. Never refetch in a loop.\n  b. REVIEW EVERY SOURCE — this is mandatory, not optional. Each source with its material starts `pending`; a source left `pending` is unfinished work. For each: source_get(source_code) to read the page body, then source_review(source_code, decision, relevance, note?) — decision `keep` (you will cite it) or `filter` (irrelevant / low quality / duplicate — say why in note), relevance 1..10 (1 = junk, 5 = medium or duplicate, 10 = key). Filter hard: keep only sources you will actually use. sources_list(code, status?) tracks progress — sources_list(area_code, status='pending') must end empty before you write the synthesis.\n  c. Write the area body from the KEPT sources, citing each one.\n\n─── CITATIONS & CROSS-LINKS (how a body reaches the user) ───\nAny code you write into a body becomes a link to that entity's page in the user's interface — a source, an area, a note, a search, a research, a group alike. Write the code as it is, in the running text: it needs no escaping and no wrapping. The reader sees it as a pill with the code and the entity's type; the entity's title shows only when they hover it — so the sentence has to say in words what it claims, and the code stands where a citation would.\nCite with it: every non-trivial claim should carry the code of a source you reviewed and KEPT — that is how the reader gets from a claim to its evidence. Do not cite a source you filtered or never reviewed, and do not invent codes — only use codes returned by query_search_run / sources_list; a code that names nothing shows as a red pill.\nCross-link with it too: point at a sibling area, a note or a search by its code rather than by name, so the reader can jump there and the reference survives a rename.\n\n─── TOOL REFERENCE ───\nResearch: research_create(title, description?, body?, group_code?) → its code; research_get(research_code) — the research with its body, areas and notes; research_list(group_code?) — researches, recently updated first, optionally only those in one group (empty string = only the ungrouped ones); research_update(research_code, title?, description?, body?, group_code?) — edit fields (omit to keep).\nAreas: area_create(...) (above) → its code; areas_list(research_code) — the scan list; area_get(area_code) — the area with its brief and body; area_update(area_code, title?, description?, objective?, scope?, expectations?, body?) — edit.\nSearches & sources: query_search_run(area_code, query) (above); query_search_list(code) — the searches of a RESEARCH_AREA@ or RESEARCH@, each with how it ended; sources_list(code, status?) — sources of a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ (optional status filter: pending / kept / filtered / error); source_get(source_code) — one source with the page body; sources_refetch(codes) — bring the material to the sources that have none (`error`) under up to 6 RESEARCH_SOURCE@ / RESEARCH_QUERY@ / RESEARCH_AREA@ / RESEARCH@ codes, taking what web search already has and downloading the rest, returning the sources it touched plus the codes it skipped and why; source_review(source_code, decision, relevance, note?) (above). Sources are found by search only — there is no manual source-create.\nNotes: the research's working memory — a self-contained mini-artifact (title, description?, body?) not tied to one source or area. note_create(research_code, kind, title, description?, body?) → its code; kind is required — `result` (an established finding), `idea` (a hypothesis), `question` (an open gap), `memory` (a raw observation to keep), `decision` (your methodological choice), `clarification` (a constraint the user gave). notes_list(research_code, kind?); note_get / note_update.\nBody editor (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ — searches and sources have no editable body): body_set(code, text) — the whole body, returns only its new length; body_replace(code, find, text, mode) — mode `single` (find must occur exactly once) or `all` (every occurrence); body_set_section(code, heading, text) — one heading section, down to the next heading of equal or higher level, returning a preview and the length of the block it removed (a heading that repeats in the body is refused — name it by path, `## Section > ### Subsection`); body_add(code, text, position, anchor?) with position start / end / before / after (relative to anchor). None of them echo the body back: an edit returns its SEAM — 128 characters of the body on each side of the edit with `<text>` in place of the text you sent, `…` where that window was cut short. Read the seam instead of re-reading the body: it is where a splice goes wrong. Use these for incremental edits instead of rewriting the whole body with *_update.\nDeleting: delete(code) — one tool for every type; it moves the entity to the trash, and the code decides what goes with it: RESEARCH@ (its areas, notes, searches and sources go too), RESEARCH_AREA@ (its searches and sources), RESEARCH_QUERY@ (its sources), RESEARCH_NOTE@ (the note alone), RESEARCH_GROUP@ (the group alone — see Groups below). The user can restore it in the app, and only the user can: until then it is gone for you, and every tool answers its code as not found. A source is not deletable: review it or refetch it.\nSkills (the server's own reference material): skills_list() — what it can teach you, one line each; skill_get(skill_name, section?) — the guide, or one section of it. `body-markup` covers writing a body: codes as links, the markdown that renders, how to shape a section. `mermaid` covers diagrams: which types render, the syntax of each, and why every diagram gets its own heading.\nShowing the user: interface_open(code) — opens that entity's page in the user's browser and returns the address. Takes any code (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ / RESEARCH_QUERY@ / RESEARCH_SOURCE@ / RESEARCH_GROUP@, and WEB_SEARCH@ / WEB_PAGE@ for the underlying web search). Use it when the user asks to see something or when you have finished work worth looking at — it puts the artifact on screen instead of describing it. It acts on the user's machine, so do not fire it after every call.\nGroups (optional, low priority): folders for the research list. A research MAY be filed in one — pass group_code to research_create / research_update (empty string takes it out of the group) — and research_get / research_list report group_code + group_name, where group_name is derived from the group and is not editable on the research. Grouping is cosmetic filing, not part of the research pipeline: leave a research ungrouped unless the user asked for groups. group_create(title, description?) → its code; group_list(); group_get; group_update; delete(group_code) — deleting a group KEEPS its researches, they just become ungrouped. How a group looks and where it sits in the list is the user's to set in the interface — you only name it and file researches into it.",
   "tools": [
     {
       "name": "group_create",
@@ -259,7 +259,7 @@
               }
             ],
             "default": null,
-            "description": "Optional RESEARCHGROUP@ code to file this research under (see\ngroup_list); skip it unless the user asked for grouping."
+            "description": "Optional RESEARCH_GROUP@ code to file this research under (see\ngroup_list); skip it unless the user asked for grouping."
           }
         },
         "required": [
@@ -416,7 +416,7 @@
               }
             ],
             "default": null,
-            "description": "Omit for every research; pass a RESEARCHGROUP@ code for that group only,\nor an empty string for the researches that sit in no group."
+            "description": "Omit for every research; pass a RESEARCH_GROUP@ code for that group only,\nor an empty string for the researches that sit in no group."
           }
         }
       },
@@ -534,7 +534,7 @@
               }
             ],
             "default": null,
-            "description": "RESEARCHGROUP@ code to file this research in, or an empty string to take\nit out of its group; omit to keep."
+            "description": "RESEARCH_GROUP@ code to file this research in, or an empty string to take\nit out of its group; omit to keep."
           }
         },
         "required": [
@@ -584,7 +584,7 @@
     {
       "name": "query_search_run",
       "title": "Query Search Run",
-      "description": "Run a web search for an area and record it as a search (blocking).\n\nRuns a web search to completion and records it under the area as a search, whatever it\nbrought. The answer: `code` — the QUERY@ of that search (sources_list and\nquery_search_list take it); `status` — `done` when the search engine answered, `error`\nwhen it failed; `error` — why it failed; `sources` — every page it found, registered as\na source (no body — read one with source_get). `done` with no sources means the engine\nfound nothing for this query. A failed search has no sources and is NOT an empty\nresult: read `error` — a query the engine rejected is yours to rephrase, an engine\nwithout access or out of quota is the user's to fix, so tell them instead of retrying.\nAn empty query is refused before the network. Prefer delegating an area's searches to\na dedicated sub-agent: the call blocks and every returned source must then be reviewed.\n\nNEXT STEP IS MANDATORY: a source that comes back `pending` has its material. Read each\nwith source_get and judge it with source_review (keep/filter + relevance) before writing\nany synthesis — a source left `pending` is unfinished work.\n\nFETCHING IS SEPARATE FROM SEARCHING and can fail on its own: a source whose page did\nnot download during the search comes back `error` instead of `pending`, and has no body\nto read; its `error` says why and `retry_at` when web search tries the page again by\nitself. The search is a snapshot — a source never changes by itself, so never wait or\npoll for a body to appear. sources_refetch takes a text web search fetched since without\ndownloading again and downloads the rest. An `error` source cannot be reviewed —\nthere is nothing to judge it by until sources_refetch brings its material in.",
+      "description": "Run a web search for an area and record it as a search (blocking).\n\nRuns a web search to completion and records it under the area as a search, whatever it\nbrought. The answer: `code` — the RESEARCH_QUERY@ of that search (sources_list and\nquery_search_list take it); `status` — `done` when the search engine answered, `error`\nwhen it failed; `error` — why it failed; `sources` — every page it found, registered as\na source (no body — read one with source_get). `done` with no sources means the engine\nfound nothing for this query. A failed search has no sources and is NOT an empty\nresult: read `error` — a query the engine rejected is yours to rephrase, an engine\nwithout access or out of quota is the user's to fix, so tell them instead of retrying.\nAn empty query is refused before the network. Prefer delegating an area's searches to\na dedicated sub-agent: the call blocks and every returned source must then be reviewed.\n\nNEXT STEP IS MANDATORY: a source that comes back `pending` has its material. Read each\nwith source_get and judge it with source_review (keep/filter + relevance) before writing\nany synthesis — a source left `pending` is unfinished work.\n\nFETCHING IS SEPARATE FROM SEARCHING and can fail on its own: a source whose page did\nnot download during the search comes back `error` instead of `pending`, and has no body\nto read; its `error` says why and `retry_at` when web search tries the page again by\nitself. The search is a snapshot — a source never changes by itself, so never wait or\npoll for a body to appear. sources_refetch takes a text web search fetched since without\ndownloading again and downloads the rest. An `error` source cannot be reviewed —\nthere is nothing to judge it by until sources_refetch brings its material in.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -708,7 +708,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "An AREA@ code (its searches) or a RESEARCH@ code (all its searches)."
+            "description": "A RESEARCH_AREA@ code (its searches) or a RESEARCH@ code (all its searches)."
           }
         },
         "required": [
@@ -1094,14 +1094,14 @@
     {
       "name": "sources_list",
       "title": "Sources List",
-      "description": "List sources under a research / area / query, in search-launch order.\n\nThe level is the kind of code you pass (RESEARCH@ / AREA@ / QUERY@); a code that is gone\nor in the trash is refused as not found. `url` and `title` come from the page — `title` is\nthe one the search engine gave the link, not the page's own heading (it may be a site\nname or cut short): read the body to know what the page is. A source without material\ncarries `error` — why its page did not come — and `retry_at` — when web search fetches it\nagain by itself. Sources are found by query_search_run — there is no manual create.",
+      "description": "List sources under a research / area / query, in search-launch order.\n\nThe level is the kind of code you pass (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@); a\ncode that is gone or in the trash is refused as not found. `url` and `title` come from the\npage — `title` is the one the search engine gave the link, not the page's own heading (it\nmay be a site name or cut short): read the body to know what the page is. A source without\nmaterial carries `error` — why its page did not come — and `retry_at` — when web search\nfetches it again by itself. Sources are found by query_search_run — there is no manual\ncreate.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "A RESEARCH@ / AREA@ / QUERY@ code — sources of that level."
+            "description": "A RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ code — sources of that level."
           },
           "status": {
             "anyOf": [
@@ -1215,7 +1215,7 @@
     {
       "name": "sources_refetch",
       "title": "Sources Refetch",
-      "description": "Bring the material to sources that have none. Takes up to 6 codes at once.\n\nUse it when sources came back `error`. A source's status never changes by itself — a\nsearch is a snapshot — so this is the only way to get their bodies. Web search may have\nfetched a page by itself since the search: a page that holds its text already is taken as\nit is, with no download; only the pages without one are downloaded again. It\ndoes NOT search again — the found set does not change and no new sources appear.\nBlocking.\n\n`sources` lists the sources it worked on, each with its new status: `pending` means the\nmaterial is in and the source is now yours to review, `error` means it failed again, and\nits `error` says why. A site that refuses or a page that is gone (`access_denied`,\n`blocked`, `not_found`) will not come with another refetch — tell the user. A failure of\nthe moment (`timeout`, `rate_limited`, `upstream_down`, `engine_*`) may: when `retry_at` is\nset, web search tries the page again by itself then, and a refetch after that time takes\nthe text without downloading. Do not retry in a loop. `skipped` lists the codes\nthat produced nothing, with a reason: `nothing_to_fix` (no source without material\nthere), `not_found` (no such source, area, search or research — or it is in the trash),\n`not_a_source_code` (not a SOURCE@ / QUERY@ / AREA@ / RESEARCH@ code). Codes may overlap —\na research and its own area — without downloading anything twice.",
+      "description": "Bring the material to sources that have none. Takes up to 6 codes at once.\n\nUse it when sources came back `error`. A source's status never changes by itself — a\nsearch is a snapshot — so this is the only way to get their bodies. Web search may have\nfetched a page by itself since the search: a page that holds its text already is taken as\nit is, with no download; only the pages without one are downloaded again. It\ndoes NOT search again — the found set does not change and no new sources appear.\nBlocking.\n\n`sources` lists the sources it worked on, each with its new status: `pending` means the\nmaterial is in and the source is now yours to review, `error` means it failed again, and\nits `error` says why. A site that refuses or a page that is gone (`access_denied`,\n`blocked`, `not_found`) will not come with another refetch — tell the user. A failure of\nthe moment (`timeout`, `rate_limited`, `upstream_down`, `engine_*`) may: when `retry_at` is\nset, web search tries the page again by itself then, and a refetch after that time takes\nthe text without downloading. Do not retry in a loop. `skipped` lists the codes\nthat produced nothing, with a reason: `nothing_to_fix` (no source without material\nthere), `not_found` (no such source, area, search or research — or it is in the trash),\n`not_a_source_code` (not a RESEARCH_SOURCE@ / RESEARCH_QUERY@ / RESEARCH_AREA@ / RESEARCH@\ncode). Codes may overlap — a research and its own area — without downloading anything\ntwice.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1225,7 +1225,7 @@
               "type": "string"
             },
             "type": "array",
-            "description": "What to fix, 1..6 codes, levels may be mixed — SOURCE@ (one source), QUERY@\n(one search run), AREA@ or RESEARCH@ (everything under it)."
+            "description": "What to fix, 1..6 codes, levels may be mixed — RESEARCH_SOURCE@ (one source),\nRESEARCH_QUERY@ (one search run), RESEARCH_AREA@ or RESEARCH@ (everything under\nit)."
           }
         },
         "required": [
@@ -1790,14 +1790,14 @@
     {
       "name": "body_set",
       "title": "Body Set",
-      "description": "Replace the whole body of a RESEARCH@ / AREA@ / RESEARCHNOTE@ entity with `text`.\n\nMarkup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').\n\nReturns a receipt only — the new length in characters, since the body is the text you\njust sent. To amend part of a body, use body_replace / body_set_section / body_add\ninstead of rewriting it whole.",
+      "description": "Replace the whole body of a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ entity with `text`.\n\nMarkup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').\n\nReturns a receipt only — the new length in characters, since the body is the text you\njust sent. To amend part of a body, use body_replace / body_set_section / body_add\ninstead of rewriting it whole.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "The entity whose body to replace (RESEARCH@ / AREA@ / RESEARCHNOTE@; searches\nand sources have no editable body)."
+            "description": "The entity whose body to replace (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@;\nsearches and sources have no editable body)."
           },
           "text": {
             "type": "string",
@@ -1833,14 +1833,14 @@
     {
       "name": "body_replace",
       "title": "Body Replace",
-      "description": "Replace the exact string `find` with `text` in the body of a RESEARCH@ / AREA@ / RESEARCHNOTE@.\n\nMarkup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').\n\n- `single` (default) — `find` must occur exactly once, or the call fails naming how many\n  times it occurs.\n- `all` — replaces every occurrence. `find` occurring nowhere is an error in both modes.\n\nReturns `edits`: one seam per occurrence, in document order — 128 characters of the body\nas it now reads either side of the edit, with `<text>` standing in for what you sent\nthere (`…` at an end marks a window cut short mid-body). With `all`, another replaced\noccurrence inside a window shows its new text. `replaced` is how many, and matches the\nlength of `edits`.",
+      "description": "Replace the exact string `find` with `text` in the body of a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@.\n\nMarkup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').\n\n- `single` (default) — `find` must occur exactly once, or the call fails naming how many\n  times it occurs.\n- `all` — replaces every occurrence. `find` occurring nowhere is an error in both modes.\n\nReturns `edits`: one seam per occurrence, in document order — 128 characters of the body\nas it now reads either side of the edit, with `<text>` standing in for what you sent\nthere (`…` at an end marks a window cut short mid-body). With `all`, another replaced\noccurrence inside a window shows its new text. `replaced` is how many, and matches the\nlength of `edits`.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "The entity whose body to edit (RESEARCH@ / AREA@ / RESEARCHNOTE@)."
+            "description": "The entity whose body to edit (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@)."
           },
           "find": {
             "type": "string",
@@ -1893,14 +1893,14 @@
     {
       "name": "body_set_section",
       "title": "Body Set Section",
-      "description": "Replace one heading section of a RESEARCH@ / AREA@ / RESEARCHNOTE@ body with `text`.\n\nMarkup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').\n\nThe section runs from its heading line down to the next heading of equal or higher\nlevel, so it takes its own subsections with it. A `#` line inside a ``` or ~~~ fence is\ncode, not a heading, and never ends a section.\n\n`heading` matches the heading line as a whole, level included, and must occur exactly\nonce in the body; a heading that repeats is refused, naming the count. Say which one you\nmean with a path — `## Findings > ### Limits`: every segment carries its own `#`, ` > `\nbetween them, the first unique in the body and each later one unique anywhere inside the\nprevious one's section.\n\nThe blank lines between the section and the next heading (or the end of the body) stay\nas they were; blank lines and spaces at the end of `text` are dropped, so the same call\nmade twice leaves the same body. An empty `text` removes the section together with those\nblank lines.\n\nReturns what was cut, not what you wrote: the boundary is computed here, so the reach of\nthe cut is the one thing you cannot predict. `removed` — a preview of the block without\nits closing blank lines (first and last 128 characters joined by ` … `; a short block\ncomes whole), `removed_length` — its true length, `stopped_at` — the heading that ended it\n(null = end of body). A section you thought was 500 characters coming back as 4000 is a\ncut that ran past it. The preview is all there is — the cut text is stored nowhere, so\nnotice it here or not at all.",
+      "description": "Replace one heading section of a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ body with `text`.\n\nMarkup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').\n\nThe section runs from its heading line down to the next heading of equal or higher\nlevel, so it takes its own subsections with it. A `#` line inside a ``` or ~~~ fence is\ncode, not a heading, and never ends a section.\n\n`heading` matches the heading line as a whole, level included, and must occur exactly\nonce in the body; a heading that repeats is refused, naming the count. Say which one you\nmean with a path — `## Findings > ### Limits`: every segment carries its own `#`, ` > `\nbetween them, the first unique in the body and each later one unique anywhere inside the\nprevious one's section.\n\nThe blank lines between the section and the next heading (or the end of the body) stay\nas they were; blank lines and spaces at the end of `text` are dropped, so the same call\nmade twice leaves the same body. An empty `text` removes the section together with those\nblank lines.\n\nReturns what was cut, not what you wrote: the boundary is computed here, so the reach of\nthe cut is the one thing you cannot predict. `removed` — a preview of the block without\nits closing blank lines (first and last 128 characters joined by ` … `; a short block\ncomes whole), `removed_length` — its true length, `stopped_at` — the heading that ended it\n(null = end of body). A section you thought was 500 characters coming back as 4000 is a\ncut that ran past it. The preview is all there is — the cut text is stored nowhere, so\nnotice it here or not at all.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "The entity whose body to edit (RESEARCH@ / AREA@ / RESEARCHNOTE@)."
+            "description": "The entity whose body to edit (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@)."
           },
           "heading": {
             "type": "string",
@@ -1956,14 +1956,14 @@
     {
       "name": "body_add",
       "title": "Body Add",
-      "description": "Add text to the body of a RESEARCH@ / AREA@ / RESEARCHNOTE@ entity.\n\nMarkup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').\n\nPositions:\n- `start` / `end` — prepend / append to the whole body.\n- `before` / `after` — insert relative to `anchor` (a heading or a unique string).\n\nYour text is spliced in verbatim: no newline and no blank line is added around it, at\nany position. Put the blank line you want at the start or the end of `text` yourself,\nor the addition runs into the neighbouring paragraph.\n\nReturns `edit`, the seam — 128 characters of the body either side of the insertion, with\n`<text>` standing in for what you sent (`…` marks a window cut short mid-body). Read it:\nit shows exactly what your text ran into.",
+      "description": "Add text to the body of a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ entity.\n\nMarkup — skill_get('body-markup'); a diagram in it — skill_get('mermaid').\n\nPositions:\n- `start` / `end` — prepend / append to the whole body.\n- `before` / `after` — insert relative to `anchor` (a heading or a unique string).\n\nYour text is spliced in verbatim: no newline and no blank line is added around it, at\nany position. Put the blank line you want at the start or the end of `text` yourself,\nor the addition runs into the neighbouring paragraph.\n\nReturns `edit`, the seam — 128 characters of the body either side of the insertion, with\n`<text>` standing in for what you sent (`…` marks a window cut short mid-body). Read it:\nit shows exactly what your text ran into.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "The entity whose body to add to (RESEARCH@ / AREA@ / RESEARCHNOTE@)."
+            "description": "The entity whose body to add to (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@)."
           },
           "text": {
             "type": "string",
@@ -2016,14 +2016,14 @@
     {
       "name": "delete",
       "title": "Delete",
-      "description": "Move one entity of any type to the trash. Returns true if it existed.\n\nThe code decides both what goes and what goes with it:\nRESEARCH@ — the research with its areas, notes, searches and the source rows beneath\nthem (the pages themselves, held by web search, stay);\nAREA@ — the area with its searches and sources;\nQUERY@ — the search run with its sources;\nRESEARCHNOTE@ — just the note;\nRESEARCHGROUP@ — the group alone, NO cascade: the researches filed under it are kept and\nsimply become ungrouped.\n\nNothing is erased: the user can restore it in the app, and only the user can. Until then\nit is gone for you — every tool answers its code as not found — so tell the user rather\nthan recreating it.\n\nA source (SOURCE@) is not deletable — review it with source_review or re-download it\nwith sources_refetch.",
+      "description": "Move one entity of any type to the trash. Returns true if it existed.\n\nThe code decides both what goes and what goes with it:\nRESEARCH@ — the research with its areas, notes, searches and the source rows beneath\nthem (the pages themselves, held by web search, stay);\nRESEARCH_AREA@ — the area with its searches and sources;\nRESEARCH_QUERY@ — the search run with its sources;\nRESEARCH_NOTE@ — just the note;\nRESEARCH_GROUP@ — the group alone, NO cascade: the researches filed under it are kept and\nsimply become ungrouped.\n\nNothing is erased: the user can restore it in the app, and only the user can. Until then\nit is gone for you — every tool answers its code as not found — so tell the user rather\nthan recreating it.\n\nA source (RESEARCH_SOURCE@) is not deletable — review it with source_review or\nre-download it with sources_refetch.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "The entity to delete — a RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ /\nRESEARCHGROUP@ code."
+            "description": "The entity to delete — a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ /\nRESEARCH_NOTE@ / RESEARCH_GROUP@ code."
           }
         },
         "required": [
@@ -2172,7 +2172,7 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Any entity code — RESEARCH@ / AREA@ / RESEARCHNOTE@ / QUERY@ / SOURCE@ /\nRESEARCHGROUP@ (a research entity) or WEB_SEARCH@ / WEB_PAGE@ (a web search run\nor a fetched page)."
+            "description": "Any entity code — RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ /\nRESEARCH_QUERY@ / RESEARCH_SOURCE@ / RESEARCH_GROUP@ (a research entity) or\nWEB_SEARCH@ / WEB_PAGE@ (a web search run or a fetched page)."
           }
         },
         "required": [
@@ -2203,52 +2203,52 @@
     {
       "tool": "delete",
       "arguments": {
-        "code": "SOURCE@0000000000"
+        "code": "RESEARCH_SOURCE@0000000000"
       },
-      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@ code — those are the entities that can be deleted. A source (SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
+      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ / RESEARCH_NOTE@ / RESEARCH_GROUP@ code — those are the entities that can be deleted. A source (RESEARCH_SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
     },
     {
       "tool": "delete",
       "arguments": {
         "code": "WEB_PAGE@0000000000"
       },
-      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@ code — those are the entities that can be deleted. A source (SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
+      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ / RESEARCH_NOTE@ / RESEARCH_GROUP@ code — those are the entities that can be deleted. A source (RESEARCH_SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
     },
     {
       "tool": "delete",
       "arguments": {
         "code": "TASK_GROUP@0000000000"
       },
-      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@ code — those are the entities that can be deleted. A source (SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
+      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ / RESEARCH_NOTE@ / RESEARCH_GROUP@ code — those are the entities that can be deleted. A source (RESEARCH_SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
     },
     {
       "tool": "delete",
       "arguments": {
         "code": "TASK_NOTE@0000000000"
       },
-      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@ code — those are the entities that can be deleted. A source (SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
+      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ / RESEARCH_NOTE@ / RESEARCH_GROUP@ code — those are the entities that can be deleted. A source (RESEARCH_SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
     },
     {
       "tool": "delete",
       "arguments": {
         "code": "0000000000"
       },
-      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@ code — those are the entities that can be deleted. A source (SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
+      "refusal": "Error calling tool 'delete': code must be a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ / RESEARCH_NOTE@ / RESEARCH_GROUP@ code — those are the entities that can be deleted. A source (RESEARCH_SOURCE@) is reviewed with source_review or re-downloaded with sources_refetch, never deleted; WEB_SEARCH@ / WEB_PAGE@ are the shared web search cache and are not removed from here either."
     },
     {
       "tool": "interface_open",
       "arguments": {
         "code": "TASK@0000000000"
       },
-      "refusal": "Error calling tool 'interface_open': code must be a RESEARCH@ / AREA@ / RESEARCHNOTE@ / QUERY@ / SOURCE@ / RESEARCHGROUP@ / WEB_SEARCH@ / WEB_PAGE@ code."
+      "refusal": "Error calling tool 'interface_open': code must be a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ / RESEARCH_QUERY@ / RESEARCH_SOURCE@ / RESEARCH_GROUP@ / WEB_SEARCH@ / WEB_PAGE@ code."
     },
     {
       "tool": "body_set",
       "arguments": {
-        "code": "QUERY@0000000000",
+        "code": "RESEARCH_QUERY@0000000000",
         "text": "x"
       },
-      "refusal": "Error calling tool 'body_set': Body editing is not supported for 'QUERY@0000000000' — pass a RESEARCH@ / AREA@ / RESEARCHNOTE@ code."
+      "refusal": "Error calling tool 'body_set': Body editing is not supported for 'RESEARCH_QUERY@0000000000' — pass a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ code."
     },
     {
       "tool": "body_set",
@@ -2256,7 +2256,7 @@
         "code": "TASK_NOTE@0000000000",
         "text": "x"
       },
-      "refusal": "Error calling tool 'body_set': Body editing is not supported for 'TASK_NOTE@0000000000' — pass a RESEARCH@ / AREA@ / RESEARCHNOTE@ code."
+      "refusal": "Error calling tool 'body_set': Body editing is not supported for 'TASK_NOTE@0000000000' — pass a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ code."
     },
     {
       "tool": "body_replace",
@@ -2289,14 +2289,14 @@
     {
       "tool": "sources_list",
       "arguments": {
-        "code": "SOURCE@0000000000"
+        "code": "RESEARCH_SOURCE@0000000000"
       },
-      "refusal": "Error calling tool 'sources_list': code must be a RESEARCH@ / AREA@ / QUERY@ code."
+      "refusal": "Error calling tool 'sources_list': code must be a RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ code."
     },
     {
       "tool": "sources_list",
       "arguments": {
-        "code": "AREA@0000000000",
+        "code": "RESEARCH_AREA@0000000000",
         "status": "pendng"
       },
       "refusal": "Error calling tool 'sources_list': Unknown source status 'pendng' — pass one of: error, pending, kept, filtered, or omit it for every source."
@@ -2304,9 +2304,9 @@
     {
       "tool": "query_search_list",
       "arguments": {
-        "code": "SOURCE@0000000000"
+        "code": "RESEARCH_SOURCE@0000000000"
       },
-      "refusal": "Error calling tool 'query_search_list': code must be an AREA@ or RESEARCH@ code."
+      "refusal": "Error calling tool 'query_search_list': code must be a RESEARCH_AREA@ or RESEARCH@ code."
     },
     {
       "tool": "sources_refetch",
@@ -2319,13 +2319,13 @@
       "tool": "sources_refetch",
       "arguments": {
         "codes": [
-          "SOURCE@0000000000",
-          "SOURCE@0000000000",
-          "SOURCE@0000000000",
-          "SOURCE@0000000000",
-          "SOURCE@0000000000",
-          "SOURCE@0000000000",
-          "SOURCE@0000000000"
+          "RESEARCH_SOURCE@0000000000",
+          "RESEARCH_SOURCE@0000000000",
+          "RESEARCH_SOURCE@0000000000",
+          "RESEARCH_SOURCE@0000000000",
+          "RESEARCH_SOURCE@0000000000",
+          "RESEARCH_SOURCE@0000000000",
+          "RESEARCH_SOURCE@0000000000"
         ]
       },
       "refusal": "Error calling tool 'sources_refetch': At most 6 codes per call, got 7."
@@ -2333,7 +2333,7 @@
     {
       "tool": "source_review",
       "arguments": {
-        "source_code": "SOURCE@0000000000",
+        "source_code": "RESEARCH_SOURCE@0000000000",
         "decision": "maybe",
         "relevance": 5
       },
@@ -2342,7 +2342,7 @@
     {
       "tool": "source_review",
       "arguments": {
-        "source_code": "SOURCE@0000000000",
+        "source_code": "RESEARCH_SOURCE@0000000000",
         "decision": "keep",
         "relevance": 11
       },
@@ -2360,23 +2360,23 @@
     {
       "tool": "research_get",
       "arguments": {
-        "research_code": "AREA@0000000000"
+        "research_code": "RESEARCH_AREA@0000000000"
       },
-      "refusal": "Error calling tool 'research_get': Code 'AREA@0000000000' names AREA@, while this argument takes RESEARCH@. This is a wrong argument, not a missing row — pass the RESEARCH@ code of the entity you mean (or its bare form)."
+      "refusal": "Error calling tool 'research_get': Code 'RESEARCH_AREA@0000000000' names RESEARCH_AREA@, while this argument takes RESEARCH@. This is a wrong argument, not a missing row — pass the RESEARCH@ code of the entity you mean (or its bare form)."
     },
     {
       "tool": "group_get",
       "arguments": {
         "group_code": "TASK_GROUP@0000000000"
       },
-      "refusal": "Error calling tool 'group_get': Code 'TASK_GROUP@0000000000' names TASK_GROUP@, while this argument takes RESEARCHGROUP@. This is a wrong argument, not a missing row — pass the RESEARCHGROUP@ code of the entity you mean (or its bare form)."
+      "refusal": "Error calling tool 'group_get': Code 'TASK_GROUP@0000000000' names TASK_GROUP@, while this argument takes RESEARCH_GROUP@. This is a wrong argument, not a missing row — pass the RESEARCH_GROUP@ code of the entity you mean (or its bare form)."
     },
     {
       "tool": "note_get",
       "arguments": {
         "note_code": "TASK_NOTE@0000000000"
       },
-      "refusal": "Error calling tool 'note_get': Code 'TASK_NOTE@0000000000' names TASK_NOTE@, while this argument takes RESEARCHNOTE@. This is a wrong argument, not a missing row — pass the RESEARCHNOTE@ code of the entity you mean (or its bare form)."
+      "refusal": "Error calling tool 'note_get': Code 'TASK_NOTE@0000000000' names TASK_NOTE@, while this argument takes RESEARCH_NOTE@. This is a wrong argument, not a missing row — pass the RESEARCH_NOTE@ code of the entity you mean (or its bare form)."
     },
     {
       "tool": "interface_open",
@@ -2384,6 +2384,13 @@
         "code": "SEARCH@0000000000"
       },
       "refusal": "Error calling tool 'interface_open': SEARCH@0000000000 does not exist."
+    },
+    {
+      "tool": "delete",
+      "arguments": {
+        "code": "SOURCE@0000000000"
+      },
+      "refusal": "Error calling tool 'delete': SOURCE@0000000000 does not exist."
     }
   ]
 }

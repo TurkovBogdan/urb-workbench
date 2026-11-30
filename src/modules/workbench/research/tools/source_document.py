@@ -137,21 +137,25 @@ def register(mcp: "FastMCP") -> None:
     async def sources_list(code: str, status: str | None = None) -> list[AgentSourceDocumentRow]:
         """List sources under a research / area / query, in search-launch order.
 
-        The level is the kind of code you pass (RESEARCH@ / AREA@ / QUERY@); a code that is gone
-        or in the trash is refused as not found. `url` and `title` come from the page — `title` is
-        the one the search engine gave the link, not the page's own heading (it may be a site
-        name or cut short): read the body to know what the page is. A source without material
-        carries `error` — why its page did not come — and `retry_at` — when web search fetches it
-        again by itself. Sources are found by query_search_run — there is no manual create.
+        The level is the kind of code you pass (RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@); a
+        code that is gone or in the trash is refused as not found. `url` and `title` come from the
+        page — `title` is the one the search engine gave the link, not the page's own heading (it
+        may be a site name or cut short): read the body to know what the page is. A source without
+        material carries `error` — why its page did not come — and `retry_at` — when web search
+        fetches it again by itself. Sources are found by query_search_run — there is no manual
+        create.
 
         Args:
-            code: A RESEARCH@ / AREA@ / QUERY@ code — sources of that level.
+            code: A RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@ code — sources of that level.
             status: Optional filter — pending / kept / filtered / error.
         """
         prefix = code_prefix(code)
         level = _LIST_BY_LEVEL.get(prefix)
         if level is None:
-            raise ValueError("code must be a RESEARCH@ / AREA@ / QUERY@ code.")
+            raise ValueError(
+                f"code must be a {RESEARCH_CODE_PREFIX}@ / {AREA_CODE_PREFIX}@ / "
+                f"{SOURCE_QUERY_CODE_PREFIX}@ code."
+            )
         bare = strip_prefix(code) or ""
         wanted = _checked_status(status)
         if await _LIVE_LEVEL[prefix](bare) is None:
@@ -180,12 +184,14 @@ def register(mcp: "FastMCP") -> None:
         the text without downloading. Do not retry in a loop. `skipped` lists the codes
         that produced nothing, with a reason: `nothing_to_fix` (no source without material
         there), `not_found` (no such source, area, search or research — or it is in the trash),
-        `not_a_source_code` (not a SOURCE@ / QUERY@ / AREA@ / RESEARCH@ code). Codes may overlap —
-        a research and its own area — without downloading anything twice.
+        `not_a_source_code` (not a RESEARCH_SOURCE@ / RESEARCH_QUERY@ / RESEARCH_AREA@ / RESEARCH@
+        code). Codes may overlap — a research and its own area — without downloading anything
+        twice.
 
         Args:
-            codes: What to fix, 1..6 codes, levels may be mixed — SOURCE@ (one source), QUERY@
-                (one search run), AREA@ or RESEARCH@ (everything under it).
+            codes: What to fix, 1..6 codes, levels may be mixed — RESEARCH_SOURCE@ (one source),
+                RESEARCH_QUERY@ (one search run), RESEARCH_AREA@ or RESEARCH@ (everything under
+                it).
         """
         if not codes:
             raise ValueError("Pass at least one code.")
