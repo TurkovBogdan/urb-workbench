@@ -35,7 +35,7 @@ def _code(n: int) -> str:
 @pytest.fixture
 async def db(config: Config):
     db_engine = await init_database(config)
-    import src.modules.codex.models  # noqa: F401
+    import src.modules.handbook.models  # noqa: F401
     import src.modules.tasks.models  # noqa: F401
     import src.modules.workspace.models  # noqa: F401
 
@@ -68,11 +68,11 @@ async def _world() -> None:
     """Two workspaces, each type present in both, so a filter that is ignored shows.
 
     Here: a group, a task with a stage, an entry and a note, a deleted task holding a stage, an
-    entry and a live note, a deleted group, a deleted note on a live task, a mounted codex with a
-    live and a deleted note. There: a group, a task with a stage, an entry and a note, a deleted
-    task, a codex mounted only there. Nowhere: a codex mounted nowhere, a codex whose mount here
-    is switched off (with a note)."""
-    from src.modules.codex.models import Codex, CodexMount, CodexNote
+    entry and a live note, a deleted group, a deleted note on a live task, a mounted handbook with
+    a live and a deleted page. There: a group, a task with a stage, an entry and a note, a deleted
+    task, a handbook mounted only there. Nowhere: a handbook mounted nowhere, a handbook whose
+    mount here is switched off (with a page)."""
+    from src.modules.handbook.models import Handbook, HandbookMount, HandbookPage
     from src.modules.tasks.models import (
         TasksGroup,
         TasksJournal,
@@ -98,10 +98,10 @@ async def _world() -> None:
         TasksStage(code="0000000006", task_code="0000000002", number=1, title="Stage", description="s"),
         TasksStage(code="0000000007", task_code="0000000004", number=1, title="Orphaned stage"),
         TasksJournal(code="0000000008", task_code="0000000002", type="fact", title="Entry", body="b"),
-        Codex(code="000000000B", segment="python", title="Python", description="rules"),
-        Codex(code="000000000C", segment="vue", title="Vue"),
-        Codex(code="000000000D", segment="off", title="Switched off"),
-        Codex(code="000000000F", segment="there", title="Theirs"),
+        Handbook(code="000000000B", segment="python", title="Python", description="rules"),
+        Handbook(code="000000000C", segment="vue", title="Vue"),
+        Handbook(code="000000000D", segment="off", title="Switched off"),
+        Handbook(code="000000000F", segment="there", title="Theirs"),
         TasksGroup(code="0000000010", workspace_code="BBBBBBBBBB", title="Foreign group"),
         TasksStage(code="0000000011", task_code="0000000003", number=1, title="Foreign stage"),
         TasksJournal(code="0000000012", task_code="0000000003", type="fact", title="Foreign entry"),
@@ -115,18 +115,18 @@ async def _world() -> None:
         TasksNote(code="0000000013", task_code="0000000003", title="Foreign note", sort=1),
         TasksNote(code="0000000016", task_code="0000000002", title="Deleted note", sort=2, deleted_at=DELETED_AT),
         TasksNote(code="0000000017", task_code="0000000004", title="Note of an old task", sort=1),
-        CodexNote(code="000000000E", codex_code="000000000B", segment="tests", title="Tests"),
-        CodexNote(code="0000000018", codex_code="000000000D", segment="off-note", title="Off note"),
-        CodexNote(
+        HandbookPage(code="000000000E", handbook_code="000000000B", segment="tests", title="Tests"),
+        HandbookPage(code="0000000018", handbook_code="000000000D", segment="off-page", title="Off page"),
+        HandbookPage(
             code="0000000019",
-            codex_code="000000000B",
+            handbook_code="000000000B",
             segment="gone",
-            title="Gone note",
+            title="Gone page",
             deleted_at=DELETED_AT,
         ),
-        CodexMount(codex_code="000000000B", workspace_code="AAAAAAAAAA", sort=1),
-        CodexMount(codex_code="000000000D", workspace_code="AAAAAAAAAA", sort=2, enabled=False),
-        CodexMount(codex_code="000000000F", workspace_code="BBBBBBBBBB", sort=1),
+        HandbookMount(handbook_code="000000000B", workspace_code="AAAAAAAAAA", sort=1),
+        HandbookMount(handbook_code="000000000D", workspace_code="AAAAAAAAAA", sort=2, enabled=False),
+        HandbookMount(handbook_code="000000000F", workspace_code="BBBBBBBBBB", sort=1),
     )
 
 
@@ -149,7 +149,7 @@ def test_the_assembled_app_registers_every_prefix(registered):
         "STAGE",
         "JOURNAL",
         "NOTE",
-        "CODEX",
+        "HANDBOOK",
         "FILE",
         "IMAGE",
         "WEB_SEARCH",
@@ -174,8 +174,8 @@ async def test_every_type_answers_with_its_title_description_and_page(db, regist
             "STAGE@0000000006",
             "JOURNAL@0000000008",
             "NOTE@0000000009",
-            "CODEX@000000000B",
-            "CODEX@000000000E",
+            "HANDBOOK@000000000B",
+            "HANDBOOK@000000000E",
         ]
     )
 
@@ -186,8 +186,8 @@ async def test_every_type_answers_with_its_title_description_and_page(db, regist
         "STAGE@0000000006": ("Stage", "s", "/tasks/task/TASK@0000000002"),
         "JOURNAL@0000000008": ("Entry", "", "/tasks/task/TASK@0000000002"),
         "NOTE@0000000009": ("Note", "n", "/tasks/task/TASK@0000000002/note/NOTE@0000000009"),
-        "CODEX@000000000B": ("Python", "rules", "/codex/materials/CODEX@000000000B"),
-        "CODEX@000000000E": ("Tests", "", "/codex/materials/CODEX@000000000E"),
+        "HANDBOOK@000000000B": ("Python", "rules", "/handbook/materials/HANDBOOK@000000000B"),
+        "HANDBOOK@000000000E": ("Tests", "", "/handbook/materials/HANDBOOK@000000000E"),
     }
     assert all(r["error"] is None for r in got.values())
 
@@ -198,7 +198,7 @@ async def test_every_type_answers_with_its_title_description_and_page(db, regist
         ("TASK@00000000FF", "not_found"),
         ("STAGE@00000000FF", "not_found"),
         ("JOURNAL@00000000FF", "not_found"),
-        ("CODEX@00000000FF", "not_found"),
+        ("HANDBOOK@00000000FF", "not_found"),
         ("WORKSPACE@00000000FF", "not_found"),
         # Every type bound to a workspace refuses the other one — each by its own route to it.
         ("TASK@0000000003", "foreign_scope"),
@@ -206,7 +206,7 @@ async def test_every_type_answers_with_its_title_description_and_page(db, regist
         ("STAGE@0000000011", "foreign_scope"),
         ("JOURNAL@0000000012", "foreign_scope"),
         ("NOTE@0000000013", "foreign_scope"),
-        ("CODEX@000000000F", "foreign_scope"),
+        ("HANDBOOK@000000000F", "foreign_scope"),
         # Deleted elsewhere: the deletion is not told across the boundary.
         ("TASK@0000000005", "foreign_scope"),
         ("TASK@0000000004", "deleted"),
@@ -218,12 +218,12 @@ async def test_every_type_answers_with_its_title_description_and_page(db, regist
         ("NOTE@0000000016", "deleted"),
         ("NOTE@0000000017", "deleted"),
         ("WORKSPACE@CCCCCCCCCC", "deleted"),
-        # A codex is visible through a live, switched-on mount only — and so are its notes.
-        ("CODEX@000000000C", "foreign_scope"),
-        ("CODEX@000000000D", "foreign_scope"),
-        ("CODEX@0000000018", "foreign_scope"),
-        # A codex note is deleted by itself while its codex lives on.
-        ("CODEX@0000000019", "deleted"),
+        # A handbook is visible through a live, switched-on mount only — and so are its pages.
+        ("HANDBOOK@000000000C", "foreign_scope"),
+        ("HANDBOOK@000000000D", "foreign_scope"),
+        ("HANDBOOK@0000000018", "foreign_scope"),
+        # A handbook page is deleted by itself while its handbook lives on.
+        ("HANDBOOK@0000000019", "deleted"),
     ],
 )
 async def test_a_miss_carries_its_reason_and_nothing_else(db, registered, code, reason):
@@ -238,7 +238,7 @@ async def test_a_miss_carries_its_reason_and_nothing_else(db, registered, code, 
 async def test_without_a_workspace_filter_nothing_is_narrowed(db, registered):
     await _world()
 
-    got = await _preview(["TASK@0000000003", "CODEX@000000000C"], workspace=None)
+    got = await _preview(["TASK@0000000003", "HANDBOOK@000000000C"], workspace=None)
 
     assert [_error(r) for r in got.values()] == [None, None]
 
@@ -255,7 +255,7 @@ async def test_the_foreign_ones_are_seen_from_their_own_workspace(db, registered
             "STAGE@0000000011",
             "JOURNAL@0000000012",
             "NOTE@0000000013",
-            "CODEX@000000000F",
+            "HANDBOOK@000000000F",
         ],
         workspace=THERE,
     )
@@ -266,7 +266,7 @@ async def test_the_foreign_ones_are_seen_from_their_own_workspace(db, registered
         "STAGE@0000000011": ("Foreign stage", None),
         "JOURNAL@0000000012": ("Foreign entry", None),
         "NOTE@0000000013": ("Foreign note", None),
-        "CODEX@000000000F": ("Theirs", None),
+        "HANDBOOK@000000000F": ("Theirs", None),
     }
 
 
@@ -286,14 +286,14 @@ async def test_a_workspace_is_shown_whichever_one_the_person_works_in(db, regist
     assert (record["title"], _error(record)) == ("There", None)
 
 
-async def test_a_deleted_codex_takes_its_notes_along(db, registered):
+async def test_a_deleted_handbook_takes_its_pages_along(db, registered):
     await _world()
-    from src.modules.codex.models import Codex
+    from src.modules.handbook.models import Handbook
 
     async with write_scope() as s:
-        (await s.get(Codex, "000000000B")).deleted_at = DELETED_AT
+        (await s.get(Handbook, "000000000B")).deleted_at = DELETED_AT
 
-    got = await _preview(["CODEX@000000000B", "CODEX@000000000E"])
+    got = await _preview(["HANDBOOK@000000000B", "HANDBOOK@000000000E"])
 
     assert [_error(r) for r in got.values()] == ["deleted", "deleted"]
 
@@ -311,7 +311,7 @@ SCALED = 25
 
 async def _scaled_world() -> dict[str, list[str]]:
     """``SCALED`` live rows of every type here, codes by type word."""
-    from src.modules.codex.models import CodexNote
+    from src.modules.handbook.models import HandbookPage
     from src.modules.tasks.models import TasksGroup, TasksJournal, TasksNote, TasksStage, TasksTask
     from src.modules.workspace.models.workspace import Workspace
 
@@ -329,12 +329,12 @@ async def _scaled_world() -> dict[str, list[str]]:
         ),
         *(TasksNote(code=_code(0x500 + n), task_code=_code(0x100 + n), title=f"N{n}", sort=1) for n in n_range),
         *(
-            CodexNote(code=_code(0x700 + n), codex_code="000000000B", segment=f"n{n}", title=f"C{n}")
+            HandbookPage(code=_code(0x700 + n), handbook_code="000000000B", segment=f"n{n}", title=f"C{n}")
             for n in n_range
         ),
     )
     bases = {"TASK": 0x100, "STAGE": 0x200, "JOURNAL": 0x300, "TASKGROUP": 0x400, "NOTE": 0x500}
-    bases |= {"WORKSPACE": 0x600, "CODEX": 0x700}
+    bases |= {"WORKSPACE": 0x600, "HANDBOOK": 0x700}
     return {word: [f"{word}@{_code(base + n)}" for n in n_range] for word, base in bases.items()}
 
 

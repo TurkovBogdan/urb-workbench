@@ -43,7 +43,7 @@ Neither — no `Origin` and no token, which is what `curl` or a script on the ma
   PostgreSQL), `claimed_at`, `expires_at`, `created_at`. The token itself — 32 bytes of a CSPRNG,
   url-safe — is never stored and travels only in the address. No data of the request rides in the
   address.
-- **Opening** asks the holder with the workspace (a task of it, a codex note its mount lets the
+- **Opening** asks the holder with the workspace (a task of it, a handbook page its mount lets the
   agent write), checks the name hint, writes the row and nothing else: no binding until the bytes
   come. The lifetime is the setting `request_ttl_minutes` at the moment of opening.
 - **The bytes**: the open request (not expired, no upload in flight) — else 404
@@ -107,7 +107,7 @@ no lock held and stays where it was.
 
 ## Boundaries: what is not here
 
-No binding of a file to an entity and no holder's rule — the consumers' (`tasks`, `codex`
+No binding of a file to an entity and no holder's rule — the consumers' (`tasks`, `handbook`
 register their holders in `configure`); no serving — `core_storage_view`; no agent surface — `workbench` calls the services and words
 the answers. The module imports only `src/core` and `core_storage` (`services`, `dto`, `errors`,
 `settings.max_file_size`, `names.split_filename`); the boundary has been crossed if it imports an

@@ -49,11 +49,16 @@ English · [Русский](docs/changelog/ru.md)
 
 ### Changed
 
-- The menu is regrouped. "Tasks", "Knowledge base", "Research" and "Web search" come first; then "Application", the former "About": "MCP servers", the settings pages gathered into a "Settings" group that opens like a spoiler, and "Version and update". The tasks' "Groups" is now "Task groups", with the same icon as "Research groups".
-- The home page shows a card for every group of the product — tasks, knowledge base, research, web search and the application — with a short description and links to its pages.
+- The menu is regrouped. "Tasks", "Handbook", "Research" and "Web search" come first; then "Application", the former "About": "MCP servers", the settings pages gathered into a "Settings" group that opens like a spoiler, and "Version and update". The tasks' "Groups" is now "Task groups", with the same icon as "Research groups".
+- The home page shows a card for every group of the product — tasks, handbooks, research, web search and the application — with a short description and links to its pages.
 - The bridge `--mcp-stdio` without a server code still opens `workbench`, so existing client entries keep working; the research server takes `--mcp-stdio=research`. The "MCP servers" page suggests `urb-workbench-research` for it and pins the code in both entries.
 - An agent connected through the bridge `--mcp-stdio` now receives the server's instructions — the research pipeline, the rules of reviewing and citing sources, the workspace binding — and the application's version instead of the MCP library's.
 - Dependencies are updated to their latest versions: fastmcp 4 on the MCP Python SDK 2 (the `2026-07-28` protocol; clients of earlier versions keep working), FastAPI 0.165, Starlette 1.10, Uvicorn 0.54, websockets 17, SQLAlchemy 2.1, Alembic 1.20, pydantic 2.14, cryptography 50 and the rest. MCP clients connected before the update reconnect: their bridges keep running the old code.
+- The codex module is now `handbook`, and its codes are `HANDBOOK@` instead of `CODEX@`: the tables, the addresses (`/handbook/…` in the interface), the settings and the change feed carry the new name. The update moves every handbook, page, mount and file binding into the new tables and drops the old ones. The interface calls the section "Handbook" instead of "Knowledge base".
+- The agent's tools are `handbook_index`, `handbook_get`, `handbook_tree`, `handbook_search`, `handbook_add` and `handbook_update`; the `codex_*` tools and `CODEX@` codes are no longer accepted. MCP clients connected before the update reconnect, and agent instructions that name `codex_*` need updating.
+- The agent edits the root page of a handbook where its mount allows writing: the title, the description and the path segment through `handbook_update`, the rules through `content_*`. Creating, deleting, mounting and ordering handbooks stay the person's.
+- A handbook travels as a `.uhdb` archive; a `.ucdx` archive exported before the update is not imported.
+- `CODEX@` codes already written in texts read as plain text.
 
 ### Fixed
 

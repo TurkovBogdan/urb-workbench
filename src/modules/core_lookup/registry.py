@@ -11,7 +11,7 @@ position is the classic way such a loader returns one entity's title under anoth
 
 **Filters are soft.** The lookup passes them to the handler as they came and does not read them:
 whether ``workspace`` narrows a type, and how, is the type's own knowledge — a task carries its
-workspace, a stage reaches it through its task, a codex through its mounts, a workspace is the
+workspace, a stage reaches it through its task, a handbook through its mounts, a workspace is the
 boundary itself.
 """
 
@@ -25,7 +25,7 @@ from enum import StrEnum
 # prefixed code. A handler whose type does not live in a workspace ignores it.
 WORKSPACE_FILTER = "workspace"
 
-# The entity whose page shows the codes (``TASK@…``, ``CODEX@…``), as a prefixed code. A handler
+# The entity whose page shows the codes (``TASK@…``, ``HANDBOOK@…``), as a prefixed code. A handler
 # whose entities sit in several places at once may prefer what this one says about them; the
 # others ignore it.
 HOLDER_FILTER = "holder"

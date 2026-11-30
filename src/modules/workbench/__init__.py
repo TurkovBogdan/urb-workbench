@@ -2,7 +2,7 @@
 and refusals.
 
 **Level 3**, above every domain module: it implements each tool by calling the services and CRUD
-of the modules below (``workspace``, ``notes``, ``tasks``, ``codex``, ``research``), and none of them
+of the modules below (``workspace``, ``tasks``, ``handbook``, ``research``), and none of them
 imports it back. The person reaches the same data through each domain module's own HTTP API; the
 agent reaches it here.
 """

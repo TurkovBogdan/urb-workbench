@@ -3,7 +3,7 @@
 Both words name the same code, so one handler answers for both, registered under each word: the
 lookup keys its answer by the code that was asked, and a pill gets its preview under the prefix it
 was written with. This module registers them because only it reads both binding tables
-(``tasks_file``, ``codex_file``) and knows what a workspace sees of them.
+(``tasks_file``, ``handbook_file``) and knows what a workspace sees of them.
 
 A text shows a file from the storage, wherever it was brought in (the owner's decision): the
 miss is the storage's own — the file the public route answers 404 for. No stored file, one outside
@@ -11,14 +11,14 @@ the served store, or one whose bytes are gone — ``not_found``; the file delete
 or let go by its last holder — ``deleted``. A file no holder here binds is still shown.
 
 What a workspace learns of a file is only what its own places say: the title and description of
-the binding visible in the filter's workspace (a task of it, a note of a live codex mounted into
-it) — the page's own holder first (``holder`` filter: the task or codex note whose page shows the
-code, so the text and its files panel name a file alike), then live before deleted, titled before
-untitled — else the name the file came under there. With
+the binding visible in the filter's workspace (a task of it, a page of a live handbook mounted into
+it) — the page's own holder first (``holder`` filter: the task or handbook page whose page shows
+the code, so the text and its files panel name a file alike), then live before deleted, titled
+before untitled — else the name the file came under there. With
 no place visible the title is neutral, ``<CODE><ext>``: a name given in another workspace does not
 cross into this one, as it does not in the agent's tools. No workspace in the filter is no place
-visible either: without a boundary to look through, nothing but the code is shown. A deleted codex
-is not seen through its mount, as the tools do not see it (``mount_get``).
+visible either: without a boundary to look through, nothing but the code is shown. A deleted
+handbook is not seen through its mount, as the tools do not see it (``mount_get``).
 
 The link opens the file (``/storage/public/<CODE>``); it names no holder and no name. The type
 (``mime``) is the file's own and goes with every preview, neutral or not: the pill's glyph says
@@ -39,15 +39,15 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from src.core.database import session_scope
-from src.modules.codex.constants import CODEX_CODE_PREFIX
-from src.modules.codex.file_owner import note_owner
-from src.modules.codex.models import Codex, CodexFile, CodexMount, CodexNote
 from src.modules.core_lookup import HOLDER_FILTER, Filters, Miss, Preview, PreviewResult
 from src.modules.core_storage.dto import FileOwner, Owner, StoredFile
 from src.modules.core_storage.services.files import file_get_many, file_path
 from src.modules.core_storage.services.ownership import file_owners_many
 from src.modules.core_storage_view.constants import PUBLIC_STORE
 from src.modules.core_storage_view.services.links import public_file_path
+from src.modules.handbook.constants import HANDBOOK_CODE_PREFIX
+from src.modules.handbook.file_owner import page_owner
+from src.modules.handbook.models import Handbook, HandbookFile, HandbookMount, HandbookPage
 from src.modules.tasks.constants import TASK_CODE_PREFIX
 from src.modules.tasks.file_owner import task_owner
 from src.modules.tasks.models import TasksTask
@@ -63,11 +63,11 @@ class _Bound:
     description: str
     deleted: bool
     workspace_code: str | None = None
-    codex_code: str | None = None
+    handbook_code: str | None = None
 
 
 async def _bindings(codes: list[str], narrowed: str | None) -> tuple[list[_Bound], set[str] | None]:
-    """Every binding of the files, tasks first, each in binding order; and the codexes mounted
+    """Every binding of the files, tasks first, each in binding order; and the handbooks mounted
     into the narrowed workspace (``None`` — not narrowed)."""
     tasks = (
         select(
@@ -82,19 +82,21 @@ async def _bindings(codes: list[str], narrowed: str | None) -> tuple[list[_Bound
         .where(TasksFile.file_code.in_(codes))
         .order_by(TasksFile.created_at, TasksFile.task_code)
     )
-    notes = (
+    pages = (
         select(
-            CodexFile.file_code,
-            CodexFile.note_code,
-            CodexFile.title,
-            CodexFile.description,
-            CodexNote.codex_code,
-            (CodexNote.deleted_at.is_not(None) | Codex.deleted_at.is_not(None)).label("deleted"),
+            HandbookFile.file_code,
+            HandbookFile.page_code,
+            HandbookFile.title,
+            HandbookFile.description,
+            HandbookPage.handbook_code,
+            (HandbookPage.deleted_at.is_not(None) | Handbook.deleted_at.is_not(None)).label(
+                "deleted"
+            ),
         )
-        .join(CodexNote, CodexNote.code == CodexFile.note_code)
-        .join(Codex, Codex.code == CodexNote.codex_code)
-        .where(CodexFile.file_code.in_(codes))
-        .order_by(CodexFile.created_at, CodexFile.note_code)
+        .join(HandbookPage, HandbookPage.code == HandbookFile.page_code)
+        .join(Handbook, Handbook.code == HandbookPage.handbook_code)
+        .where(HandbookFile.file_code.in_(codes))
+        .order_by(HandbookFile.created_at, HandbookFile.page_code)
     )
     async with session_scope() as s:
         bound = [
@@ -108,31 +110,31 @@ async def _bindings(codes: list[str], narrowed: str | None) -> tuple[list[_Bound
             )
             for row in await s.execute(tasks)
         ]
-        in_codexes = [
+        in_handbooks = [
             _Bound(
                 row.file_code,
-                note_owner(row.note_code),
+                page_owner(row.page_code),
                 row.title,
                 row.description,
                 bool(row.deleted),
-                codex_code=row.codex_code,
+                handbook_code=row.handbook_code,
             )
-            for row in await s.execute(notes)
+            for row in await s.execute(pages)
         ]
         mounted: set[str] | None = None
-        if narrowed is not None and in_codexes:
+        if narrowed is not None and in_handbooks:
             mounts = (
-                select(CodexMount.codex_code)
-                .join(Codex, Codex.code == CodexMount.codex_code)
+                select(HandbookMount.handbook_code)
+                .join(Handbook, Handbook.code == HandbookMount.handbook_code)
                 .where(
-                    CodexMount.workspace_code == narrowed,
-                    CodexMount.enabled.is_(True),
-                    Codex.deleted_at.is_(None),
-                    CodexMount.codex_code.in_({row.codex_code for row in in_codexes}),
+                    HandbookMount.workspace_code == narrowed,
+                    HandbookMount.enabled.is_(True),
+                    Handbook.deleted_at.is_(None),
+                    HandbookMount.handbook_code.in_({row.handbook_code for row in in_handbooks}),
                 )
             )
             mounted = set((await s.execute(mounts)).scalars())
-    return bound + in_codexes, mounted
+    return bound + in_handbooks, mounted
 
 
 def _visible(bound: _Bound, narrowed: str | None, mounted: set[str] | None) -> bool:
@@ -140,7 +142,7 @@ def _visible(bound: _Bound, narrowed: str | None, mounted: set[str] | None) -> b
         return False
     if bound.workspace_code is not None:
         return bound.workspace_code == narrowed
-    return mounted is not None and bound.codex_code in mounted
+    return mounted is not None and bound.handbook_code in mounted
 
 
 def _neutral(stored: StoredFile) -> str:
@@ -167,14 +169,15 @@ def _bytes_present(files: list[StoredFile]) -> set[str]:
 
 
 def _holder(filters: Filters) -> Owner | None:
-    """The owner the page's own entity binds its files under — a task, a codex note; else ``None``."""
+    """The owner the page's own entity binds its files under — a task, a handbook page; else
+    ``None``."""
     prefix, _, bare = (filters.get(HOLDER_FILTER) or "").strip().upper().partition("@")
     if not bare:
         return None
     if prefix == TASK_CODE_PREFIX:
         return task_owner(bare)
-    if prefix == CODEX_CODE_PREFIX:
-        return note_owner(bare)
+    if prefix == HANDBOOK_CODE_PREFIX:
+        return page_owner(bare)
     return None
 
 

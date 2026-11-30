@@ -108,7 +108,8 @@ async def task_file_attach_existing(
     title: str = "",
     description: str = "",
 ) -> TasksFile:
-    """Bind a file the storage already holds — one image in a task and in a codex note is one file.
+    """Bind a file the storage already holds — one image in a task and in a handbook page is one
+    file.
 
     ``filename`` — the name the file takes in this task; ``None`` takes the name it came under
     elsewhere (``file_attach``). A deleted file, like an absent one, is refused; so is a file of a

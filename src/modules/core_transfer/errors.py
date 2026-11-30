@@ -2,7 +2,7 @@
 
 An archive comes from outside, so every refusal names its cause: a broken zip, another format,
 an archive newer than the application. The codes have no module segment on purpose — the same
-refusal reads the same for a task and for a codex, and its words live once, in the shared
+refusal reads the same for a task and for a handbook, and its words live once, in the shared
 dictionary (``common.errors.<code>``). The message stays English, for logs.
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 NOT_ARCHIVE = "transfer_not_archive"
 """Not a zip, or a zip whose first entry is not this format's ``mimetype``."""
 FOREIGN_FORMAT = "transfer_foreign_format"
-"""An archive of another kind — a codex dropped where a task is awaited."""
+"""An archive of another kind — a handbook dropped where a task is awaited."""
 NEWER_FORMAT = "transfer_newer_format"
 """Made by a newer version of the format (``params.version``, ``params.supported``)."""
 MANIFEST_INVALID = "transfer_manifest_invalid"

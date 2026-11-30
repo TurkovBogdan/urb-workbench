@@ -54,7 +54,7 @@ async def test_this_tier_really_runs_on_postgres(db):
 async def test_two_last_owners_leaving_at_once_mark_the_file(db):
     faults = []
     for n in range(ROUNDS):
-        first, second = Owner("TASK", f"A{n}"), Owner("CODEX", f"B{n}")
+        first, second = Owner("TASK", f"A{n}"), Owner("HANDBOOK", f"B{n}")
         stored = await file_register_bytes(f"two-{n}".encode(), store="public", owner=first)
         await file_attach(stored.code, second, filename="")
 
@@ -67,7 +67,7 @@ async def test_two_last_owners_leaving_at_once_mark_the_file(db):
 async def test_a_release_racing_an_attach_never_hides_a_held_file(db):
     faults = []
     for n in range(ROUNDS):
-        leaving, coming = Owner("TASK", f"A{n}"), Owner("CODEX", f"B{n}")
+        leaving, coming = Owner("TASK", f"A{n}"), Owner("HANDBOOK", f"B{n}")
         stored = await file_register_bytes(f"attach-{n}".encode(), store="public", owner=leaving)
 
         await asyncio.gather(
@@ -98,7 +98,7 @@ async def test_a_release_racing_a_registration_of_the_same_bytes_never_hides_it(
 async def test_an_entity_released_everywhere_racing_an_attach_never_hides_a_held_file(db):
     faults = []
     for n in range(ROUNDS):
-        purged, coming = Owner("TASK", f"A{n}"), Owner("CODEX", f"B{n}")
+        purged, coming = Owner("TASK", f"A{n}"), Owner("HANDBOOK", f"B{n}")
         stored = await file_register_bytes(f"everywhere-{n}".encode(), store="public", owner=purged)
 
         await asyncio.gather(
@@ -113,7 +113,7 @@ async def test_an_entity_released_everywhere_racing_an_attach_never_hides_a_held
 async def test_the_managers_deletion_racing_an_attach_leaves_one_consistent_state(db):
     faults = []
     for n in range(ROUNDS):
-        first, coming = Owner("TASK", f"A{n}"), Owner("CODEX", f"B{n}")
+        first, coming = Owner("TASK", f"A{n}"), Owner("HANDBOOK", f"B{n}")
         stored = await file_register_bytes(f"delete-{n}".encode(), store="public", owner=first)
 
         await asyncio.gather(file_delete(stored.code), file_attach(stored.code, coming, filename=""))

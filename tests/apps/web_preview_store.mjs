@@ -162,7 +162,7 @@ const scenarios = {
     return loaded('TASK@1', 'STAGE@2').then(async () => {
       for (const [entity, event, ids] of [
         ['tasks.task', 'deleted', ['TASK@7']],
-        ['codex.mount', 'updated', ['CODEX@8']],
+        ['handbook.mount', 'updated', ['HANDBOOK@8']],
         ['tasks.task', 'updated', []],
       ]) {
         feed(entity, event, ...ids)

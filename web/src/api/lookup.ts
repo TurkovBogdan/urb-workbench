@@ -26,7 +26,7 @@ export const PREVIEW_BATCH_MAX = 200
 
 /**
  * @param workspace the workspace the codes are read in (`WORKSPACE@…`)
- * @param holder the entity whose page shows them (`TASK@…`, `CODEX@…`): a file is named as that
+ * @param holder the entity whose page shows them (`TASK@…`, `HANDBOOK@…`): a file is named as that
  *   entity names it
  */
 export function fetchPreviews(

@@ -28,9 +28,9 @@ import { ANY_ENTITY, useChangesStore, type Change } from '@/stores/changes'
 // Kept fresh by the change feed, own edits included (the tab's rename of a task must reach the
 // pill of that task in another panel):
 // - a change naming codes the map holds re-asks those codes;
-// - a deletion, a codex mount, a change without codes and a reconnect re-ask the whole map — a
-//   preview may hang on another entity (a stage is "deleted" with its task, a codex note is
-//   visible through its codex's mount), and the event names only that other one. Such events are
+// - a deletion, a handbook mount, a change without codes and a reconnect re-ask the whole map — a
+//   preview may hang on another entity (a stage is "deleted" with its task, a handbook page is
+//   visible through its handbook's mount), and the event names only that other one. Such events are
 //   rare and the map is small, so one request for all of it is cheaper than tracking who hangs on
 //   whom;
 // - switching the selected workspace asks its codes under the new one and drops the old map, unless
@@ -39,7 +39,7 @@ import { ANY_ENTITY, useChangesStore, type Change } from '@/stores/changes'
 // may describe the entity before the change.
 
 /** Entities whose change can alter the preview of codes it does not name. */
-const WIDE_ENTITIES = new Set(['codex.mount'])
+const WIDE_ENTITIES = new Set(['handbook.mount'])
 
 /**
  * The previews asked under one workspace (`null` — not narrowed) and, on an entity's page, for
@@ -240,7 +240,7 @@ const PREVIEW_PAGE: InjectionKey<ComputedRef<PageScope | undefined>> = Symbol('p
 
 /**
  * Show the previews under this page in `workspace` (`WORKSPACE@…`) and for `holder` (`TASK@…`,
- * `CODEX@…`). No workspace yet — the selected one, and no holder either.
+ * `HANDBOOK@…`). No workspace yet — the selected one, and no holder either.
  */
 export function providePreviewWorkspace(
   workspace: MaybeRefOrGetter<string | null | undefined>,

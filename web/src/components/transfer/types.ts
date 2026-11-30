@@ -14,7 +14,7 @@ export interface TransferSide {
 export interface TransferConflict {
   /** The archive's entity with its prefix — unique within a plan. */
   id: string
-  /** The feature's word for the kind: `task`, `subtask`, `note`, `codex`, `record`, `file`. */
+  /** The feature's word for the kind: `task`, `subtask`, `note`, `handbook`, `page`, `file`. */
   entity: string
   title: string
   /** What holds the code here: its kind, code, title, holder. */

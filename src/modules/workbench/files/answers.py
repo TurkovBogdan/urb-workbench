@@ -11,9 +11,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from src.modules.codex.models import CodexFile
 from src.modules.core_storage.services.files import file_get
 from src.modules.core_storage_upload.dto import AttachedFile, UploadRequest
+from src.modules.handbook.models import HandbookFile
 from src.modules.tasks.models.file import TasksFile
 from src.modules.workbench.dto import AgentFileAttached
 from src.modules.workbench.entities.file import insert_code
@@ -21,7 +21,7 @@ from src.modules.workspace.crud.workspace import workspace_get
 
 
 async def attached_answer(
-    workspace_code: str, workspace_title: str, binding: TasksFile | CodexFile | AttachedFile
+    workspace_code: str, workspace_title: str, binding: TasksFile | HandbookFile | AttachedFile
 ) -> AgentFileAttached:
     stored = await file_get(binding.file_code)
     return AgentFileAttached(

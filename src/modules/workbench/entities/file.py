@@ -13,7 +13,7 @@ the reconciliation lets it go.
 released, and the bytes go once nobody holds them. Without a holder only a file held in one place
 here is taken out; held in several, the refusal lists them, and the agent repeats naming the one
 (``delete(code, holder)``). Each place keeps its holder's write rule: a deleted task is closed,
-and a codex note is written only through a mount that lets the agent write.
+and a handbook page is written only through a mount that lets the agent write.
 
 **Its page** is the file itself, served by ``core_storage_view``.
 """
@@ -70,7 +70,7 @@ def insert_code(bare: str, file_type: str) -> str:
 def not_attached_here(bare: str, active: Workspace) -> str:
     return (
         f"{file_code(bare)} is not attached to anything in {active.title!r} — a file is visible "
-        "where a task of this workspace or a note of a codex mounted here holds it."
+        "where a task of this workspace or a page of a handbook mounted here holds it."
     )
 
 

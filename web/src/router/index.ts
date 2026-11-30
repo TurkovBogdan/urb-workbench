@@ -6,10 +6,10 @@ import { setupRoutePrefetch } from './prefetch'
 import { setupChunkReload } from './reload'
 import { designSystemRoutes } from './design-system'
 import { aboutRoutes } from '../features/about/routes'
-import { codexRoutes } from '../features/codex/routes'
 import { coreConnectorsRoutes } from '../features/core_connectors/routes'
 import { coreMcpRoutes } from '../features/core_mcp/routes'
 import { coreMonitoringRoutes } from '../features/core_monitoring/routes'
+import { handbookRoutes } from '../features/handbook/routes'
 import { researchRoutes } from '../features/research/routes'
 import { settingsRoutes } from '../features/settings/routes'
 import { setupRoutes } from '../features/setup/routes'
@@ -39,7 +39,7 @@ const router = createRouter({
     // `/tasks/:module/:code` — and the conflict is settled not by declaration order but by
     // vue-router's ranking: a static segment outweighs a param (see features/tasks/routes.ts).
     ...tasksRoutes,
-    ...codexRoutes,
+    ...handbookRoutes,
     ...researchRoutes,
     ...webSearchRoutes,
     ...workspacesRoutes,

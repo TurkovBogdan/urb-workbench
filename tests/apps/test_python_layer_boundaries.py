@@ -5,7 +5,7 @@ touching its neighbours:
 
 - level 1 — ``workspace``, ``notes``, ``web_search``: the base entities, importing no
   application module;
-- level 2 — ``tasks``, ``codex``, ``research``: domains on top of them;
+- level 2 — ``tasks``, ``handbook``, ``research``: domains on top of them;
 - level 3 — ``workbench``: the agent surface, built on every domain below it.
 
 A module of level N may import modules of levels below N only — not its own level, not above.
@@ -42,7 +42,7 @@ LEVELS = {
     "workspace": 1,
     "web_search": 1,
     "tasks": 2,
-    "codex": 2,
+    "handbook": 2,
     "research": 2,
     "workbench": 3,
 }

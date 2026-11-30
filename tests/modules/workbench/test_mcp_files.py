@@ -1,11 +1,11 @@
 """workbench MCP: attaching a file, listing a holder's files, reading what a file is.
 
-``attach_file`` takes the holder by its code's prefix — a task, a task note, a stage, a codex note
-— and the file by a path on the server or by the code of a file stored already. The answer gives
-the code to put into a text: ``IMAGE@`` for a picture, ``FILE@`` for anything else. Every refusal
-is checked by what it leaves behind: no binding, no storage owner, the source file in place.
+``attach_file`` takes the holder by its code's prefix — a task, a task note, a stage, a handbook
+page — and the file by a path on the server or by the code of a file stored already. The answer
+gives the code to put into a text: ``IMAGE@`` for a picture, ``FILE@`` for anything else. Every
+refusal is checked by what it leaves behind: no binding, no storage owner, the source file in place.
 
-``task_get`` and ``codex_get`` list a holder's files by code, title and description only;
+``task_get`` and ``handbook_get`` list a holder's files by code, title and description only;
 ``file_get``, the ``workbench://file/{code}`` resource and ``interface_open`` read one.
 """
 
@@ -21,16 +21,16 @@ from sqlalchemy import update
 
 from src.core.database import write_scope
 from src.core.utils.date import utc_now
-from src.modules.codex import files as codex_files
-from src.modules.codex.crud import codex as codex_crud
-from src.modules.codex.crud import file as codex_file_crud
-from src.modules.codex.crud import mount as mount_crud
-from src.modules.codex.crud import note as codex_note_crud
 from src.modules.core_storage.dto import Owner
 from src.modules.core_storage.models import CoreStorageFileOwner
 from src.modules.core_storage.services.files import file_delete, file_get_many
 from src.modules.core_storage.services.ownership import file_owners
 from src.modules.core_storage.services.registration import file_register_bytes
+from src.modules.handbook import files as handbook_files
+from src.modules.handbook.crud import file as handbook_file_crud
+from src.modules.handbook.crud import handbook as handbook_crud
+from src.modules.handbook.crud import mount as mount_crud
+from src.modules.handbook.crud import page as page_crud
 from src.modules.tasks import files as task_files
 from src.modules.tasks.constants import TYPE_EXTENDED
 from src.modules.tasks.crud import file as task_file_crud
@@ -84,10 +84,10 @@ def no_browser(monkeypatch):
     return opened
 
 
-async def _codex_note(workspace_code: str, *, writable: bool = True):
-    codex = await codex_crud.codex_create(segment="python", title="Python")
-    await mount_crud.mount_add(codex.code, workspace_code, agent_can_edit=writable)
-    return await codex_note_crud.note_create(parent_code=codex.code, segment="test", title="Тесты")
+async def _handbook_page(workspace_code: str, *, writable: bool = True):
+    handbook = await handbook_crud.handbook_create(segment="python", title="Python")
+    await mount_crud.mount_add(handbook.code, workspace_code, agent_can_edit=writable)
+    return await page_crud.page_create(parent_code=handbook.code, segment="test", title="Тесты")
 
 
 async def _stored_count(storage) -> int:
@@ -168,14 +168,16 @@ async def test_a_stage_holds_it_in_its_task(call, task, shot):
     assert (row.note_code, row.stage_code) == (None, stage.code)
 
 
-async def test_a_writable_codex_note_holds_it(call, here, source):
-    note = await _codex_note(here.code)
+async def test_a_writable_handbook_page_holds_it(call, here, source):
+    page = await _handbook_page(here.code)
 
-    answer = await call("attach_file", code=f"CODEX@{note.code}", path=str(source))
+    answer = await call("attach_file", code=f"HANDBOOK@{page.code}", path=str(source))
 
     code = answer["code"].removeprefix("FILE@")
-    assert [row.file_code for row in await codex_file_crud.codex_file_list(note.code)] == [code]
-    assert await _owners(code) == {Owner("CODEX", note.code)}
+    assert [row.file_code for row in await handbook_file_crud.handbook_file_list(page.code)] == [
+        code
+    ]
+    assert await _owners(code) == {Owner("HANDBOOK", page.code)}
 
 
 async def test_the_same_content_twice_in_one_task_is_refused(call, task, source):
@@ -192,15 +194,18 @@ async def test_the_same_content_twice_in_one_task_is_refused(call, task, source)
 
 async def test_a_stored_file_is_attached_to_one_more_holder_under_the_same_code(call, task, here):
     bound = await task_file_attach_bytes(task.code, PNG, filename="shot.png")
-    note = await _codex_note(here.code)
+    page = await _handbook_page(here.code)
 
     answer = await call(
-        "attach_file", code=f"CODEX@{note.code}", file=f"FILE@{bound.file_code}", title="Экран"
+        "attach_file", code=f"HANDBOOK@{page.code}", file=f"FILE@{bound.file_code}", title="Экран"
     )
 
     assert answer["code"] == f"FILE@{bound.file_code}"
     assert answer["insert"] == f"IMAGE@{bound.file_code}"
-    assert await _owners(bound.file_code) == {Owner("TASK", task.code), Owner("CODEX", note.code)}
+    assert await _owners(bound.file_code) == {
+        Owner("TASK", task.code),
+        Owner("HANDBOOK", page.code),
+    }
 
 
 async def test_an_image_code_names_the_stored_file_too(call, task, here):
@@ -294,33 +299,34 @@ async def test_a_holder_taking_its_file_back_keeps_its_own_name(call, task, here
 # ── refusals that write nothing ───────────────────────────────────────────────
 
 
-async def test_a_read_only_codex_note_is_refused_before_anything_is_stored(
+async def test_a_read_only_handbook_page_is_refused_before_anything_is_stored(
     call, here, source, storage
 ):
-    note = await _codex_note(here.code, writable=False)
+    page = await _handbook_page(here.code, writable=False)
 
     with pytest.raises(ToolError, match="not editable for you"):
-        await call("attach_file", code=f"CODEX@{note.code}", path=str(source))
+        await call("attach_file", code=f"HANDBOOK@{page.code}", path=str(source))
 
-    assert await codex_file_crud.codex_file_list(note.code) == []
+    assert await handbook_file_crud.handbook_file_list(page.code) == []
     assert await _stored_count(storage) == 0
 
 
-async def test_a_codex_itself_is_refused(call, here, source, storage):
-    note = await _codex_note(here.code)
+async def test_the_root_page_of_a_handbook_holds_no_files(call, here, source, storage):
+    """The agent edits the root page, but a file is bound to a page row (``handbook_file``)."""
+    page = await _handbook_page(here.code)
 
-    with pytest.raises(ToolError, match="is a codex, not a note"):
-        await call("attach_file", code=f"CODEX@{note.codex_code}", path=str(source))
+    with pytest.raises(ToolError, match="is a handbook, not a page — files are attached to"):
+        await call("attach_file", code=f"HANDBOOK@{page.handbook_code}", path=str(source))
 
     assert await _stored_count(storage) == 0
 
 
-async def test_a_codex_not_mounted_here_is_refused(call, here, source, storage):
-    codex = await codex_crud.codex_create(segment="vue", title="Vue")
-    note = await codex_note_crud.note_create(parent_code=codex.code, segment="ui", title="UI")
+async def test_a_handbook_not_mounted_here_is_refused(call, here, source, storage):
+    handbook = await handbook_crud.handbook_create(segment="vue", title="Vue")
+    page = await page_crud.page_create(parent_code=handbook.code, segment="ui", title="UI")
 
-    with pytest.raises(ToolError, match="not in a codex mounted into 'Работа'"):
-        await call("attach_file", code=f"CODEX@{note.code}", path=str(source))
+    with pytest.raises(ToolError, match="not in a handbook mounted into 'Работа'"):
+        await call("attach_file", code=f"HANDBOOK@{page.code}", path=str(source))
 
     assert await _stored_count(storage) == 0
 
@@ -492,7 +498,8 @@ async def test_a_folder_is_refused(call, task, tmp_path, storage):
         ("JOURNAL@0000000000", "cannot hold a file"),
         ("WORKSPACE@0000000000", "cannot hold a file"),
         ("FILE@0000000000", "cannot hold a file"),
-        ("python/test", "looks like a codex path"),
+        ("python/test", "looks like a handbook path"),
+        ("CODEX@0000000000", "cannot hold a file"),
         ("TASK@0000000000", "TASK@0000000000 does not exist"),
     ],
 )
@@ -528,15 +535,19 @@ async def test_task_get_leaves_out_a_file_the_file_manager_deleted(call, task, s
     assert (await call("task_get", task_code=f"TASK@{task.code}"))["files"] == []
 
 
-async def test_codex_get_lists_a_note_s_files_and_leaves_the_key_out_when_none(call, here, shot):
-    note = await _codex_note(here.code)
-    empty = await codex_note_crud.note_create(
-        parent_code=note.codex_code, segment="lint", title="Линт"
+async def test_handbook_get_lists_a_page_s_files_and_leaves_the_key_out_when_none(
+    call, here, shot
+):
+    page = await _handbook_page(here.code)
+    empty = await page_crud.page_create(
+        parent_code=page.handbook_code, segment="lint", title="Линт"
     )
-    answer = await call("attach_file", code=f"CODEX@{note.code}", path=str(shot), title="Поток")
+    answer = await call(
+        "attach_file", code=f"HANDBOOK@{page.code}", path=str(shot), title="Поток"
+    )
 
-    targets = [f"CODEX@{note.code}", f"CODEX@{empty.code}", "/python"]
-    nodes = (await call("codex_get", targets=targets))["nodes"]
+    targets = [f"HANDBOOK@{page.code}", f"HANDBOOK@{empty.code}", "/python"]
+    nodes = (await call("handbook_get", targets=targets))["nodes"]
 
     assert nodes[0]["files"] == [{"code": answer["code"], "title": "Поток", "description": ""}]
     assert "files" not in nodes[1]
@@ -549,8 +560,8 @@ async def test_codex_get_lists_a_note_s_files_and_leaves_the_key_out_when_none(c
 async def test_file_get_says_what_the_file_is_and_where_it_is_held(call, task, here, shot):
     attached = await call("attach_file", code=f"TASK@{task.code}", path=str(shot), title="Экран")
     code = attached["code"].removeprefix("FILE@")
-    note = await _codex_note(here.code)
-    await codex_files.codex_file_attach_existing(note.code, code, description="поток")
+    page = await _handbook_page(here.code)
+    await handbook_files.handbook_file_attach_existing(page.code, code, description="поток")
 
     got = await call("file_get", file_code=f"FILE@{code}")
 
@@ -571,7 +582,7 @@ async def test_file_get_says_what_the_file_is_and_where_it_is_held(call, task, h
     assert Path(got["path"]).read_bytes() == PNG
     assert got["places"] == [
         {"holder": f"TASK@{task.code}", "title": "Экран", "description": ""},
-        {"holder": f"CODEX@{note.code}", "title": "", "description": "поток"},
+        {"holder": f"HANDBOOK@{page.code}", "title": "", "description": "поток"},
     ]
 
 

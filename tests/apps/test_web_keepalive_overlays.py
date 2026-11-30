@@ -13,7 +13,7 @@ place:
   ``usePanelPlacement`` built on it).
 
 What text cannot see — an overlay opened from code, a node view — is covered in the browser; the
-checks are listed in the codex, ``/urb-core-template/shell/keepalive``.
+checks are listed in the handbook, ``/urb-core-template/shell/keepalive``.
 
 Sources are read as text, as in the neighbouring ``test_web_*`` checks: no build, hence ``pure``.
 The analysis behind the rule — AREA@1f55c60a67 in the research catalogue, TASK@230D528502.
@@ -43,7 +43,7 @@ PAGES_WITHOUT_LAYOUT = {
     "views/errors/NotFoundView.vue",
     # A sheet of paper printed from a hidden frame, which no one navigates away from; the page
     # frame's scrolling zone would cut the print down to its first page.
-    "features/codex/views/CodexPrintView.vue",
+    "features/handbook/views/HandbookPrintView.vue",
     "features/research/views/ResearchPrintView.vue",
     "features/tasks/views/TaskNotePrintView.vue",
 }

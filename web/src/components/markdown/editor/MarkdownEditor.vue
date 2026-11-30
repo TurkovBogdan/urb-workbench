@@ -736,7 +736,7 @@ function onBodyPress(event: MouseEvent): void {
 /* With handles, though, the text cannot sit on the heading's line: the handle column (`--editor-
    rail`, 20px) comes first. The field borrows 8px of the card's padding for it, so the text sits
    12px right of the heading and the handles stand partly in the padding, still clear of the
-   card's edge. Every card that hosts a plain field pads it by 16px — task, note, codex. */
+   card's edge. Every card that hosts a plain field pads it by 16px — task, note, handbook. */
 .editor--plain.editor--handled {
   margin-left: -8px;
 }

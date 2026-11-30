@@ -1,5 +1,5 @@
 // How a page edits what its entity calls a stored file, or takes the file out of it. The page whose
-// entity holds files — a task, a codex note — provides it; the media panel under a picture shown
+// entity holds files — a task, a handbook page — provides it; the media panel under a picture shown
 // full screen saves through it, the picture menu's «Удалить файл» cuts the link through it. Both live in the
 // foundation and know no module, so the page lends them the calls they need. Where nothing is
 // provided, they only read.

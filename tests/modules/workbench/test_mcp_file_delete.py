@@ -2,7 +2,7 @@
 
 A file has one code in every place it is bound to. Without ``holder`` the call acts only when one
 place is visible in the active workspace; with several it refuses, lists them and changes
-nothing, and the repeat names the place. Bindings of other workspaces and of codexes not mounted
+nothing, and the repeat names the place. Bindings of other workspaces and of handbooks not mounted
 here are neither listed nor touched. Every refusal is checked by the state it leaves: the bindings
 of both tables, the storage owners, the file's deletion mark.
 """
@@ -12,14 +12,14 @@ from __future__ import annotations
 import pytest
 from fastmcp.exceptions import ToolError
 
-from src.modules.codex import files as codex_files
-from src.modules.codex.crud import codex as codex_crud
-from src.modules.codex.crud import file as codex_file_crud
-from src.modules.codex.crud import mount as mount_crud
-from src.modules.codex.crud import note as codex_note_crud
 from src.modules.core_storage.dto import Owner
 from src.modules.core_storage.services.files import file_get
 from src.modules.core_storage.services.ownership import file_owners
+from src.modules.handbook import files as handbook_files
+from src.modules.handbook.crud import file as handbook_file_crud
+from src.modules.handbook.crud import handbook as handbook_crud
+from src.modules.handbook.crud import mount as mount_crud
+from src.modules.handbook.crud import page as page_crud
 from src.modules.tasks import files as task_files
 from src.modules.tasks.constants import TYPE_EXTENDED
 from src.modules.tasks.crud import file as task_file_crud
@@ -28,7 +28,7 @@ from src.modules.tasks.crud import stage as stage_crud
 from src.modules.tasks.crud import task as task_crud
 from src.modules.tasks.files import FilePlace
 from src.modules.workspace.crud.workspace import workspace_create
-from tests.modules.codex.file_support import codex_file_attach_bytes
+from tests.modules.handbook.file_support import handbook_file_attach_bytes
 from tests.modules.tasks.file_support import task_file_attach_bytes
 
 pytestmark = pytest.mark.db
@@ -57,11 +57,11 @@ async def elsewhere():
     return await workspace_create(title="Личное")
 
 
-async def _codex_note(workspace_code: str | None, *, writable: bool = True):
-    codex = await codex_crud.codex_create(segment="python", title="Python")
+async def _handbook_page(workspace_code: str | None, *, writable: bool = True):
+    handbook = await handbook_crud.handbook_create(segment="python", title="Python")
     if workspace_code is not None:
-        await mount_crud.mount_add(codex.code, workspace_code, agent_can_edit=writable)
-    return await codex_note_crud.note_create(parent_code=codex.code, segment="test", title="Тесты")
+        await mount_crud.mount_add(handbook.code, workspace_code, agent_can_edit=writable)
+    return await page_crud.page_create(parent_code=handbook.code, segment="test", title="Тесты")
 
 
 async def _owners(code: str) -> set[Owner]:
@@ -72,8 +72,8 @@ async def _task_holders(code: str) -> set[str]:
     return {row.task_code for row in await task_file_crud.task_file_list_by_file(code)}
 
 
-async def _note_holders(code: str) -> set[str]:
-    return {row.note_code for row in await codex_file_crud.codex_file_list_by_file(code)}
+async def _page_holders(code: str) -> set[str]:
+    return {row.page_code for row in await handbook_file_crud.handbook_file_list_by_file(code)}
 
 
 async def _state(code: str) -> tuple:
@@ -81,7 +81,7 @@ async def _state(code: str) -> tuple:
     stored = await file_get(code, include_deleted=True)
     return (
         await _task_holders(code),
-        await _note_holders(code),
+        await _page_holders(code),
         await _owners(code),
         stored.deleted_at is not None,
     )
@@ -98,8 +98,8 @@ async def _also_on_task(task_code: str, file_code: str) -> None:
     await task_files.task_file_attach_existing(task_code, file_code)
 
 
-async def _also_on_note(note_code: str, file_code: str) -> None:
-    await codex_files.codex_file_attach_existing(note_code, file_code)
+async def _also_on_page(page_code: str, file_code: str) -> None:
+    await handbook_files.handbook_file_attach_existing(page_code, file_code)
 
 
 # ── one place ─────────────────────────────────────────────────────────────────
@@ -113,9 +113,9 @@ async def test_a_file_held_in_one_task_is_taken_out_of_it(call, task):
     assert await _state(code) == (set(), set(), set(), True)
 
 
-async def test_a_file_held_in_one_codex_note_is_taken_out_of_it(call, here):
-    note = await _codex_note(here.code)
-    bound = await codex_file_attach_bytes(note.code, CONTENT, filename="schema.md")
+async def test_a_file_held_in_one_handbook_page_is_taken_out_of_it(call, here):
+    page = await _handbook_page(here.code)
+    bound = await handbook_file_attach_bytes(page.code, CONTENT, filename="schema.md")
 
     assert (await call("delete", code=f"FILE@{bound.file_code}"))["result"] is True
 
@@ -149,12 +149,12 @@ async def test_one_place_taken_out_leaves_the_task_s_other_files(call, task):
 # ── several places: the refusal ───────────────────────────────────────────────
 
 
-async def test_a_file_in_a_task_and_a_codex_note_is_refused_with_both_and_nothing_changes(
+async def test_a_file_in_a_task_and_a_handbook_page_is_refused_with_both_and_nothing_changes(
     call, task, here
 ):
     code = await _on_task(task.code)
-    note = await _codex_note(here.code)
-    await _also_on_note(note.code, code)
+    page = await _handbook_page(here.code)
+    await _also_on_page(page.code, code)
     before = await _state(code)
 
     with pytest.raises(ToolError) as refused:
@@ -163,13 +163,13 @@ async def test_a_file_in_a_task_and_a_codex_note_is_refused_with_both_and_nothin
     text = str(refused.value)
     assert "held in 2 places" in text
     assert f"TASK@{task.code} ('Выпуск')" in text
-    assert f"CODEX@{note.code} ('Тесты')" in text
+    assert f"HANDBOOK@{page.code} ('Тесты')" in text
     assert "Nothing was taken out" in text
     assert "holder=" in text
     assert await _state(code) == before == (
         {task.code},
-        {note.code},
-        {Owner("TASK", task.code), Owner("CODEX", note.code)},
+        {page.code},
+        {Owner("TASK", task.code), Owner("HANDBOOK", page.code)},
         False,
     )
 
@@ -202,12 +202,12 @@ async def test_the_repeat_with_a_task_takes_it_out_of_that_task_only(call, task,
     assert await _state(code) == ({other_task.code}, set(), {Owner("TASK", other_task.code)}, False)
 
 
-async def test_the_repeat_with_a_codex_note_takes_it_out_of_the_note_only(call, task, here):
+async def test_the_repeat_with_a_handbook_page_takes_it_out_of_the_page_only(call, task, here):
     code = await _on_task(task.code)
-    note = await _codex_note(here.code)
-    await _also_on_note(note.code, code)
+    page = await _handbook_page(here.code)
+    await _also_on_page(page.code, code)
 
-    assert (await call("delete", code=f"FILE@{code}", holder=f"CODEX@{note.code}"))["result"]
+    assert (await call("delete", code=f"FILE@{code}", holder=f"HANDBOOK@{page.code}"))["result"]
 
     assert await _state(code) == ({task.code}, set(), {Owner("TASK", task.code)}, False)
 
@@ -217,13 +217,13 @@ async def test_the_repeat_with_the_note_it_was_attached_at_takes_it_out_of_the_t
 ):
     note = await task_note_crud.task_note_add(task_code=task.code, title="Схема")
     code = await _on_task(task.code, place=FilePlace(note_code=note.code))
-    codex_note = await _codex_note(here.code)
-    await _also_on_note(codex_note.code, code)
+    page = await _handbook_page(here.code)
+    await _also_on_page(page.code, code)
 
     assert (await call("delete", code=f"FILE@{code}", holder=f"NOTE@{note.code}"))["result"]
 
-    kept = Owner("CODEX", codex_note.code)
-    assert await _state(code) == (set(), {codex_note.code}, {kept}, False)
+    kept = Owner("HANDBOOK", page.code)
+    assert await _state(code) == (set(), {page.code}, {kept}, False)
 
 
 async def test_the_repeat_with_the_stage_it_was_attached_at_takes_it_out_of_the_task(
@@ -286,25 +286,25 @@ async def test_a_task_that_does_not_hold_the_file_is_refused_and_nothing_changes
     assert await _state(code) == before
 
 
-async def test_a_codex_note_that_does_not_hold_the_file_is_refused(call, task, here):
+async def test_a_handbook_page_that_does_not_hold_the_file_is_refused(call, task, here):
     code = await _on_task(task.code)
-    note = await _codex_note(here.code)
+    page = await _handbook_page(here.code)
     before = await _state(code)
 
-    with pytest.raises(ToolError, match=f"CODEX@{note.code} does not hold"):
-        await call("delete", code=f"FILE@{code}", holder=f"CODEX@{note.code}")
+    with pytest.raises(ToolError, match=f"HANDBOOK@{page.code} does not hold"):
+        await call("delete", code=f"FILE@{code}", holder=f"HANDBOOK@{page.code}")
 
     assert await _state(code) == before
 
 
-async def test_a_codex_itself_as_the_holder_is_refused(call, task, here):
+async def test_a_handbook_itself_as_the_holder_is_refused(call, task, here):
     code = await _on_task(task.code)
-    note = await _codex_note(here.code)
-    await _also_on_note(note.code, code)
+    page = await _handbook_page(here.code)
+    await _also_on_page(page.code, code)
     before = await _state(code)
 
-    with pytest.raises(ToolError, match="is a codex, not a note"):
-        await call("delete", code=f"FILE@{code}", holder=f"CODEX@{note.codex_code}")
+    with pytest.raises(ToolError, match="is a handbook, not a page"):
+        await call("delete", code=f"FILE@{code}", holder=f"HANDBOOK@{page.handbook_code}")
 
     assert await _state(code) == before
 
@@ -314,12 +314,13 @@ async def test_a_codex_itself_as_the_holder_is_refused(call, task, here):
     [
         ("JOURNAL@0000000000", "cannot hold a file"),
         ("WORKSPACE@0000000000", "cannot hold a file"),
-        ("python/test", "looks like a codex path"),
+        ("CODEX@0000000000", "cannot hold a file"),
+        ("python/test", "looks like a handbook path"),
         ("TASK@", "is not a TASK@ code"),
         ("TASK@0000000000", "TASK@0000000000 does not exist"),
         ("STAGE@0000000000", "STAGE@0000000000 does not exist"),
         ("NOTE@0000000000", "NOTE@0000000000 does not exist"),
-        ("CODEX@0000000000", "CODEX@0000000000 does not exist"),
+        ("HANDBOOK@0000000000", "HANDBOOK@0000000000 does not exist"),
     ],
 )
 async def test_a_holder_of_no_place_is_refused_and_nothing_changes(
@@ -335,7 +336,7 @@ async def test_a_holder_of_no_place_is_refused_and_nothing_changes(
     assert await _state(code) == before
 
 
-# ── other workspaces and unmounted codexes ────────────────────────────────────
+# ── other workspaces and unmounted handbooks ──────────────────────────────────
 
 
 async def test_a_binding_in_another_workspace_is_neither_counted_nor_touched(
@@ -350,25 +351,30 @@ async def test_a_binding_in_another_workspace_is_neither_counted_nor_touched(
     assert await _state(code) == ({foreign.code}, set(), {Owner("TASK", foreign.code)}, False)
 
 
-async def test_a_note_of_an_unmounted_codex_is_neither_counted_nor_touched(call, task):
+async def test_a_page_of_an_unmounted_handbook_is_neither_counted_nor_touched(call, task):
     code = await _on_task(task.code)
-    unmounted = await _codex_note(None)
-    await _also_on_note(unmounted.code, code)
+    unmounted = await _handbook_page(None)
+    await _also_on_page(unmounted.code, code)
 
     assert (await call("delete", code=f"FILE@{code}"))["result"] is True
 
-    assert await _state(code) == (set(), {unmounted.code}, {Owner("CODEX", unmounted.code)}, False)
+    assert await _state(code) == (
+        set(),
+        {unmounted.code},
+        {Owner("HANDBOOK", unmounted.code)},
+        False,
+    )
 
 
-async def test_a_note_of_a_switched_off_mount_is_neither_counted_nor_touched(call, task, here):
+async def test_a_page_of_a_switched_off_mount_is_neither_counted_nor_touched(call, task, here):
     code = await _on_task(task.code)
-    note = await _codex_note(here.code)
-    await _also_on_note(note.code, code)
-    await mount_crud.mount_remove(note.codex_code, here.code)
+    page = await _handbook_page(here.code)
+    await _also_on_page(page.code, code)
+    await mount_crud.mount_remove(page.handbook_code, here.code)
 
     assert (await call("delete", code=f"FILE@{code}"))["result"] is True
 
-    assert await _note_holders(code) == {note.code}
+    assert await _page_holders(code) == {page.code}
 
 
 async def test_the_refusal_lists_only_the_places_of_this_workspace(
@@ -414,28 +420,28 @@ async def test_a_holder_of_another_workspace_is_refused_by_name(call, task, else
 # ── the holder's write rule ───────────────────────────────────────────────────
 
 
-async def test_a_read_only_codex_refuses_and_keeps_the_file(call, here):
-    note = await _codex_note(here.code, writable=False)
-    bound = await codex_file_attach_bytes(note.code, CONTENT, filename="schema.md")
+async def test_a_read_only_handbook_refuses_and_keeps_the_file(call, here):
+    page = await _handbook_page(here.code, writable=False)
+    bound = await handbook_file_attach_bytes(page.code, CONTENT, filename="schema.md")
     before = await _state(bound.file_code)
 
     with pytest.raises(ToolError, match="not editable for you"):
         await call("delete", code=f"FILE@{bound.file_code}")
     with pytest.raises(ToolError, match="not editable for you"):
-        await call("delete", code=f"FILE@{bound.file_code}", holder=f"CODEX@{note.code}")
+        await call("delete", code=f"FILE@{bound.file_code}", holder=f"HANDBOOK@{page.code}")
 
-    kept = Owner("CODEX", note.code)
-    assert await _state(bound.file_code) == before == (set(), {note.code}, {kept}, False)
+    kept = Owner("HANDBOOK", page.code)
+    assert await _state(bound.file_code) == before == (set(), {page.code}, {kept}, False)
 
 
-async def test_a_read_only_codex_does_not_block_the_task_s_place(call, task, here):
+async def test_a_read_only_handbook_does_not_block_the_task_s_place(call, task, here):
     code = await _on_task(task.code)
-    note = await _codex_note(here.code, writable=False)
-    await _also_on_note(note.code, code)
+    page = await _handbook_page(here.code, writable=False)
+    await _also_on_page(page.code, code)
 
     assert (await call("delete", code=f"FILE@{code}", holder=f"TASK@{task.code}"))["result"]
 
-    assert await _state(code) == (set(), {note.code}, {Owner("CODEX", note.code)}, False)
+    assert await _state(code) == (set(), {page.code}, {Owner("HANDBOOK", page.code)}, False)
 
 
 async def test_a_deleted_task_refuses_and_keeps_the_file(call, task):

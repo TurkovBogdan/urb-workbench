@@ -155,7 +155,7 @@ def test_a_manifest_of_another_format_is_refused(tmp_path):
     original = _write(tmp_path / "a.tst")
     with zipfile.ZipFile(original) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-    manifest["format"] = "uroboros.codex"
+    manifest["format"] = "uroboros.handbook"
     path = _rezip(original, tmp_path / "b.tst", replace={"manifest.json": json.dumps(manifest).encode()})
 
     _refused(path, errors.FOREIGN_FORMAT, verify=False)

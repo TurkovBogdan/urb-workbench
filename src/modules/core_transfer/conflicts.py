@@ -5,8 +5,8 @@ the archive over the entity here, «replace» puts the archive's one in as new, 
 Where only one makes sense — the entity here belongs to another workspace, to another holder, the
 bytes differ — the conflict offers one option and says why (``reason``, a key the interface words).
 
-Choices hang together: a note may be updated only together with its task, a record only with its
-codex — otherwise it would move from the entity here to the copy. That is ``requires``: the
+Choices hang together: a note may be updated only together with its task, a page only with its
+handbook — otherwise it would move from the entity here to the copy. That is ``requires``: the
 conflict and the choice the «update» of this one needs.
 
 Each conflict carries the dates of both sides, so the person sees whose version is fresher.

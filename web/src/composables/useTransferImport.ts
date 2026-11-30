@@ -1,4 +1,4 @@
-// One import of an archive, from the file to the report — the same steps for a task and a codex.
+// One import of an archive, from the file to the report — the same steps for a task and a handbook.
 //
 // Upload (with its progress) → analysis → the plan with the person's choices → apply. The uploaded
 // file waits on the server between the requests, so leaving the import half way gives it back

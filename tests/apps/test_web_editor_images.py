@@ -4,7 +4,7 @@ A picture in an editor field is the same reference node as a pill, drawn as the 
 (`web/src/components/markdown/editor/blocks/entityRef/EntityImageView.vue`). Two things would
 break silently: a field loaded and saved with nothing edited coming back with other bytes, and the
 editor paging a gallery the viewer draws differently. Both are checked here — the bridge round trip
-for every task and codex field set, and the editor's gallery rule (`blocks/entityRef/imageRuns.ts`)
+for every task and handbook field set, and the editor's gallery rule (`blocks/entityRef/imageRuns.ts`)
 against the viewer's (`renderer/render.ts`) on the same texts. The layout both zones share is checked too: the column
 count by the size of a gallery (`shared/pictures.ts`), the same column class on every picture in
 both zones, and where the editor breaks the line around a run and which blanks it hides. So is a

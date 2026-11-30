@@ -230,7 +230,7 @@ async def test_an_upload_of_one_consumer_is_not_another_s(transfer_folder):
     stored = await UploadArea("tasks", ".utsk").take(_body(b"x"), "a.utsk")
 
     with pytest.raises(TransferError):
-        UploadArea("codex", ".ucdx").get(stored.upload_id)
+        UploadArea("handbook", ".uhdb").get(stored.upload_id)
 
 
 @pytest.mark.pure

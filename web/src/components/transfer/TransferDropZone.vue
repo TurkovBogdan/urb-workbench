@@ -12,7 +12,7 @@ import { IconFileImport, IconUpload } from '@tabler/icons-vue'
 import { useFileDropZone } from '@/composables/useFileDrop'
 
 const props = defineProps<{
-  /** With the dot: `.utsk`, `.ucdx`. */
+  /** With the dot: `.utsk`, `.uhdb`. */
   extension: string
   /** What the archive is, for the lead line: «файл задачи .utsk». */
   lead: string

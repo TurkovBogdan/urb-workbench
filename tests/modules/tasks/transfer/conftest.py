@@ -44,7 +44,7 @@ async def _schema(config: Config) -> None:
     engine = await init_database(config)
     from src.core.database.runtime import Base
     import src.core.models  # noqa: F401 — the module state store (installation id)
-    import src.modules.codex.models  # noqa: F401 — a codex record may hold the same bytes as a task
+    import src.modules.handbook.models  # noqa: F401 — a handbook page may hold the same bytes as a task
     import src.modules.tasks.models  # noqa: F401
     import src.modules.workspace.models  # noqa: F401
 

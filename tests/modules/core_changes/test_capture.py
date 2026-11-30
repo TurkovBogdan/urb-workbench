@@ -14,10 +14,10 @@ import pytest
 
 from src.core.config import Config
 from src.core.database import close_database, init_database
-from src.modules.codex.module import CHANGE_ENTITIES as CODEX_CHANGE_ENTITIES
 from src.modules.core_changes.bus import bus
 from src.modules.core_changes.capture import install
 from src.modules.core_changes.entities import clear_entities, register_entity
+from src.modules.handbook.module import CHANGE_ENTITIES as HANDBOOK_CHANGE_ENTITIES
 from src.modules.tasks.constants import TYPE_EXTENDED
 from src.modules.tasks.crud.group import group_create, group_delete, group_update
 from src.modules.tasks.crud.link import link_reorder
@@ -35,15 +35,15 @@ pytestmark = pytest.mark.db
 async def db(config: Config):
     engine = await init_database(config)
     from src.core.database.runtime import Base
-    import src.modules.codex.models  # noqa: F401 — the codex tables
+    import src.modules.handbook.models  # noqa: F401 — the handbook tables
     import src.modules.tasks.models  # noqa: F401 — the tasks tables
     import src.modules.workspace.models  # noqa: F401 — target of the ``workspace_code`` FK
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     clear_entities()
-    # A codex note is the ``codex`` module's entity, declared by that module.
-    for entity in (*CHANGE_ENTITIES, *CODEX_CHANGE_ENTITIES):
+    # A handbook page is the ``handbook`` module's entity, declared by that module.
+    for entity in (*CHANGE_ENTITIES, *HANDBOOK_CHANGE_ENTITIES):
         register_entity(entity)
     install()
     try:
@@ -219,9 +219,9 @@ async def test_content_edits_reach_the_feed_for_every_field(workspace, feed):
     """An agent's content edit is what an open task page must redraw. The handlers write the
     ORM row directly, past CRUD — so the feed sees them only through flush capture, and that is
     pinned here per field rather than assumed."""
-    from src.modules.codex.crud.codex import codex_create
-    from src.modules.codex.crud.mount import mount_add
-    from src.modules.codex.crud.note import note_create as codex_note_create
+    from src.modules.handbook.crud.handbook import handbook_create
+    from src.modules.handbook.crud.mount import mount_add
+    from src.modules.handbook.crud.page import page_create
     from src.modules.workbench import session
     from src.modules.workbench.content.registry import MCP_CONTENT_HANDLERS
 
@@ -229,24 +229,24 @@ async def test_content_edits_reach_the_feed_for_every_field(workspace, feed):
     stage = await stage_create(task_code=task.code, title="Сборка")
     entry = await journal_create(task_code=task.code, type="decision", title="Берём SSE")
     note = await task_note_add(task_code=task.code, title="Схема потока")
-    # A codex note is written only through a mount into the agent's active workspace.
-    codex = await codex_create(segment="python", title="Python")
-    await mount_add(codex.code, workspace.code)
-    codex_note = await codex_note_create(parent_code=codex.code, segment="feed", title="Лента")
+    # A handbook page is written only through a mount into the agent's active workspace.
+    handbook = await handbook_create(segment="python", title="Python")
+    await mount_add(handbook.code, workspace.code)
+    page = await page_create(parent_code=handbook.code, segment="feed", title="Лента")
     await session.bind(workspace.code)
     codes = {
         "TASK": f"TASK@{task.code}",
         "STAGE": f"STAGE@{stage.code}",
         "JOURNAL": f"JOURNAL@{entry.code}",
         "NOTE": f"NOTE@{note.code}",
-        "CODEX": f"CODEX@{codex_note.code}",
+        "HANDBOOK": f"HANDBOOK@{page.code}",
     }
     entities = {
         "TASK": "tasks.task",
         "STAGE": "tasks.stage",
         "JOURNAL": "tasks.journal",
         "NOTE": "tasks.note",
-        "CODEX": "codex.note",
+        "HANDBOOK": "handbook.page",
     }
     await feed()
 

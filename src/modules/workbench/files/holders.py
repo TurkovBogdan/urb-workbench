@@ -2,14 +2,14 @@
 its code's prefix, the way ``content_*`` picks a field handler.
 
 ``TASK@`` — the task as a whole. ``NOTE@`` — a task note: the file is bound to the note's task and
-marked as attached at the note. ``STAGE@`` — likewise at a stage. ``CODEX@`` — a codex note, only
-where the mount lets the agent write; a codex itself holds no files. A file is in a task once, so
-a note and a stage are spots inside the task, not holders of their own: both lead to the task's
-binding.
+marked as attached at the note. ``STAGE@`` — likewise at a stage. ``HANDBOOK@`` — a handbook page,
+only where the mount lets the agent write; a handbook itself holds no files. A file is in a task
+once, so a note and a stage are spots inside the task, not holders of their own: both lead to the
+task's binding.
 
 A holder handler is its type's fence too (``require_visible``) and answers where its code lands
-(``locate`` — the task or the codex note) and, for a write, the same with the holder's write rule
-asked first (``target``). The registry order is the order the refusal lists the types in.
+(``locate`` — the task or the handbook page) and, for a write, the same with the holder's write
+rule asked first (``target``). The registry order is the order the refusal lists the types in.
 
 A target names its holder by code (``holder``) for ``core_storage_upload``, which takes the
 bytes — from a path on the server or with an upload token — and hands them to the same holder
@@ -22,13 +22,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from src.modules.codex import files as codex_files
-from src.modules.codex.constants import CODEX_CODE_PREFIX
-from src.modules.codex.crud import codex as codex_crud
-from src.modules.codex.crud import note as codex_note_crud
-from src.modules.codex.file_owner import note_owner
-from src.modules.codex.models import CodexFile
 from src.modules.core_storage.dto import Owner
+from src.modules.handbook import files as handbook_files
+from src.modules.handbook.constants import HANDBOOK_CODE_PREFIX
+from src.modules.handbook.crud import handbook as handbook_crud
+from src.modules.handbook.crud import page as page_crud
+from src.modules.handbook.file_owner import page_owner
+from src.modules.handbook.models import HandbookFile
 from src.modules.tasks import files as task_files
 from src.modules.tasks.codes import tagged
 from src.modules.tasks.constants import NOTE_CODE_PREFIX, STAGE_CODE_PREFIX, TASK_CODE_PREFIX
@@ -40,8 +40,8 @@ from src.modules.tasks.files import FilePlace
 from src.modules.tasks.models.file import TasksFile
 from src.modules.workbench.codes import bare_code, code_prefix
 from src.modules.workbench.contracts import Fence, by_prefix
-from src.modules.workbench.entities.codex import CodexFence, require_writable_note
-from src.modules.workbench.entities.codex import code_of as codex_code_of
+from src.modules.workbench.entities.handbook import HandbookFence, require_writable_page
+from src.modules.workbench.entities.handbook import code_of as handbook_code_of
 from src.modules.workbench.entities.tasks import (
     NoteFence,
     StageFence,
@@ -51,7 +51,7 @@ from src.modules.workbench.entities.tasks import (
 from src.modules.workbench.files.places import Place
 from src.modules.workspace.models.workspace import Workspace
 
-Binding = TasksFile | CodexFile
+Binding = TasksFile | HandbookFile
 
 
 class FileTarget(Protocol):
@@ -62,7 +62,8 @@ class FileTarget(Protocol):
 
     @property
     def holder(self) -> str:
-        """The holder's code an upload goes to (``TASK@…``, ``NOTE@…``, ``STAGE@…``, ``CODEX@…``)."""
+        """The holder's code an upload goes to (``TASK@…``, ``NOTE@…``, ``STAGE@…``,
+        ``HANDBOOK@…``)."""
         ...
 
     def holds(self, place: Place) -> bool: ...
@@ -111,28 +112,28 @@ class TaskTarget:
 
 
 @dataclass(frozen=True)
-class CodexNoteTarget:
-    note_code: str
+class HandbookPageTarget:
+    page_code: str
 
     @property
     def owner(self) -> Owner:
-        return note_owner(self.note_code)
+        return page_owner(self.page_code)
 
     @property
     def holder(self) -> str:
-        return f"{CODEX_CODE_PREFIX}@{self.note_code}"
+        return f"{HANDBOOK_CODE_PREFIX}@{self.page_code}"
 
     def holds(self, place: Place) -> bool:
-        return place.codex_note_code == self.note_code
+        return place.handbook_page_code == self.page_code
 
     async def require_writable(self, active: Workspace) -> None:
-        await require_writable_note(self.note_code, active)
+        await require_writable_page(self.page_code, active)
 
     async def attach_existing(
         self, file_code: str, *, filename: str | None, title: str, description: str
     ) -> Binding:
-        return await codex_files.codex_file_attach_existing(
-            self.note_code, file_code, filename=filename, title=title, description=description
+        return await handbook_files.handbook_file_attach_existing(
+            self.page_code, file_code, filename=filename, title=title, description=description
         )
 
 
@@ -177,20 +178,20 @@ class StageHolder(StageFence, FileHolder):
         return TaskTarget(stage.task_code, FilePlace(stage_code=bare))
 
 
-class CodexNoteHolder(CodexFence, FileHolder):
+class HandbookPageHolder(HandbookFence, FileHolder):
     async def locate(self, bare: str) -> FileTarget:
-        if await codex_crud.codex_get(bare, include_deleted=True) is not None:
+        if await handbook_crud.handbook_get(bare, include_deleted=True) is not None:
             raise ValueError(
-                f"{codex_code_of(bare)} is a codex, not a note — files are attached to the notes "
-                "inside a codex; codex_get on the codex lists them."
+                f"{handbook_code_of(bare)} is a handbook, not a page — files are attached to the "
+                "pages inside a handbook; handbook_get on the handbook lists them."
             )
-        if await codex_note_crud.note_get(bare, include_deleted=True) is None:
-            raise ValueError(f"{codex_code_of(bare)} does not exist.")
-        return CodexNoteTarget(bare)
+        if await page_crud.page_get(bare, include_deleted=True) is None:
+            raise ValueError(f"{handbook_code_of(bare)} does not exist.")
+        return HandbookPageTarget(bare)
 
 
 HOLDERS: dict[str, FileHolder] = by_prefix(
-    TaskHolder(), TaskNoteHolder(), StageHolder(), CodexNoteHolder()
+    TaskHolder(), TaskNoteHolder(), StageHolder(), HandbookPageHolder()
 )
 
 
@@ -200,13 +201,13 @@ def holder_for(code: str) -> tuple[FileHolder, str]:
     handler = HOLDERS.get(prefix)
     if handler is None and not prefix and "/" in code:
         raise ValueError(
-            f"{code!r} looks like a codex path — a file goes to a note by its CODEX@ code; "
-            f"codex_get([{code!r}]) returns it."
+            f"{code!r} looks like a handbook path — a file goes to a page by its HANDBOOK@ code; "
+            f"handbook_get([{code!r}]) returns it."
         )
     if handler is None:
         raise ValueError(
             f"{code!r} cannot hold a file — pass a "
-            f"{' / '.join(f'{p}@' for p in HOLDERS)} code (CODEX@ — a codex note)."
+            f"{' / '.join(f'{p}@' for p in HOLDERS)} code (HANDBOOK@ — a handbook page)."
         )
     return handler, bare_code(code, prefix) or ""
 
@@ -214,9 +215,9 @@ def holder_for(code: str) -> tuple[FileHolder, str]:
 __all__ = [
     "HOLDERS",
     "Binding",
-    "CodexNoteTarget",
     "FileHolder",
     "FileTarget",
+    "HandbookPageTarget",
     "TaskTarget",
     "holder_for",
 ]

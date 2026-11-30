@@ -3,7 +3,7 @@
 Version: `1.0.0`
 
 The module is what every export and import of an entity between installations has in common. A
-consumer — `tasks` for a task (`.utsk`), `codex` for a codex (`.ucdx`) — declares its archive and
+consumer — `tasks` for a task (`.utsk`), `handbook` for a handbook (`.uhdb`) — declares its archive and
 gets the container that writes and reads it, the references rewritten by a map, the shape of a
 conflict of codes and the check of a person's choices, the files taken into the storage under the
 codes they had, and a place on disk for an upload waiting for its import.
@@ -30,7 +30,7 @@ No tables, no migrations, no routes. It imports `src/core` and `core_storage` on
   not run inside the consumer's `write_scope`. Rows failed — `release_taken` the owners.
 - Build the plan anew for the apply and compare `plan_token`: the base may have changed while the
   person was choosing.
-- Keep the group-like layout of one installation (a task's group, a codex's mounts) out of the
+- Keep the group-like layout of one installation (a task's group, a handbook's mounts) out of the
   archive; the import asks for it instead.
 
 ## Errors

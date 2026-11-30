@@ -1,0 +1,162 @@
+{
+  "nav_materials": "Handbook",
+  "nav_available": "Manage",
+  "filter": {
+    "query": "Title, code or description",
+    "deleted": "Deleted",
+    "total": "{shown} of {all}"
+  },
+  "list": {
+    "title": "Manage handbooks",
+    "description": "A handbook is a set of instructions and rules for working in a particular area — for example, rules for Python development or rules for interface design.",
+    "add": "Handbook",
+    "empty": "No handbooks yet",
+    "no_workspace": "No workspace selected — nothing to mount into.",
+    "nothing_found": "No handbook matches the filters",
+    "mounted": "Available",
+    "mounted_hint": "The handbook materials are available to the agent while working in this workspace",
+    "agent_writes": "Free writing",
+    "agent_writes_hint": "The agent may change the handbook records on its own",
+    "drag": "Drag the handbook",
+    "actions": "Handbook actions",
+    "open": "Open",
+    "edit": "Edit",
+    "delete": "Delete",
+    "restore": "Restore",
+    "deleted": "deleted",
+    "mount_title": "Mount into the workspace?",
+    "mount_text": "“{title}” is not mounted into the current workspace. The editor shows mounted handbooks — mount and open it?",
+    "mount_confirm": "Mount and open",
+    "delete_title": "Delete the handbook?",
+    "delete_text": "“{title}” leaves every workspace together with its notes. It can be restored."
+  },
+  "form": {
+    "create_title": "New handbook",
+    "edit_title": "Handbook",
+    "page_title": "New note",
+    "name": "Title",
+    "segment": "Code for the virtual path",
+    "description": "Description",
+    "description_hint": "A short summary of the contents for the agent. It should answer what is inside and when to load it.",
+    "look": "Icon and color"
+  },
+  "editor": {
+    "title": "Handbook",
+    "canvas": "Workspace canvas",
+    "canvas_hint": "The handbooks mounted into the current workspace and their notes — exactly what the agent sees.",
+    "resize_nav": "Navigation width",
+    "copy_path": "Copy path",
+    "tree_settings": "Tree settings",
+    "show_deleted": "Show deleted",
+    "search_content": "Search the contents too: description and text",
+    "new_page_failed": "Could not create the note: the new-… codes are taken — try again",
+    "segment_taken": "A sibling note “{title}” already has this code — a path must lead to one note",
+    "mount_more": "Mount more",
+    "add_page": "Note",
+    "add_page_hint": "Add a note inside the open record",
+    "depth_full": "No deeper than four levels",
+    "filter": "Find in the tree",
+    "filter_empty": "Nothing found",
+    "mount_hint": "How this handbook is mounted into the current workspace. The handbook itself is shared — an edit shows wherever it is mounted.",
+    "agent_can_edit": "The agent may edit",
+    "unmount": "Unmount from the workspace",
+    "trash": "Deleted",
+    "nothing_mounted": "No handbook is mounted into this workspace.",
+    "not_mounted": "This record's handbook is not mounted into the current workspace. Mount it under Manage to open it here.",
+    "to_list": "To managing handbooks",
+    "rules": "Rules of work",
+    "rules_hint": "How to read and keep this handbook. The agent gets them with handbook_get before work.",
+    "body": "Note",
+    "body_hint": "A note with nested ones is a section: the summary of what lies below."
+  },
+  "file": {
+    "hint": "The note's files: schemas, screenshots, examples. The agent attaches them where the mount lets it write, and so do you: with “Upload files” or by dropping them here. The text refers to a file by its FILE or IMAGE code. The order is yours: drag a card by its handle.",
+    "duplicate": "“{name}” is in the note already",
+    "drop_page": "They go to the note."
+  },
+  "tree": {
+    "actions": "Record actions",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "add": "Add nested",
+    "up": "Up",
+    "down": "Down",
+    "move": "Move",
+    "move_title": "Move the handbook note",
+    "move_to": "Parent note",
+    "move_search": "Title, path or code",
+    "delete": "Delete",
+    "delete_title": "Delete the note?",
+    "delete_text": "“{title}” goes to the deleted ones. It can be restored.",
+    "branch_title": "Delete with the nested ones?",
+    "branch_text": "The note has nested notes ({children}). Delete the whole branch? It can be restored.",
+    "branch_confirm": "Delete the branch"
+  },
+  "transfer": {
+    "export": "Export",
+    "import": "Import a handbook",
+    "section_menu": "More section actions",
+    "title": "Import a handbook",
+    "description": "The handbook comes from a .uhdb file whole: its rules, every record, the bin and the files",
+    "mount": "Mount into the workspace \"{workspace}\"",
+    "no_workspace": "No workspace is chosen — the handbook comes in unmounted",
+    "drop_lead": "a .uhdb handbook file",
+    "summary": {
+      "pages": "no records | {n} record | {n} records",
+      "deleted": "the bin is empty | {n} in the bin | {n} in the bin",
+      "files": "no files | {n} file | {n} files"
+    },
+    "entity": {
+      "handbook": "Handbook",
+      "page": "Record",
+      "file": "File"
+    },
+    "reason": {
+      "code_is_page": "A handbook record holds this code here — a new one comes in",
+      "code_is_handbook": "A handbook holds this code here — a new record comes in",
+      "page_other_handbook": "A record with this code lies in the handbook \"{handbook}\" — a new one comes in",
+      "parent_replaced": "The handbook comes in as a new one — so does the record",
+      "depth_exceeded": "Merging with the archive would push records here deeper than four levels ({pages}) — a new one comes in",
+      "file_other_content": "Another file holds this code here; files are never overwritten, the archive's comes in as a new one"
+    },
+    "local": {
+      "handbook": "Here: the handbook \"{title}\", path {path}",
+      "page": "Here: the record \"{title}\" of the handbook \"{handbook}\"",
+      "page_alone": "Here: the record \"{title}\"",
+      "file": "Here: another file, {size}",
+      "deleted": "(in the bin)"
+    },
+    "notice": {
+      "repathed": "Paths that change",
+      "recoded": "Codes that change",
+      "dangling": "References outside the archive",
+      "free_path": "a free path"
+    },
+    "no_conflicts": "No code is taken — the handbook comes in with its own codes.",
+    "done": "The handbook \"{title}\" is imported"
+  },
+  "error": {
+    "handbook": {
+      "not_found": "Handbook not found",
+      "deleted": "The handbook is deleted — restore it first",
+      "not_deleted": "The handbook is not deleted — nothing to restore"
+    },
+    "page": {
+      "not_found": "Handbook note not found",
+      "deleted": "The note is deleted — restore it first",
+      "not_deleted": "The note is not deleted — nothing to restore",
+      "has_children": "The note has nested notes ({children}) — delete them first or delete the whole branch"
+    },
+    "mount": {
+      "not_found": "The handbook is not mounted into this workspace"
+    },
+    "file": {
+      "not_found": "The file is not in this note",
+      "already_attached": "The file is in the note already",
+      "holder_is_handbook": "Files are attached to notes, not to the handbook itself",
+      "not_stored": "The file is not in the storage",
+      "foreign_store": "The file lies in another store — a note takes public files only",
+      "control_character": "The file's title or description holds a control character ({field}) — remove it"
+    }
+  }
+}
