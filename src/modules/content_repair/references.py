@@ -1,11 +1,12 @@
-"""References ``WORD@hash`` to old words in a text, rewritten in one pass.
+"""References ``WORD@hash`` in a text, rewritten in one pass.
 
-The pattern looks for the old words only: a current word needs nothing. A word is read whole — not
-after a letter or a digit (``SUBTASK@``), and not after one joined to it by an underscore, which is
-how a current word ends in an old one (``TASK_NOTE@``, ``WEB_PAGE@``); an underscore of markdown
-emphasis (``_NOTE@…_``) does not join anything. The word and the hash are matched in any case:
-bodies written before codes were upper case quote them in lower case. The hash is taken whole, all
-its hex characters, and its length is the resolver's to judge.
+The pattern looks for the words it is given — a word nobody gave it (a code of another service,
+``MAIL@…``) is not a reference here. A word is read whole — not after a letter or a digit
+(``SUBTASK@``), and not after one joined to it by an underscore, which is how a current word ends
+in an old one (``TASK_NOTE@``, ``WEB_PAGE@``); an underscore of markdown emphasis (``_NOTE@…_``)
+does not join anything. The word and the hash are matched in any case: bodies written before codes
+were upper case quote them in lower case. The hash is taken whole, all its hex characters, and its
+length is the resolver's to judge.
 
 One pass of one pattern: each occurrence is resolved once and its replacement is not looked at
 again, so a rewritten reference cannot be rewritten twice.

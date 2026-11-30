@@ -9,7 +9,7 @@ under its code; one run at a time — a new one takes the place of the last, and
 piece is told it is gone, as after a restart. The cursor is the server's: a piece names its kind and
 its size, and the rows come after the last one taken, so «the run is over» means every row of every
 kind was walked. Then, and only then, the content version becomes 2. Starting again is safe: a
-rewritten reference is no longer an old word.
+rewritten reference carries a current word and a ten-character code, which the next run keeps.
 
 **The copy comes first.** ``back_up`` takes the database and the stored files while the
 application runs; without the copy there is no run.
@@ -18,6 +18,7 @@ application runs; without the copy there is no run.
 from __future__ import annotations
 
 import asyncio
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -39,10 +40,9 @@ from src.modules.content_repair.crud.texts import TextRow, text_count, text_piec
 from src.modules.content_repair.kinds import KINDS, Key, TextKind, Written, column_width
 from src.modules.content_repair.references import reference_pattern, rewrite
 from src.modules.content_repair.words import OLD_WORDS, resolve
+from src.modules.core_lookup import registered_types
 
 _LOG = get_logger(LOG_CHANNEL)
-
-_OLD_REFERENCE = reference_pattern(old.word for old in OLD_WORDS)
 
 
 class RunNotFoundError(LookupError):
@@ -92,12 +92,13 @@ class Piece:
 
 @dataclass
 class Run:
-    """A run under way: the copy taken before it, its map of codes, and where it is in each kind;
-    the lock lets one piece at a time move the cursors."""
+    """A run under way: the copy taken before it, its map of codes, the words it reads, and where
+    it is in each kind; the lock lets one piece at a time move the cursors."""
 
     code: str
     backup: Path
     code_map: CodeMap
+    references: re.Pattern[str]
     kinds: dict[str, KindProgress]
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     finished: bool = False
@@ -116,6 +117,14 @@ async def kind_totals() -> dict[str, int]:
     return {kind.key: await text_count(kind) for kind in KINDS}
 
 
+def references_read() -> re.Pattern[str]:
+    """The references a run reads: the old words, and every word the installation answers for —
+    a current word's long code is shortened too. The lookup's registry fills from the modules'
+    ``configure()``, after this file is imported, so it is asked when a run starts."""
+    words = [old.word for old in OLD_WORDS] + [kind.prefix for kind in registered_types()]
+    return reference_pattern(words)
+
+
 async def run_start() -> Run:
     """Take the copy, build the map and the plan, and make the run the current one.
 
@@ -129,6 +138,7 @@ async def run_start() -> Run:
         code=random_hash(RUN_CODE_LEN).upper(),
         backup=backup.target,
         code_map=code_map,
+        references=references_read(),
         kinds={kind.key: KindProgress(kind=kind, total=totals[kind.key]) for kind in KINDS},
     )
     _current = run
@@ -184,7 +194,7 @@ async def _repair(
     skipped: list[SkippedText] = []
     written: dict[Written, int] = {}
     for row in rows:
-        texts, references, row_skipped = _rewritten(run.code_map, kind, row)
+        texts, references, row_skipped = _rewritten(run, kind, row)
         skipped.extend(row_skipped)
         if not texts:
             continue
@@ -207,13 +217,13 @@ async def _repair(
 
 
 def _rewritten(
-    code_map: CodeMap, kind: TextKind, row: TextRow
+    run: Run, kind: TextKind, row: TextRow
 ) -> tuple[dict[str, str], int, list[SkippedText]]:
     """The row's texts that change, how many references they rewrite, and the ones that would
     not fit their column."""
 
     def resolver(word: str, code: str) -> str | None:
-        return resolve(word, code, home=kind.module, code_map=code_map)
+        return resolve(word, code, home=kind.module, code_map=run.code_map)
 
     texts: dict[str, str] = {}
     references = 0
@@ -222,7 +232,7 @@ def _rewritten(
         text = row.texts[column.key]
         if not text:
             continue
-        new_text, count = rewrite(text, _OLD_REFERENCE, resolver)
+        new_text, count = rewrite(text, run.references, resolver)
         if count == 0:
             continue
         width = column_width(column)
@@ -260,6 +270,7 @@ __all__ = [
     "UnknownKindError",
     "content_version",
     "kind_totals",
+    "references_read",
     "run_get",
     "run_piece",
     "run_start",

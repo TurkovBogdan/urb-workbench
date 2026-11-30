@@ -1,5 +1,5 @@
-"""What an old reference reads as now: the map of codes decides between an old word's meanings, a
-code the map does not hold stays, a 22-character code of urb-research keeps its first ten."""
+"""What a reference reads as now: the map of codes decides between an old word's meanings, a code
+the map does not hold stays, a code longer than ten is read by its first ten under any word."""
 
 from __future__ import annotations
 
@@ -127,28 +127,51 @@ def test_two_meanings_of_one_module_stay():
     assert _resolve("NOTE", CODE, code_map) is None
 
 
-@pytest.mark.parametrize(("old", "new"), [("SEARCH", "WEB_SEARCH"), ("PAGE", "WEB_PAGE")])
-def test_a_22_character_code_of_urb_research_keeps_its_first_ten(old, new):
-    long_code = "a1b2c3d4e5" + "f6a7b8c9d0e1"
-
-    assert _resolve(old, long_code, _map(A1B2C3D4E5=new)) == f"{new}@A1B2C3D4E5"
+LONG = "a1b2c3d4e5" + "f6a7b8c9d0e1"
+SHORTENED = "A1B2C3D4E5"
 
 
-@pytest.mark.parametrize("old", ["SEARCH", "PAGE"])
-def test_a_22_character_code_whose_first_ten_the_map_lacks_stays(old):
-    assert _resolve(old, "A1B2C3D4E5F6A7B8C9D0E1", _map(**{CODE: "WEB_SEARCH"})) is None
+@pytest.mark.parametrize(
+    ("word", "holder", "new"),
+    [
+        ("SEARCH", "WEB_SEARCH", "WEB_SEARCH"),
+        ("PAGE", "WEB_PAGE", "WEB_PAGE"),
+        ("NOTE", "TASK_NOTE", "TASK_NOTE"),
+        ("AREA", "RESEARCH_AREA", "RESEARCH_AREA"),
+        ("CODEX", "HANDBOOK", "HANDBOOK"),
+        ("RESEARCH", "RESEARCH", "RESEARCH"),
+        ("TASK", "TASK", "TASK"),
+        ("WEB_PAGE", "WEB_PAGE", "WEB_PAGE"),
+        ("FILE", "FILE", "FILE"),
+        ("IMAGE", "FILE", "IMAGE"),
+    ],
+)
+def test_a_long_code_keeps_its_first_ten_under_any_word(word, holder, new):
+    """urb-research's codes carry 22 characters, and the import brings texts over as they are."""
+    assert _resolve(word, LONG, _map(**{SHORTENED: holder})) == f"{new}@{SHORTENED}"
 
 
-@pytest.mark.parametrize("old", ["NOTE", "CODEX", "SOURCE", "AREA", "JOURNAL"])
-def test_a_22_character_code_of_another_word_stays(old):
-    long_code = CODE + "0" * 12
-
-    assert _resolve(old, long_code, _map(**{CODE: "TASK_NOTE"})) is None
+@pytest.mark.parametrize("word", ["SEARCH", "NOTE", "RESEARCH", "TASK"])
+def test_a_long_code_whose_first_ten_the_map_lacks_stays(word):
+    assert _resolve(word, LONG, _map(**{CODE: "RESEARCH"})) is None
 
 
-@pytest.mark.parametrize("code", ["3F2A9C01B", "3F2A9C01B70", "3F2A9C01B7ABC", "3F"])
-def test_a_code_of_another_length_stays(code):
-    """Bodies quote half-typed codes (``CODEX@3F``) and longer runs; none of them is a code."""
+@pytest.mark.parametrize(("word", "holder"), [("RESEARCH", "TASK"), ("TASK", "RESEARCH")])
+def test_a_long_code_of_another_entity_stays_under_a_current_word(word, holder):
+    """The first ten lie in another table: the word named something else."""
+    assert _resolve(word, LONG, _map(**{SHORTENED: holder})) is None
+
+
+@pytest.mark.parametrize("code", ["3F2A9C01B70", "3F2A9C01B7ABC", "3F2A9C01B7" + "0" * 12])
+def test_a_code_of_any_length_past_ten_is_read_by_its_first_ten(code):
+    code_map = _map(**{code.upper(): "TASK_NOTE", CODE: "TASK_NOTE"})
+
+    assert _resolve("NOTE", code, code_map) == f"TASK_NOTE@{CODE}"
+
+
+@pytest.mark.parametrize("code", ["3F2A9C01B", "3F"])
+def test_a_code_shorter_than_ten_stays(code):
+    """Bodies quote half-typed codes (``CODEX@3F``); none of them is a code."""
     code_map = _map(**{code.upper(): "TASK_NOTE", CODE: "TASK_NOTE"})
 
     assert _resolve("NOTE", code, code_map) is None
@@ -158,8 +181,16 @@ def test_a_lower_case_reference_is_written_upper_case():
     assert _resolve("note", CODE.lower(), _map(**{CODE: "TASK_NOTE"})) == f"TASK_NOTE@{CODE}"
 
 
-def test_a_current_word_is_not_resolved():
-    assert _resolve("TASK_NOTE", CODE, _map(**{CODE: "TASK_NOTE"})) is None
+@pytest.mark.parametrize("word", ["TASK_NOTE", "TASK", "RESEARCH", "IMAGE"])
+def test_a_current_word_with_a_ten_character_code_stays(word):
+    code_map = _map(**{CODE: "FILE" if word == "IMAGE" else word})
+
+    assert _resolve(word, CODE, code_map) is None
+    assert _resolve(word, CODE.lower(), code_map) is None
+
+
+def test_a_word_the_installation_does_not_answer_for_stays():
+    assert _resolve("MAIL", LONG, _map(**{SHORTENED: "TASK"})) is None
 
 
 def test_an_empty_map_changes_nothing():

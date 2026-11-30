@@ -21,10 +21,9 @@ PIECE_ROWS_SHORT = 200
 PIECE_ROWS_LONG = 50
 PIECE_ROWS_MAX = 500
 
-# A code is ten hex characters in every module; urb-research gave its runs and pages 22, and the
-# ones brought over keep the first ten (``words.OldWord.long_codes``).
+# A code is ten hex characters in every module; a longer one — urb-research gave its codes 22 — is
+# read by its first ten (``words.resolve``).
 CODE_LEN = 10
-URB_RESEARCH_CODE_LEN = 22
 
 # A run is named by a random code: only the page that started it goes on with it.
 RUN_CODE_LEN = 10
@@ -40,5 +39,4 @@ __all__ = [
     "PIECE_ROWS_MAX",
     "PIECE_ROWS_SHORT",
     "RUN_CODE_LEN",
-    "URB_RESEARCH_CODE_LEN",
 ]
