@@ -8,7 +8,7 @@ card with the entity's title and description; a click opens its page.
 ## Write it plain
 
 ```
-The censor moved from blocking the protocol to knocking out AS prefixes — SOURCE@1A2B3C4D5E.
+The censor moved from blocking the protocol to knocking out AS prefixes — RESEARCH_SOURCE@1A2B3C4D5E.
 ```
 
 That is the whole syntax: the code as a tool returned it, in the running text. Punctuation
@@ -17,10 +17,10 @@ around it — a dash, parentheses, a full stop — does not get in the way, and 
 **Where a code is NOT converted** — these leave dead text on the page:
 
 - inside a fenced code block;
-- inside a code span that holds anything besides the one code — `` `see SOURCE@…` `` stays
-  literal (a span holding just the code is still a link);
-- inside the label of a markdown link — `[SOURCE@…](…)` renders as literal text, because a link
-  cannot nest inside a link;
+- inside a code span that holds anything besides the one code — `` `see RESEARCH_SOURCE@…` ``
+  stays literal (a span holding just the code is still a link);
+- inside the label of a markdown link — `[RESEARCH_SOURCE@…](…)` renders as literal text,
+  because a link cannot nest inside a link;
 - glued to more hex characters — a code is exactly ten of them after the `@`, and a longer run is
   not a code.
 
@@ -29,9 +29,10 @@ around it — a dash, parentheses, a full stop — does not get in the way, and 
 A pill reads as a citation mark, not as words: the title shows only when the reader points at
 it. So the sentence has to carry its meaning on its own, with the code where a reference goes.
 
-- Good: `Лимит считается на IP-адрес, а не на аккаунт — SOURCE@…`
-- Good: `Подробный разбор лимитов — в отдельной области (AREA@…).`
-- Bad: `Как показывает SOURCE@…, лимит…` — the reader gets a code where the sentence needs a name.
+- Good: `Лимит считается на IP-адрес, а не на аккаунт — RESEARCH_SOURCE@…`
+- Good: `Подробный разбор лимитов — в отдельной области (RESEARCH_AREA@…).`
+- Bad: `Как показывает RESEARCH_SOURCE@…, лимит…` — the reader gets a code where the sentence needs
+  a name.
 
 A dash before the code, a code in parentheses, or a code at the end of the sentence reads well.
 A code standing in for a noun in the middle of a sentence does not.

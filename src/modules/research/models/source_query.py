@@ -7,7 +7,7 @@ its business. ``query`` copies the text of the run so a list reads without a joi
 holds links only — no body, no status; it holds the sources found by its run. One run lands in an
 area once (``ux_research_source_query_area_search``).
 
-Coded ``QUERY@``. It has no ``updated_at``: nothing about it changes after it is made.
+Coded ``RESEARCH_QUERY@``. It has no ``updated_at``: nothing about it changes after it is made.
 """
 
 from __future__ import annotations

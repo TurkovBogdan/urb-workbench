@@ -63,12 +63,12 @@ const TYPE_ICONS: Record<RefType, Component> = {
   IMAGE: IconPhoto,
   WEB_SEARCH: IconSearch,
   WEB_PAGE: IconWorldWww,
-  RESEARCHGROUP: IconCategory,
+  RESEARCH_GROUP: IconCategory,
   RESEARCH: IconTelescope,
-  AREA: IconTarget,
-  RESEARCHNOTE: IconNotes,
-  QUERY: IconListSearch,
-  SOURCE: IconWorldSearch,
+  RESEARCH_AREA: IconTarget,
+  RESEARCH_NOTE: IconNotes,
+  RESEARCH_QUERY: IconListSearch,
+  RESEARCH_SOURCE: IconWorldSearch,
 }
 
 const ICON = { size: 16, strokeWidth: 1.8 }

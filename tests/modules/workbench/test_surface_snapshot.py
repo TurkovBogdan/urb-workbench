@@ -41,16 +41,16 @@ _DISPATCH_CALLS = (
     # A retired word: named nothing, answered as a code that does not exist.
     ("delete", {"code": "GROUP@0000000000"}),
     ("delete", {"code": "WORKSPACE@0000000000"}),
-    ("delete", {"code": "SOURCE@0000000000"}),
-    ("interface_open", {"code": "SOURCE@0000000000"}),
-    ("content_set", {"code": "SOURCE@0000000000", "field": "body", "text": "x"}),
+    ("delete", {"code": "RESEARCH_SOURCE@0000000000"}),
+    ("interface_open", {"code": "RESEARCH_SOURCE@0000000000"}),
+    ("content_set", {"code": "RESEARCH_SOURCE@0000000000", "field": "body", "text": "x"}),
     ("content_set", {"code": "WORKSPACE@0000000000", "field": "body", "text": "x"}),
     ("content_set", {"code": "TASK@0000000000", "field": "title", "text": "x"}),
     ("content_set", {"code": "TASK@0000000000", "field": "evidence", "text": "x"}),
     ("content_set", {"code": "TASK_STAGE@0000000000", "field": "evidence", "text": "x"}),
     ("content_set", {"code": "TASK_JOURNAL@0000000000", "field": "resolution", "text": "x"}),
     ("content_set", {"code": "TASK_NOTE@0000000000", "field": "title", "text": "x"}),
-    ("attach_file", {"code": "SOURCE@0000000000"}),
+    ("attach_file", {"code": "RESEARCH_SOURCE@0000000000"}),
     ("delete", {"code": "TASK@0000000000", "holder": "TASK@0000000000"}),
 )
 

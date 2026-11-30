@@ -17,10 +17,10 @@ export const researchRoutes: RouteRecordRaw[] = [
     meta: { scroll: 'y', title: 'research.nav' },
   },
   // A group's address shares its segment with a research's and is told apart by the code's word:
-  // `RESEARCHGROUP@…` opens the list of that group, any other code the research itself. The
+  // `RESEARCH_GROUP@…` opens the list of that group, any other code the research itself. The
   // pattern outranks the bare parameter of the detail below.
   {
-    path: '/research/researches/:code(RESEARCHGROUP@.*)',
+    path: '/research/researches/:code(RESEARCH_GROUP@.*)',
     name: 'research-group',
     component: () => import('./views/GroupView.vue'),
     meta: { scroll: 'y', title: 'research.group.detail.title' },

@@ -159,8 +159,8 @@ def test_a_code_goes_out_with_its_type_word_and_comes_in_bare():
     scan = dto.AgentSourceQueryScan(code="AAAAAAAAAA", area_code="BBBBBBBBBB", query="q", status="done")
 
     assert scan.model_dump(mode="json") == {
-        "code": "QUERY@AAAAAAAAAA",
-        "area_code": "AREA@BBBBBBBBBB",
+        "code": "RESEARCH_QUERY@AAAAAAAAAA",
+        "area_code": "RESEARCH_AREA@BBBBBBBBBB",
         "query": "q",
         "status": "done",
         "error": None,

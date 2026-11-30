@@ -3465,25 +3465,25 @@
     {
       "tool": "delete",
       "arguments": {
-        "code": "SOURCE@0000000000"
+        "code": "RESEARCH_SOURCE@0000000000"
       },
-      "refusal": "Error calling tool 'delete': 'SOURCE@0000000000' is not something this deletes — pass a TASK@ or TASK_STAGE@ or TASK_NOTE@ or HANDBOOK@ or FILE@ code."
+      "refusal": "Error calling tool 'delete': 'RESEARCH_SOURCE@0000000000' is not something this deletes — pass a TASK@ or TASK_STAGE@ or TASK_NOTE@ or HANDBOOK@ or FILE@ code."
     },
     {
       "tool": "interface_open",
       "arguments": {
-        "code": "SOURCE@0000000000"
+        "code": "RESEARCH_SOURCE@0000000000"
       },
-      "refusal": "Error calling tool 'interface_open': 'SOURCE@0000000000' is not something with a page — pass a WORKSPACE@ / TASK_GROUP@ / TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ / FILE@ code."
+      "refusal": "Error calling tool 'interface_open': 'RESEARCH_SOURCE@0000000000' is not something with a page — pass a WORKSPACE@ / TASK_GROUP@ / TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ / FILE@ code."
     },
     {
       "tool": "content_set",
       "arguments": {
-        "code": "SOURCE@0000000000",
+        "code": "RESEARCH_SOURCE@0000000000",
         "field": "body",
         "text": "x"
       },
-      "refusal": "Error calling tool 'content_set': 'SOURCE@0000000000' has no content to edit — content_* works on TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ codes."
+      "refusal": "Error calling tool 'content_set': 'RESEARCH_SOURCE@0000000000' has no content to edit — content_* works on TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ codes."
     },
     {
       "tool": "content_set",
@@ -3542,9 +3542,9 @@
     {
       "tool": "attach_file",
       "arguments": {
-        "code": "SOURCE@0000000000"
+        "code": "RESEARCH_SOURCE@0000000000"
       },
-      "refusal": "Error calling tool 'attach_file': 'SOURCE@0000000000' cannot hold a file — pass a TASK@ / TASK_NOTE@ / TASK_STAGE@ / HANDBOOK@ code (HANDBOOK@ — a handbook page)."
+      "refusal": "Error calling tool 'attach_file': 'RESEARCH_SOURCE@0000000000' cannot hold a file — pass a TASK@ / TASK_NOTE@ / TASK_STAGE@ / HANDBOOK@ code (HANDBOOK@ — a handbook page)."
     },
     {
       "tool": "delete",

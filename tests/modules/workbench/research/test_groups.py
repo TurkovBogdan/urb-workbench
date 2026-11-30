@@ -17,14 +17,14 @@ from tests.modules.workbench.research.conftest import MISSING
 
 pytestmark = pytest.mark.db
 
-_UNKNOWN_GROUP = f"RESEARCHGROUP@{MISSING}"
+_UNKNOWN_GROUP = f"RESEARCH_GROUP@{MISSING}"
 
 
 async def test_create_returns_only_the_tagged_code(call):
     created = await call("group_create", title="Фронтенд")
 
     assert list(created) == ["code"]
-    assert created["code"].startswith("RESEARCHGROUP@")
+    assert created["code"].startswith("RESEARCH_GROUP@")
 
 
 async def test_get_answers_with_the_code_it_was_asked_for(call):
@@ -63,7 +63,7 @@ async def test_groups_of_one_position_are_listed_by_title(call):
 async def test_reordering_in_the_interface_reorders_the_agent_s_list(call):
     first = await group_crud.group_create(title="Первая", sort=900)
     second = await group_crud.group_create(title="Вторая", sort=100)
-    tagged = [f"RESEARCHGROUP@{first.code}", f"RESEARCHGROUP@{second.code}"]
+    tagged = [f"RESEARCH_GROUP@{first.code}", f"RESEARCH_GROUP@{second.code}"]
 
     assert [g["code"] for g in (await call("group_list"))["result"]] == tagged
 
@@ -82,7 +82,7 @@ async def test_update_keeps_the_fields_left_out(call):
 
 async def test_the_person_s_icon_and_position_survive_an_agent_s_edit(call):
     code = (await call("group_create", title="G"))["code"]
-    bare = code.removeprefix("RESEARCHGROUP@")
+    bare = code.removeprefix("RESEARCH_GROUP@")
     await group_crud.group_update(bare, icon="flask", sort=900)
 
     await call("group_update", group_code=code, title="G2", description="d")
@@ -179,7 +179,7 @@ async def test_research_list_filters_by_a_group_by_none_or_not_at_all(call):
 
     everything = (await call("research_list"))["result"]
     filed = (await call("research_list", group_code=group))["result"]
-    bare = (await call("research_list", group_code=group.removeprefix("RESEARCHGROUP@")))["result"]
+    bare = (await call("research_list", group_code=group.removeprefix("RESEARCH_GROUP@")))["result"]
     ungrouped = (await call("research_list", group_code=""))["result"]
 
     assert {row["title"] for row in everything} == {"На полке", "Без полки"}
@@ -217,7 +217,7 @@ async def test_an_unknown_group_is_refused_and_nothing_is_filed(call, tool, need
 
 async def test_a_group_s_code_works_with_and_without_its_type_word(call):
     tagged = (await call("group_create", title="Полка"))["code"]
-    bare = tagged.removeprefix("RESEARCHGROUP@")
+    bare = tagged.removeprefix("RESEARCH_GROUP@")
 
     assert (await call("group_get", group_code=bare))["code"] == tagged
     research = (await call("research_create", title="R", group_code=bare))["code"]

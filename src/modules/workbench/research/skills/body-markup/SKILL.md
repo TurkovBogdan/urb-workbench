@@ -25,9 +25,9 @@ Read a section with `skill_get('body-markup', section='references')`.
 
 If you read nothing else:
 
-1. Write a code plain in the running text — `SOURCE@…`, `AREA@…`. It renders as a pill that
-   shows the code; the entity's title appears only when the reader hovers it, so let the
-   sentence say in words what it claims and put the code where the citation goes.
+1. Write a code plain in the running text — `RESEARCH_SOURCE@…`, `RESEARCH_AREA@…`. It renders as
+   a pill that shows the code; the entity's title appears only when the reader hovers it, so let
+   the sentence say in words what it claims and put the code where the citation goes.
 2. Cite with codes you actually reviewed and kept. Never invent one — a code that names nothing
    shows as a red pill.
 3. Separate paragraphs with a blank line — a single newline is not a line break here.

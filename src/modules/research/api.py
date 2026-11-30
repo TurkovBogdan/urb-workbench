@@ -26,9 +26,9 @@ by groups, renaming, describing, deleting, and fetching the material again:
   of ``chunk_size`` codes sent one at a time — hundreds of pages fit neither the zone's waiting
   limit nor the person's idea of what is going on.
 
-**A code is accepted in both forms** — ``AREA@<hash>`` and the bare hash, in any case. A foreign
-prefix is a mixed-up argument and answers 400, not a 404. Refusals carry ``research.<entity>.
-<reason>`` codes (``errors.py``), the text is the English fallback.
+**A code is accepted in both forms** — ``RESEARCH_AREA@<hash>`` and the bare hash, in any case. A
+foreign prefix is a mixed-up argument and answers 400, not a 404. Refusals carry
+``research.<entity>.<reason>`` codes (``errors.py``), the text is the English fallback.
 """
 
 from __future__ import annotations

@@ -40,7 +40,7 @@ import { GROUP_SORT_FIELDS, purgeEntity, UNGROUPED_CODE, type GroupListRow, type
 const { t } = useI18n()
 const store = useGroupsStore()
 
-// The code is copied with its word (`RESEARCHGROUP@…`) — the form the research MCP tools take it in:
+// The code is copied with its word (`RESEARCH_GROUP@…`) — the form the research MCP tools take it in:
 // a group is made by hand, and the agent has to be told which one.
 const { copy, isCopied } = useClipboard()
 

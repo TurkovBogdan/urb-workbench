@@ -76,9 +76,9 @@ def register(mcp: "FastMCP") -> None:
         the call fails with the address in the message — pass that address to the user instead.
 
         Args:
-            code: Any entity code — RESEARCH@ / AREA@ / RESEARCHNOTE@ / QUERY@ / SOURCE@ /
-                RESEARCHGROUP@ (a research entity) or WEB_SEARCH@ / WEB_PAGE@ (a web search run
-                or a fetched page).
+            code: Any entity code — RESEARCH@ / RESEARCH_AREA@ / RESEARCH_NOTE@ /
+                RESEARCH_QUERY@ / RESEARCH_SOURCE@ / RESEARCH_GROUP@ (a research entity) or
+                WEB_SEARCH@ / WEB_PAGE@ (a web search run or a fetched page).
         """
         url = _app_url(_page_path(code))
         # Launching a browser is a synchronous call of unknown duration (process spawn, cold

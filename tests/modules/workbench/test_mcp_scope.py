@@ -76,4 +76,4 @@ async def test_a_code_with_no_row_behind_it_is_not_the_fence_s_business(workspac
 
 async def test_a_type_this_module_does_not_own_is_refused(workspace):
     with pytest.raises(ValueError, match="not an entity of this module"):
-        await workspace_of("SOURCE", "0" * 10)
+        await workspace_of("RESEARCH_SOURCE", "0" * 10)

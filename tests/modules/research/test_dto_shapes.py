@@ -153,8 +153,8 @@ def test_a_code_goes_out_with_its_type_word():
     row = dto.ResearchSourceQueryRow(code="AAAAAAAAAA", area_code="BBBBBBBBBB", search_code="CCCCCCCCCC", query="q")
 
     assert row.model_dump(mode="json") == {
-        "code": "QUERY@AAAAAAAAAA",
-        "area_code": "AREA@BBBBBBBBBB",
+        "code": "RESEARCH_QUERY@AAAAAAAAAA",
+        "area_code": "RESEARCH_AREA@BBBBBBBBBB",
         "search_code": "WEB_SEARCH@CCCCCCCCCC",
         "query": "q",
         "deleted_at": None,

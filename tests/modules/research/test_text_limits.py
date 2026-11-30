@@ -183,6 +183,6 @@ async def test_a_body_has_no_limit_and_keeps_crlf(db):
     note = (await note_crud.note_create(research_code=research, kind="idea", title="N")).code
     long_body = "я" * (BRIEF * 4) + "\r\nтекст\r\n"
 
-    for code in (f"RESEARCH@{research}", f"AREA@{area}", f"RESEARCHNOTE@{note}"):
+    for code in (f"RESEARCH@{research}", f"RESEARCH_AREA@{area}", f"RESEARCH_NOTE@{note}"):
         row = await body_service.apply(code, lambda _body: long_body)
         assert row.body == long_body

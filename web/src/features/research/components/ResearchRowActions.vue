@@ -43,7 +43,7 @@ const router = useRouter()
 
 const menu = ref<InstanceType<typeof ActionMenu> | null>(null)
 
-// One segment for both codes: `RESEARCH@` opens the research, `RESEARCHGROUP@` the group's list.
+// One segment for both codes: `RESEARCH@` opens the research, `RESEARCH_GROUP@` the group's list.
 const researchesPath = (code: string) => `/research/researches/${code}`
 
 function openInNewTab(path: string) {

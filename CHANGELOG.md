@@ -36,7 +36,7 @@ English · [Русский](docs/changelog/ru.md)
 - A research page shows the description, the text, the areas, the notes and every source; an area — its brief, its result, its searches and sources; a source — its status, relevance, the review note and the fetched material, with a link to the page in "Web search".
 - The agent runs a research through its own MCP server `research`: it opens a research, splits the topic into areas, searches the web for each area, reviews every source found and writes the text citing the sources it kept. Searching and fetching go through "Web search".
 - A search that failed reaches the agent with its reason and does not pass for an empty result; an empty query is refused before anything is sent.
-- `RESEARCH@`, `AREA@`, `QUERY@`, `SOURCE@`, `RESEARCHNOTE@` and `RESEARCHGROUP@` codes in a text become pills with a preview.
+- `RESEARCH@`, `RESEARCH_AREA@`, `RESEARCH_QUERY@`, `RESEARCH_SOURCE@`, `RESEARCH_NOTE@` and `RESEARCH_GROUP@` codes in a text become pills with a preview.
 - Deleting moves a research, an area, a search, a note or a group to the trash together with what is under it. "Deleted" shows what is there; from there it is restored or deleted for good.
 - Sources whose material did not come can be fetched again — one, or all of a research or an area, piece by piece.
 - A source whose page did not come with the search is marked as failed, even if "Web search" will try the page again later. Fetching again takes the text "Web search" already has without downloading it, and a source without text cannot be reviewed.

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // A group's page: the group's heading and the same list of researches as the registry, narrowed to
-// the group. The address is `/research/researches/RESEARCHGROUP@<hash>`: the segment is shared with
+// the group. The address is `/research/researches/RESEARCH_GROUP@<hash>`: the segment is shared with
 // a research's page, the routes are told apart by the code's word (`routes.ts`).
 //
-// An empty hash (`RESEARCHGROUP@`) is the pseudo-group "No group": it has no row in the database, so
+// An empty hash (`RESEARCH_GROUP@`) is the pseudo-group "No group": it has no row in the database, so
 // nothing is fetched for its heading — the title and description come from the dictionary, and the
 // list is narrowed by the same parameter.
 import { computed, onActivated, onDeactivated, ref, watch, type ComponentPublicInstance } from 'vue'

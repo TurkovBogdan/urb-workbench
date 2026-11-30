@@ -1,5 +1,5 @@
-"""The research codes in the lookup — what ``RESEARCHGROUP@``, ``RESEARCH@``, ``AREA@``,
-``RESEARCHNOTE@``, ``QUERY@`` and ``SOURCE@`` stand for.
+"""The research codes in the lookup — what ``RESEARCH_GROUP@``, ``RESEARCH@``,
+``RESEARCH_AREA@``, ``RESEARCH_NOTE@``, ``RESEARCH_QUERY@`` and ``RESEARCH_SOURCE@`` stand for.
 
 A group, a research, an area and a note are titled and described by their own fields. A search has
 no title of its own — its query plays the part, described by the area it ran in; a source neither —

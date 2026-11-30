@@ -82,7 +82,7 @@ async def test_a_review_of_a_source_without_content_is_refused_and_writes_nothin
         await source_document_crud.source_document_review(code, status=DOC_KEPT, relevance=9, note="вслепую")
 
     assert refused.value.code == SOURCE_NO_CONTENT
-    assert refused.value.params == {"code": f"SOURCE@{code}"}
+    assert refused.value.params == {"code": f"RESEARCH_SOURCE@{code}"}
     doc, _ = await source_document_crud.source_document_get(code)
     assert (doc.status, doc.relevance, doc.note) == (status, None, "")
 

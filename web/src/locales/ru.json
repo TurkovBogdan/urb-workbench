@@ -313,11 +313,11 @@
           "IMAGE": "Код файла",
           "WEB_SEARCH": "Код веб-поиска",
           "WEB_PAGE": "Код страницы",
-          "RESEARCHGROUP": "Код группы",
+          "RESEARCH_GROUP": "Код группы",
           "RESEARCH": "Код исследования",
-          "AREA": "Код зоны",
-          "RESEARCHNOTE": "Код заметки",
-          "QUERY": "Код поиска"
+          "RESEARCH_AREA": "Код зоны",
+          "RESEARCH_NOTE": "Код заметки",
+          "RESEARCH_QUERY": "Код поиска"
         },
         "download": "Скачать"
       }

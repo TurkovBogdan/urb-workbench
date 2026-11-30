@@ -61,7 +61,7 @@ async def test_create_group_answers_201_with_the_row(client):
 
     assert r.status_code == 201
     body = r.json()
-    assert body["code"].startswith("RESEARCHGROUP@")
+    assert body["code"].startswith("RESEARCH_GROUP@")
     assert (body["title"], body["icon"], body["color"], body["sort"], body["deleted_at"]) == (
         "Экология",
         "flask",
@@ -82,7 +82,7 @@ async def test_create_group_fills_the_defaults_and_refuses_an_empty_title(client
 async def test_update_group_replaces_the_card_and_keeps_an_omitted_sort(client):
     group = await group_crud.group_create(title="Старое", description="d", icon="folder", color="green", sort=900)
 
-    body = (await client.put(f"{BASE}/groups/RESEARCHGROUP@{group.code}", json={"title": "Новое", "icon": "flask"})).json()
+    body = (await client.put(f"{BASE}/groups/RESEARCH_GROUP@{group.code}", json={"title": "Новое", "icon": "flask"})).json()
 
     assert (body["title"], body["icon"], body["description"], body["color"], body["sort"]) == (
         "Новое",
@@ -131,16 +131,34 @@ async def test_a_missing_group_is_404_by_code_on_every_verb(client):
         await client.delete(f"{BASE}/groups/{MISSING}/purge"),
     ):
         assert _error(response) == (404, "research.group.not_found")
-    assert (await client.get(f"{BASE}/groups/{MISSING}")).json()["params"] == {"code": f"RESEARCHGROUP@{MISSING}"}
+    assert (await client.get(f"{BASE}/groups/{MISSING}")).json()["params"] == {"code": f"RESEARCH_GROUP@{MISSING}"}
 
 
 async def test_a_code_of_another_type_is_400_without_a_code(client):
     for response in (
         await client.get(f"{BASE}/groups/TASK_GROUP@{MISSING}"),
-        await client.get(f"{BASE}/researches/AREA@{MISSING}"),
+        await client.get(f"{BASE}/researches/RESEARCH_AREA@{MISSING}"),
         await client.get(f"{BASE}/notes/TASK_NOTE@{MISSING}"),
         await client.get(f"{BASE}/source-documents/WEB_PAGE@{MISSING}"),
         await client.get(f"{BASE}/researches", params={"group_code": f"TASK_GROUP@{MISSING}"}),
+    ):
+        assert (response.status_code, response.json()["code"]) == (400, None)
+        assert "while this argument takes" in response.json()["error"]
+
+
+async def test_a_code_under_a_retired_word_is_400_even_when_its_hash_names_a_live_row(client):
+    """The words before ``RESEARCH_`` are gone without a reading: the module knows only its own,
+    so a code under a retired one is a mixed-up argument and never reaches the row it once named."""
+    group = await group_crud.group_create(title="Группа")
+    branch = await tree(group_code=group.code)
+
+    for response in (
+        await client.get(f"{BASE}/groups/RESEARCHGROUP@{group.code}"),
+        await client.get(f"{BASE}/areas/AREA@{branch['area']}"),
+        await client.get(f"{BASE}/notes/RESEARCHNOTE@{branch['note']}"),
+        await client.get(f"{BASE}/source-queries/QUERY@{branch['query']}"),
+        await client.get(f"{BASE}/source-documents/SOURCE@{branch['document']}"),
+        await client.get(f"{BASE}/researches", params={"group_code": f"RESEARCHGROUP@{group.code}"}),
     ):
         assert (response.status_code, response.json()["code"]) == (400, None)
         assert "while this argument takes" in response.json()["error"]
@@ -167,7 +185,7 @@ async def test_delete_group_moves_the_researches(client):
     research = await research_crud.research_create(title="R", group_code=source.code)
 
     r = await client.delete(
-        f"{BASE}/groups/{source.code}", params={"researches": "move", "move_to": f"RESEARCHGROUP@{target.code}"}
+        f"{BASE}/groups/{source.code}", params={"researches": "move", "move_to": f"RESEARCH_GROUP@{target.code}"}
     )
 
     assert r.status_code == 204
@@ -215,7 +233,7 @@ async def test_a_deleted_move_target_is_409(client):
     r = await client.delete(f"{BASE}/groups/{group.code}", params={"researches": "move", "move_to": gone.code})
 
     assert _error(r) == (409, "research.group.deleted")
-    assert r.json()["params"] == {"code": f"RESEARCHGROUP@{gone.code}"}
+    assert r.json()["params"] == {"code": f"RESEARCH_GROUP@{gone.code}"}
     assert (await group_crud.group_get(group.code)) is not None
     assert (await research_crud.research_get(research.code)).group_code == group.code
 
@@ -235,7 +253,7 @@ async def test_the_group_trash_lists_restores_and_purges(client):
 
     assert (await client.get(f"{BASE}/groups")).json() == []
     trash = (await client.get(f"{BASE}/groups", params={"include_deleted": "true"})).json()
-    assert [(row["code"], row["deleted_at"] is not None) for row in trash] == [(f"RESEARCHGROUP@{group.code}", True)]
+    assert [(row["code"], row["deleted_at"] is not None) for row in trash] == [(f"RESEARCH_GROUP@{group.code}", True)]
     assert (await client.get(f"{BASE}/groups/{group.code}")).json()["deleted_at"] is not None
 
     edited = await client.put(f"{BASE}/groups/{group.code}", json={"title": "X"})
@@ -265,7 +283,7 @@ async def test_the_registry_row_carries_its_group_the_look_and_the_counters(clie
     loose, filed = body["items"]
     assert (filed["code"], filed["group_code"], filed["group_name"], filed["group_icon"], filed["group_color"]) == (
         f"RESEARCH@{research.code}",
-        f"RESEARCHGROUP@{group.code}",
+        f"RESEARCH_GROUP@{group.code}",
         "Экология",
         "flask",
         "green",
@@ -292,9 +310,9 @@ async def test_the_registry_filters_by_group_and_refuses_an_unknown_one(client):
     await research_crud.research_create(title="На полке", group_code=group.code)
     await research_crud.research_create(title="Без полки")
 
-    by_group = (await client.get(f"{BASE}/researches", params={"group_code": f"RESEARCHGROUP@{group.code}"})).json()
+    by_group = (await client.get(f"{BASE}/researches", params={"group_code": f"RESEARCH_GROUP@{group.code}"})).json()
     ungrouped = (await client.get(f"{BASE}/researches", params={"group_code": ""})).json()
-    truncated = await client.get(f"{BASE}/researches", params={"group_code": "RESEARCHGROUP@"})
+    truncated = await client.get(f"{BASE}/researches", params={"group_code": "RESEARCH_GROUP@"})
 
     assert [row["title"] for row in by_group["items"]] == ["На полке"]
     assert [row["title"] for row in ungrouped["items"]] == ["Без полки"]
@@ -391,18 +409,18 @@ async def test_the_detail_carries_the_group_the_body_and_the_children(client):
     body = (await client.get(f"{BASE}/researches/{branch['research']}")).json()
 
     assert (body["group_code"], body["group_name"], body["group_icon"], body["group_color"], body["body"]) == (
-        f"RESEARCHGROUP@{group.code}",
+        f"RESEARCH_GROUP@{group.code}",
         "Экология",
         "flask",
         "green",
         "# Итог",
     )
-    assert [area["code"] for area in body["areas"]] == [f"AREA@{branch['area']}"]
-    assert [note["code"] for note in body["notes"]] == [f"RESEARCHNOTE@{branch['note']}"]
+    assert [area["code"] for area in body["areas"]] == [f"RESEARCH_AREA@{branch['area']}"]
+    assert [note["code"] for note in body["notes"]] == [f"RESEARCH_NOTE@{branch['note']}"]
     [search] = body["queries"]
     assert (search["code"], search["area_code"], search["search_code"], search["query"]) == (
-        f"QUERY@{branch['query']}",
-        f"AREA@{branch['area']}",
+        f"RESEARCH_QUERY@{branch['query']}",
+        f"RESEARCH_AREA@{branch['area']}",
         "WEB_SEARCH@SEARCH0001",
         "как оно работает",
     )
@@ -432,7 +450,7 @@ async def test_rename_trims_returns_the_fresh_detail_and_keeps_the_rest(client):
         "Стало",
         "Описание",
         "Тело",
-        f"RESEARCHGROUP@{group.code}",
+        f"RESEARCH_GROUP@{group.code}",
     )
 
 
@@ -490,13 +508,13 @@ async def test_the_group_of_a_research_is_set_moved_and_taken_off(client):
     research = await research_crud.research_create(title="R", group_code=old.code)
     url = f"{BASE}/researches/{research.code}/group"
 
-    moved = (await client.put(url, json={"group_code": f"RESEARCHGROUP@{new.code}"})).json()
-    assert (moved["group_code"], moved["group_name"]) == (f"RESEARCHGROUP@{new.code}", "Новая")
+    moved = (await client.put(url, json={"group_code": f"RESEARCH_GROUP@{new.code}"})).json()
+    assert (moved["group_code"], moved["group_name"]) == (f"RESEARCH_GROUP@{new.code}", "Новая")
     counts = {row["code"]: row["research_count"] for row in (await client.get(f"{BASE}/groups")).json()}
-    assert counts == {f"RESEARCHGROUP@{old.code}": 0, f"RESEARCHGROUP@{new.code}": 1}
+    assert counts == {f"RESEARCH_GROUP@{old.code}": 0, f"RESEARCH_GROUP@{new.code}": 1}
 
     bare = (await client.put(url, json={"group_code": new.code})).json()
-    assert bare["group_code"] == f"RESEARCHGROUP@{new.code}"
+    assert bare["group_code"] == f"RESEARCH_GROUP@{new.code}"
 
     off = (await client.put(url, json={"group_code": None})).json()
     assert (off["group_code"], off["group_name"]) == (None, "")
@@ -525,7 +543,7 @@ async def test_the_deep_search_answers_with_the_codes_of_the_bodies(client):
     body = (await client.get(f"{BASE}/researches/{branch['research']}/search", params={"q": "оренбург"})).json()
     short = (await client.get(f"{BASE}/researches/{branch['research']}/search", params={"q": "о"})).json()
 
-    assert body == {"areas": [f"AREA@{branch['area']}"], "notes": [f"RESEARCHNOTE@{note.code}"], "sources": []}
+    assert body == {"areas": [f"RESEARCH_AREA@{branch['area']}"], "notes": [f"RESEARCH_NOTE@{note.code}"], "sources": []}
     assert short == {"areas": [], "notes": [], "sources": []}
 
 
@@ -538,8 +556,8 @@ async def test_the_group_search_answers_with_the_groups_and_the_ungrouped_flag(c
     body = (await client.get(f"{BASE}/groups/search", params={"q": "природ"})).json()
     shelves_only = (await client.get(f"{BASE}/groups/search", params={"q": "природ", "in_researches": "false"})).json()
 
-    assert body == {"codes": [f"RESEARCHGROUP@{group.code}"], "ungrouped": True}
-    assert shelves_only == {"codes": [f"RESEARCHGROUP@{group.code}"], "ungrouped": False}
+    assert body == {"codes": [f"RESEARCH_GROUP@{group.code}"], "ungrouped": True}
+    assert shelves_only == {"codes": [f"RESEARCH_GROUP@{group.code}"], "ungrouped": False}
 
 
 # ── the trash of a research and of its children ───────────────────────────────
@@ -553,10 +571,10 @@ async def test_a_deleted_research_is_read_whole_with_its_children(client):
 
     detail = (await client.get(f"{BASE}/researches/{branch['research']}")).json()
     assert detail["deleted_at"] is not None
-    assert [area["code"] for area in detail["areas"]] == [f"AREA@{branch['area']}"]
+    assert [area["code"] for area in detail["areas"]] == [f"RESEARCH_AREA@{branch['area']}"]
     assert all(row["deleted_at"] for row in (*detail["areas"], *detail["queries"], *detail["notes"]))
     documents = (await client.get(f"{BASE}/researches/{branch['research']}/documents")).json()
-    assert [row["code"] for row in documents] == [f"SOURCE@{branch['document']}"]
+    assert [row["code"] for row in documents] == [f"RESEARCH_SOURCE@{branch['document']}"]
     assert (await client.get(f"{BASE}/source-documents/{branch['document']}")).json()["deleted_at"] is not None
 
 
@@ -567,12 +585,12 @@ async def test_a_live_research_hides_its_trashed_children(client):
 
     detail = (await client.get(f"{BASE}/researches/{branch['research']}")).json()
     assert (detail["areas"], detail["queries"]) == ([], [])
-    assert [note["code"] for note in detail["notes"]] == [f"RESEARCHNOTE@{branch['note']}"]
+    assert [note["code"] for note in detail["notes"]] == [f"RESEARCH_NOTE@{branch['note']}"]
     assert (await client.get(f"{BASE}/researches/{branch['research']}/documents")).json() == []
     area = (await client.get(f"{BASE}/areas/{branch['area']}")).json()
     assert area["deleted_at"] is not None
     assert [row["code"] for row in (await client.get(f"{BASE}/areas/{branch['area']}/queries")).json()] == [
-        f"QUERY@{branch['query']}"
+        f"RESEARCH_QUERY@{branch['query']}"
     ]
 
 
@@ -699,8 +717,8 @@ async def test_deleting_one_child_leaves_its_neighbours(client):
     await client.delete(f"{BASE}/notes/{branch['note']}")
 
     detail = (await client.get(f"{BASE}/researches/{branch['research']}")).json()
-    assert [area["code"] for area in detail["areas"]] == [f"AREA@{sibling_area.code}"]
-    assert [note["code"] for note in detail["notes"]] == [f"RESEARCHNOTE@{sibling_note.code}"]
+    assert [area["code"] for area in detail["areas"]] == [f"RESEARCH_AREA@{sibling_area.code}"]
+    assert [note["code"] for note in detail["notes"]] == [f"RESEARCH_NOTE@{sibling_note.code}"]
 
 
 # ── areas, notes, searches and sources ────────────────────────────────────────
@@ -710,7 +728,7 @@ async def test_an_area_names_its_research_and_keeps_its_brief_on_a_narrow_edit(c
     branch = await tree()
     await area_crud.area_update(branch["area"], objective="Цель", scope="Границы", expectations="Ожидания", body="Синтез")
 
-    renamed = (await client.put(f"{BASE}/areas/AREA@{branch['area']}/title", json={"title": "Стало"})).json()
+    renamed = (await client.put(f"{BASE}/areas/RESEARCH_AREA@{branch['area']}/title", json={"title": "Стало"})).json()
     described = (await client.put(f"{BASE}/areas/{branch['area']}/description", json={"description": "  d  "})).json()
 
     assert (renamed["title"], renamed["research_code"], renamed["research_title"]) == (
@@ -732,11 +750,11 @@ async def test_a_note_names_its_research_and_keeps_its_kind_and_body(client):
     branch = await tree()
     await note_crud.note_update(branch["note"], body="Тело")
 
-    renamed = (await client.put(f"{BASE}/notes/RESEARCHNOTE@{branch['note']}/title", json={"title": "Стало"})).json()
+    renamed = (await client.put(f"{BASE}/notes/RESEARCH_NOTE@{branch['note']}/title", json={"title": "Стало"})).json()
     described = (await client.put(f"{BASE}/notes/{branch['note']}/description", json={"description": ""})).json()
 
     assert (renamed["code"], renamed["kind"], renamed["title"], renamed["research_title"]) == (
-        f"RESEARCHNOTE@{branch['note']}",
+        f"RESEARCH_NOTE@{branch['note']}",
         "result",
         "Стало",
         "Исследование",
@@ -777,29 +795,29 @@ async def test_every_verb_on_a_missing_child_is_404_naming_it(client, method, pa
     r = await client.request(method, f"{BASE}/{path.format(MISSING)}", json=payload)
 
     assert _error(r) == (404, code)
-    word = {"area": "AREA", "note": "RESEARCHNOTE", "query": "QUERY"}[code.split(".")[1]]
+    word = {"area": "RESEARCH_AREA", "note": "RESEARCH_NOTE", "query": "RESEARCH_QUERY"}[code.split(".")[1]]
     assert r.json()["params"] == {"code": f"{word}@{MISSING}"}
 
 
 async def test_a_search_detail_names_its_area_and_research_and_lists_its_sources(client):
     branch = await tree()
 
-    body = (await client.get(f"{BASE}/source-queries/QUERY@{branch['query']}")).json()
+    body = (await client.get(f"{BASE}/source-queries/RESEARCH_QUERY@{branch['query']}")).json()
 
     assert (body["area_code"], body["area_title"], body["research_code"], body["research_title"]) == (
-        f"AREA@{branch['area']}",
+        f"RESEARCH_AREA@{branch['area']}",
         "Область",
         f"RESEARCH@{branch['research']}",
         "Исследование",
     )
     assert body["search_code"] == "WEB_SEARCH@SEARCH0001"
-    assert [row["code"] for row in body["documents"]] == [f"SOURCE@{branch['document']}"]
+    assert [row["code"] for row in body["documents"]] == [f"RESEARCH_SOURCE@{branch['document']}"]
 
 
 async def test_a_source_detail_carries_the_page_its_material_and_the_whole_way_up(client):
     branch = await tree()
 
-    body = (await client.get(f"{BASE}/source-documents/SOURCE@{branch['document']}")).json()
+    body = (await client.get(f"{BASE}/source-documents/RESEARCH_SOURCE@{branch['document']}")).json()
 
     assert (body["page_code"], body["url"], body["title"], body["body"], body["summary"], body["status"]) == (
         f"WEB_PAGE@{branch['page']}",
@@ -810,7 +828,7 @@ async def test_a_source_detail_carries_the_page_its_material_and_the_whole_way_u
         "pending",
     )
     assert (body["area_code"], body["area_title"], body["research_code"], body["research_title"]) == (
-        f"AREA@{branch['area']}",
+        f"RESEARCH_AREA@{branch['area']}",
         "Область",
         f"RESEARCH@{branch['research']}",
         "Исследование",
@@ -825,7 +843,7 @@ async def test_the_lists_of_sources_go_by_level_and_refuse_an_unknown_state(clie
     by_research = (await client.get(f"{BASE}/researches/{branch['research']}/documents", params={"status": "kept"})).json()
 
     assert [(row["code"], row["page_code"], row["status"]) for row in by_area] == [
-        (f"SOURCE@{branch['document']}", f"WEB_PAGE@{branch['page']}", "filtered")
+        (f"RESEARCH_SOURCE@{branch['document']}", f"WEB_PAGE@{branch['page']}", "filtered")
     ]
     assert by_research == []
     for status in ("pendng", ""):
@@ -954,7 +972,7 @@ async def _fetch_state(branch: dict) -> tuple:
         ("source-documents/{document}/refetch", None),
         ("areas/{area}/documents/refetch", None),
         ("researches/{research}/documents/refetch", None),
-        ("documents/refetch", {"codes": ["SOURCE@{document}"]}),
+        ("documents/refetch", {"codes": ["RESEARCH_SOURCE@{document}"]}),
     ],
     ids=["source", "area", "research", "piece"],
 )
@@ -1026,7 +1044,7 @@ async def test_the_plan_folds_the_sources_of_a_page_and_names_the_reason(client,
         ("https://example.test/shared", 2, EMPTY)
     ]
     assert 1 <= plan["chunk_size"] <= REFETCH_CHUNK_MAX
-    assert by_area["pages"][0]["code"].startswith("SOURCE@")
+    assert by_area["pages"][0]["code"].startswith("RESEARCH_SOURCE@")
 
 
 async def test_the_plan_leaves_out_the_sources_with_material(client, engines):
@@ -1045,10 +1063,10 @@ async def test_a_piece_revives_its_sources_their_twins_and_skips_a_code_that_is_
     engines(fetcher=FetchStub(pages={"https://example.test/twins": FetchOutcome(content="# материал")}))
 
     r = await client.post(
-        f"{BASE}/documents/refetch", json={"codes": [f"SOURCE@{branch['document']}", f"SOURCE@{MISSING}"]}
+        f"{BASE}/documents/refetch", json={"codes": [f"RESEARCH_SOURCE@{branch['document']}", f"RESEARCH_SOURCE@{MISSING}"]}
     )
 
-    assert [(row["code"], row["status"]) for row in r.json()] == [(f"SOURCE@{branch['document']}", "pending")]
+    assert [(row["code"], row["status"]) for row in r.json()] == [(f"RESEARCH_SOURCE@{branch['document']}", "pending")]
     assert (await source_document_crud.source_document_get(twin.code))[0].status == "pending"
 
 
@@ -1063,7 +1081,7 @@ async def test_a_refetch_under_the_trash_is_409_and_keeps_the_verdict(client, en
     single = await client.post(f"{BASE}/source-documents/{branch['document']}/refetch")
     by_research = await client.post(f"{BASE}/researches/{branch['research']}/documents/refetch")
     by_area = await client.post(f"{BASE}/areas/{branch['area']}/documents/refetch")
-    piece = await client.post(f"{BASE}/documents/refetch", json={"codes": [f"SOURCE@{branch['document']}"]})
+    piece = await client.post(f"{BASE}/documents/refetch", json={"codes": [f"RESEARCH_SOURCE@{branch['document']}"]})
 
     for refused in (single, by_research, by_area):
         assert _error(refused) == (409, "research.research.deleted")
@@ -1119,7 +1137,7 @@ async def test_a_group_position_stays_inside_the_integer_column(client):
 
 async def test_a_piece_has_its_bounds(client):
     assert (await client.post(f"{BASE}/documents/refetch", json={"codes": []})).status_code == 422
-    over = await client.post(f"{BASE}/documents/refetch", json={"codes": [f"SOURCE@{MISSING}"] * (REFETCH_CHUNK_MAX + 1)})
+    over = await client.post(f"{BASE}/documents/refetch", json={"codes": [f"RESEARCH_SOURCE@{MISSING}"] * (REFETCH_CHUNK_MAX + 1)})
     assert over.status_code == 422
     foreign = await client.post(f"{BASE}/documents/refetch", json={"codes": [f"WEB_PAGE@{MISSING}"]})
     assert foreign.status_code == 400

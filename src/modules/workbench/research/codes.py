@@ -14,8 +14,8 @@ from src.modules.workbench.codes import known_code, names_nothing
 
 
 def code_prefix(value: str) -> str:
-    """The type word of a code (``AREA`` from ``area@<hash>``); ``""`` — bare. A word no module
-    hands out is refused as a code that does not exist."""
+    """The type word of a code (``RESEARCH_AREA`` from ``research_area@<hash>``); ``""`` — bare. A
+    word no module hands out is refused as a code that does not exist."""
     return research_codes.code_prefix(known_code(value) or "")
 
 

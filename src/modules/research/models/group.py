@@ -7,7 +7,7 @@ can draw, so an empty value means «not chosen» and the database checks neither
 would turn a new icon into an edit in two languages. A bigger ``sort`` stands higher; the title
 breaks a tie, since every new group starts at ``GROUP_SORT_DEFAULT``.
 
-Coded ``RESEARCHGROUP@``. Deletion is logical (``deleted_at``); what becomes of the researches
+Coded ``RESEARCH_GROUP@``. Deletion is logical (``deleted_at``); what becomes of the researches
 the deletion itself says (``crud.group.group_delete``).
 """
 

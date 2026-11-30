@@ -20,8 +20,9 @@ const scenarios = {
     assert.deepEqual(
       [...REF_TYPES].sort(),
       [
-        'AREA', 'FILE', 'HANDBOOK', 'IMAGE', 'QUERY', 'RESEARCH', 'RESEARCHGROUP', 'RESEARCHNOTE',
-        'SOURCE', 'TASK', 'TASK_GROUP', 'TASK_JOURNAL', 'TASK_NOTE', 'TASK_STAGE', 'WEB_PAGE',
+        'FILE', 'HANDBOOK', 'IMAGE', 'RESEARCH', 'RESEARCH_AREA', 'RESEARCH_GROUP', 'RESEARCH_NOTE',
+        'RESEARCH_QUERY', 'RESEARCH_SOURCE', 'TASK', 'TASK_GROUP', 'TASK_JOURNAL', 'TASK_NOTE',
+        'TASK_STAGE', 'WEB_PAGE',
         'WEB_SEARCH', 'WORKSPACE',
       ],
     )
@@ -43,8 +44,18 @@ const scenarios = {
   // The research words start with one another: a group and a note of a research are neither a
   // research nor a task's note.
   a_research_group_or_note_is_not_a_research() {
-    assert.deepEqual(scan(`RESEARCHGROUP@${HASH}`), [['RESEARCHGROUP', HASH]])
-    assert.deepEqual(scan(`RESEARCHNOTE@${HASH}`), [['RESEARCHNOTE', HASH]])
+    assert.deepEqual(scan(`RESEARCH_GROUP@${HASH}`), [['RESEARCH_GROUP', HASH]])
+    assert.deepEqual(scan(`RESEARCH_NOTE@${HASH}`), [['RESEARCH_NOTE', HASH]])
+  },
+
+  // The words a research's parts had before they took `RESEARCH_` name nothing now: an old body
+  // draws them as text, not as a pill leading to the row its hash still names, and no tail of them
+  // is a word of the vocabulary.
+  a_retired_word_of_research_is_plain_text() {
+    for (const word of ['RESEARCHGROUP', 'AREA', 'RESEARCHNOTE', 'QUERY', 'SOURCE']) {
+      assert.deepEqual(scan(`см. ${word}@${HASH}, ${word.toLowerCase()}@${HASH}`), [], word)
+      assert.equal(parseRefCode(`${word}@${HASH}`), null, word)
+    }
   },
 
   several_codes_in_one_text_are_all_found() {
@@ -122,12 +133,12 @@ const scenarios = {
     assert.equal(refPath(`HANDBOOK@${HASH}`), `/handbook/materials/HANDBOOK@${HASH}`)
     assert.equal(refPath(`WEB_SEARCH@${HASH}`), `/web-search/searches/WEB_SEARCH@${HASH}`)
     assert.equal(refPath(`WEB_PAGE@${HASH}`), `/web-search/pages/WEB_PAGE@${HASH}`)
-    assert.equal(refPath(`RESEARCHGROUP@${HASH}`), `/research/researches/RESEARCHGROUP@${HASH}`)
+    assert.equal(refPath(`RESEARCH_GROUP@${HASH}`), `/research/researches/RESEARCH_GROUP@${HASH}`)
     assert.equal(refPath(`RESEARCH@${HASH}`), `/research/researches/RESEARCH@${HASH}`)
-    assert.equal(refPath(`AREA@${HASH}`), `/research/areas/AREA@${HASH}`)
-    assert.equal(refPath(`RESEARCHNOTE@${HASH}`), `/research/notes/RESEARCHNOTE@${HASH}`)
-    assert.equal(refPath(`QUERY@${HASH}`), `/research/queries/QUERY@${HASH}`)
-    assert.equal(refPath(`SOURCE@${HASH}`), `/research/sources/SOURCE@${HASH}`)
+    assert.equal(refPath(`RESEARCH_AREA@${HASH}`), `/research/areas/RESEARCH_AREA@${HASH}`)
+    assert.equal(refPath(`RESEARCH_NOTE@${HASH}`), `/research/notes/RESEARCH_NOTE@${HASH}`)
+    assert.equal(refPath(`RESEARCH_QUERY@${HASH}`), `/research/queries/RESEARCH_QUERY@${HASH}`)
+    assert.equal(refPath(`RESEARCH_SOURCE@${HASH}`), `/research/sources/RESEARCH_SOURCE@${HASH}`)
     for (const type of ['TASK_STAGE', 'TASK_JOURNAL', 'TASK_NOTE', 'FILE', 'IMAGE']) {
       assert.equal(refPath(`${type}@${HASH}`), null, `${type} waits for its preview`)
     }

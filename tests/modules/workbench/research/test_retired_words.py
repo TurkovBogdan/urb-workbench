@@ -1,11 +1,12 @@
 """Every code argument of the ``research`` server, under a retired word: nothing read, nothing written.
 
 A web search run or page under its old word (``SEARCH@``, ``PAGE@``) names nothing, and neither does
-an old word of the tasks or the handbook's ``CODEX@``: every argument that takes a code answers it as
-a code that does not exist, with no hint of the word that took its place. ``sources_refetch``
-reports per code rather than refusing, and reports an old code as not found. The arguments are swept
-from the server's own schemas, so a new tool or argument that takes a code joins the table below or
-fails the sweep.
+an old word of the tasks, the handbook's ``CODEX@`` or a research's own word from before it took
+``RESEARCH_`` (``AREA@``, ``SOURCE@``, …), even over the hash of the very row it once named: every
+argument that takes a code answers it as a code that does not exist, with no hint of the word that
+took its place. ``sources_refetch`` reports per code rather than refusing, and reports an old code
+as not found. The arguments are swept from the server's own schemas, so a new tool or argument that
+takes a code joins the table below or fails the sweep.
 """
 
 from __future__ import annotations
@@ -20,12 +21,34 @@ from src.modules.research.crud import area as area_crud
 from src.modules.research.crud import group as group_crud
 from src.modules.research.crud import note as note_crud
 from src.modules.research.crud import research as research_crud
+from src.modules.research.crud import source_document as source_document_crud
+from src.modules.research.crud import source_query as source_query_crud
+from src.modules.web_search.providers.base import FetchOutcome
+
+from tests.modules.research.conftest import FetchStub, FinderStub, hits
 
 pytestmark = pytest.mark.db
 
-RETIRED = ("SEARCH", "PAGE", "TASKGROUP", "GROUP", "STAGE", "JOURNAL", "NOTE", "CODEX")
+RETIRED = (
+    "SEARCH",
+    "PAGE",
+    "TASKGROUP",
+    "GROUP",
+    "STAGE",
+    "JOURNAL",
+    "NOTE",
+    "CODEX",
+    "RESEARCHGROUP",
+    "AREA",
+    "RESEARCHNOTE",
+    "QUERY",
+    "SOURCE",
+)
 # The words that took the retired ones' places: a refusal naming one would be a hint.
-CURRENT_WORD = re.compile(r"TASK_(GROUP|STAGE|JOURNAL|NOTE)@|WEB_(SEARCH|PAGE)@|HANDBOOK@")
+CURRENT_WORD = re.compile(
+    r"TASK_(GROUP|STAGE|JOURNAL|NOTE)@|WEB_(SEARCH|PAGE)@|HANDBOOK@"
+    r"|RESEARCH_(GROUP|AREA|NOTE|QUERY|SOURCE)@"
+)
 
 # The names an argument that takes a code goes by on this server.
 _CODE_ARGUMENTS = {
@@ -66,18 +89,28 @@ _PER_CODE = {("sources_refetch", "codes")}
 
 
 @pytest.fixture
-async def world(call, monkeypatch):
-    """A group with a research, its area and its note — live rows the old words' hashes point at."""
+async def world(call, engines, monkeypatch):
+    """A group with a research, its area with a search and the source it found, and its note — live
+    rows the old words' hashes point at."""
     monkeypatch.setattr(
         "src.modules.workbench.research.tools.interface.webbrowser.open", lambda url: True
     )
+    engines(FinderStub(hits("https://ex.com/0")), FetchStub(pages={"https://ex.com/0": FetchOutcome(content="# b")}))
     group = (await call("group_create", title="Тарифы"))["code"]
     research = (
         await call("research_create", title="Рынок", body="# Тело\n", group_code=group)
     )["code"]
     area = (await call("area_create", research_code=research, title="Цены"))["code"]
     note = (await call("note_create", research_code=research, kind="idea", title="Мысль"))["code"]
-    codes = {"group": group, "research": research, "area": area, "note": note}
+    search = await call("query_search_run", area_code=area, query="тарифы")
+    codes = {
+        "group": group,
+        "research": research,
+        "area": area,
+        "note": note,
+        "query": search["code"],
+        "source": search["sources"][0]["code"],
+    }
     bare = {name: code.split("@", 1)[1] for name, code in codes.items()}
     return SimpleNamespace(
         research=research,
@@ -91,6 +124,11 @@ async def world(call, monkeypatch):
             "JOURNAL": bare["note"],
             "NOTE": bare["note"],
             "CODEX": bare["research"],
+            "RESEARCHGROUP": bare["group"],
+            "AREA": bare["area"],
+            "RESEARCHNOTE": bare["note"],
+            "QUERY": bare["query"],
+            "SOURCE": bare["source"],
         },
     )
 
@@ -101,13 +139,16 @@ async def _state(world) -> tuple:
     area = await area_crud.area_get(world.bare["area"])
     note = await note_crud.note_get(world.bare["note"])
     group = await group_crud.group_get(world.bare["group"])
+    source, _ = await source_document_crud.source_document_get(world.bare["source"])
     return (
         (research.title, research.body, research.group_code, research.updated_at),
         (area.title, area.updated_at),
         (note.title, note.updated_at),
         (group.title, group.updated_at),
+        (source.status, source.relevance, source.note, source.updated_at),
         len(await area_crud.area_list_by_research(research.code)),
         len(await note_crud.note_list_by_research(research.code)),
+        len(await source_query_crud.source_query_list_by_area(area.code)),
         len(await research_crud.research_list_with_group()),
     )
 

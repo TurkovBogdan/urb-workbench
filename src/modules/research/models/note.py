@@ -6,8 +6,8 @@ conclusion, a guess, an open question and a decision distinct — the schema wor
 ``title`` / ``description`` are cut by the CRUD, ``body`` has no limit. A note belongs to its
 research only; the order is chronological (``created_at``).
 
-Coded ``RESEARCHNOTE@`` and kept in a table of its own: a task note (``TASK_NOTE@``) is a document
-of its task, which has no kind and refuses what is longer than its limits.
+Coded ``RESEARCH_NOTE@`` and kept in a table of its own: a task note (``TASK_NOTE@``) is a
+document of its task, which has no kind and refuses what is longer than its limits.
 """
 
 from __future__ import annotations

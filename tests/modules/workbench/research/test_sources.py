@@ -54,7 +54,7 @@ async def _seed(call, engines, n: int = 2, *, fetched: bool = True):
 
 
 async def _status(code: str) -> str:
-    doc, _ = await source_document_crud.source_document_get(code.removeprefix("SOURCE@"), include_deleted=True)
+    doc, _ = await source_document_crud.source_document_get(code.removeprefix("RESEARCH_SOURCE@"), include_deleted=True)
     return doc.status
 
 
@@ -63,7 +63,7 @@ async def _force_status(code: str, status: str) -> None:
     async with write_scope() as s:
         await s.execute(
             update(ResearchSourceDocument)
-            .where(ResearchSourceDocument.code == code.removeprefix("SOURCE@"))
+            .where(ResearchSourceDocument.code == code.removeprefix("RESEARCH_SOURCE@"))
             .values(status=status)
         )
 
@@ -77,7 +77,7 @@ async def test_a_run_returns_its_sources_pending_in_the_order_of_the_results(cal
     assert [set(source) for source in sources] == [_FOUND_KEYS, _FOUND_KEYS]
     assert [source["url"] for source in sources] == _urls(2)
     assert {source["status"] for source in sources} == {"pending"}
-    assert all(source["code"].startswith("SOURCE@") for source in sources)
+    assert all(source["code"].startswith("RESEARCH_SOURCE@") for source in sources)
 
 
 async def test_a_page_that_did_not_come_gives_an_error_source_without_a_body(call, engines):
@@ -100,7 +100,7 @@ async def test_a_run_names_the_search_it_recorded_and_how_it_ended(call, engines
     assert set(run) == _RUN_KEYS
     assert (run["status"], run["error"], len(run["sources"])) == ("done", None, 1)
     [search] = (await call("query_search_list", code=area))["result"]
-    assert run["code"] == search["code"] and run["code"].startswith("QUERY@")
+    assert run["code"] == search["code"] and run["code"].startswith("RESEARCH_QUERY@")
 
 
 async def test_a_failed_search_engine_answers_error_with_the_reason_and_records_the_search(call, engines):
@@ -161,7 +161,7 @@ async def test_a_missing_or_trashed_area_is_refused_before_the_network(call, eng
     research, area = await _area(call)
     await call("delete", code=area)
 
-    for code in (f"AREA@{MISSING}", area):
+    for code in (f"RESEARCH_AREA@{MISSING}", area):
         with pytest.raises(ToolError, match=f"Area {code} not found"):
             await call("query_search_run", area_code=code, query="q")
 
@@ -176,7 +176,7 @@ async def test_an_area_deleted_during_its_run_is_not_found_and_nothing_is_record
     «not found», and no search of the run is left for a restore to bring back."""
     research, area = await _area(call)
     engines(
-        TrashingFinder(area.removeprefix("AREA@"), hits(*_urls(1)), hard=hard),
+        TrashingFinder(area.removeprefix("RESEARCH_AREA@"), hits(*_urls(1)), hard=hard),
         FetchStub(pages={_urls(1)[0]: FetchOutcome(content="# b")}),
     )
 
@@ -194,15 +194,15 @@ async def test_query_search_list_goes_by_area_and_by_research(call, engines):
 
     assert by_area == by_research
     assert [set(row) for row in by_area] == [_SEARCH_KEYS]
-    assert by_area[0]["area_code"] == area and by_area[0]["code"].startswith("QUERY@")
+    assert by_area[0]["area_code"] == area and by_area[0]["code"].startswith("RESEARCH_QUERY@")
     assert (by_area[0]["status"], by_area[0]["error"]) == ("done", None)
-    with pytest.raises(ToolError, match=f"Area AREA@{MISSING} not found"):
-        await call("query_search_list", code=f"AREA@{MISSING}")
+    with pytest.raises(ToolError, match=f"Area RESEARCH_AREA@{MISSING} not found"):
+        await call("query_search_list", code=f"RESEARCH_AREA@{MISSING}")
 
 
-@pytest.mark.parametrize("code", [f"SOURCE@{MISSING}", MISSING])
+@pytest.mark.parametrize("code", [f"RESEARCH_SOURCE@{MISSING}", MISSING])
 async def test_query_search_list_refuses_another_type_and_a_bare_code(call, code):
-    with pytest.raises(ToolError, match="AREA@ or RESEARCH@"):
+    with pytest.raises(ToolError, match="RESEARCH_AREA@ or RESEARCH@"):
         await call("query_search_list", code=code)
 
 
@@ -294,9 +294,9 @@ async def test_sources_list_refuses_a_status_it_does_not_know(call, engines, sta
         await call("sources_list", code=research, status=status)
 
 
-@pytest.mark.parametrize("code", [f"RESEARCHNOTE@{MISSING}", f"SOURCE@{MISSING}", MISSING])
+@pytest.mark.parametrize("code", [f"RESEARCH_NOTE@{MISSING}", f"RESEARCH_SOURCE@{MISSING}", MISSING])
 async def test_sources_list_refuses_what_is_not_a_level(call, code):
-    with pytest.raises(ToolError, match="RESEARCH@ / AREA@ / QUERY@"):
+    with pytest.raises(ToolError, match="RESEARCH@ / RESEARCH_AREA@ / RESEARCH_QUERY@"):
         await call("sources_list", code=code)
 
 
@@ -311,7 +311,7 @@ async def test_source_get_reads_the_material_and_hides_the_way_up(call, engines)
 
 
 async def test_a_missing_source_is_not_found(call):
-    code = f"SOURCE@{MISSING}"
+    code = f"RESEARCH_SOURCE@{MISSING}"
     with pytest.raises(ToolError, match=f"Source {code} not found"):
         await call("source_get", source_code=code)
     with pytest.raises(ToolError, match=f"Source {code} not found"):
@@ -514,15 +514,15 @@ async def test_refetch_names_each_fruitless_code_and_still_does_the_rest(call, e
 
     report = await call(
         "sources_refetch",
-        codes=[f"SOURCE@{MISSING}", f"WEB_PAGE@{MISSING}", f"RESEARCHNOTE@{MISSING}", MISSING, f"AREA@{MISSING}", research],
+        codes=[f"RESEARCH_SOURCE@{MISSING}", f"WEB_PAGE@{MISSING}", f"RESEARCH_NOTE@{MISSING}", MISSING, f"RESEARCH_AREA@{MISSING}", research],
     )
 
     assert report["skipped"] == [
-        {"code": f"SOURCE@{MISSING}", "reason": "not_found"},
+        {"code": f"RESEARCH_SOURCE@{MISSING}", "reason": "not_found"},
         {"code": f"WEB_PAGE@{MISSING}", "reason": "not_a_source_code"},
-        {"code": f"RESEARCHNOTE@{MISSING}", "reason": "not_a_source_code"},
+        {"code": f"RESEARCH_NOTE@{MISSING}", "reason": "not_a_source_code"},
         {"code": MISSING, "reason": "not_a_source_code"},
-        {"code": f"AREA@{MISSING}", "reason": "not_found"},
+        {"code": f"RESEARCH_AREA@{MISSING}", "reason": "not_found"},
     ]
     assert [(row["code"], row["status"]) for row in report["sources"]] == [(broken[0]["code"], "pending")]
 

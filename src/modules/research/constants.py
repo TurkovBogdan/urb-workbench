@@ -8,15 +8,15 @@ a snapshot — and the schema test holds the two in step.
 from __future__ import annotations
 
 # The database holds the bare hex code; the type word is added on output and stripped on input
-# (``research.codes``). A group and a note carry the module in their word, as a task group
-# (``TASK_GROUP@``) and a task note (``TASK_NOTE@``) carry theirs: one installation reads every
-# code of every module in one vocabulary.
-GROUP_CODE_PREFIX = "RESEARCHGROUP"
+# (``research.codes``). A word names its system before the entity, as ``WEB_SEARCH@`` and
+# ``TASK_GROUP@`` do: one installation reads every code of every module in one vocabulary, and an
+# agent connected to several servers tells a research's group or note from a task's by the word.
+GROUP_CODE_PREFIX = "RESEARCH_GROUP"
 RESEARCH_CODE_PREFIX = "RESEARCH"
-AREA_CODE_PREFIX = "AREA"
-NOTE_CODE_PREFIX = "RESEARCHNOTE"
-SOURCE_QUERY_CODE_PREFIX = "QUERY"
-SOURCE_DOCUMENT_CODE_PREFIX = "SOURCE"
+AREA_CODE_PREFIX = "RESEARCH_AREA"
+NOTE_CODE_PREFIX = "RESEARCH_NOTE"
+SOURCE_QUERY_CODE_PREFIX = "RESEARCH_QUERY"
+SOURCE_DOCUMENT_CODE_PREFIX = "RESEARCH_SOURCE"
 # The width every entity code of the project has: an agent retypes a code into every body it
 # writes, and ten hex chars are where a one-char typo stops landing on a live row.
 CODE_LEN = 10

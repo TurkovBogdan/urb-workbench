@@ -4,9 +4,9 @@
  * The content is written by the agent through the research MCP server; the person owns the groups,
  * the names and descriptions, the group of a research and the trash. The hierarchy: research →
  * area → source query (a search of the area) → source (a page the search found); notes hang on the
- * research. Codes come with their type word (`RESEARCHGROUP@`, `RESEARCH@`, `AREA@`,
- * `RESEARCHNOTE@`, `QUERY@`, `SOURCE@`); a run and a page are web search's `WEB_SEARCH@` /
- * `WEB_PAGE@`.
+ * research. Codes come with their type word (`RESEARCH_GROUP@`, `RESEARCH@`, `RESEARCH_AREA@`,
+ * `RESEARCH_NOTE@`, `RESEARCH_QUERY@`, `RESEARCH_SOURCE@`); a run and a page are web search's
+ * `WEB_SEARCH@` / `WEB_PAGE@`.
  * Dates come in the SQL format `shared/utils/date` formats.
  */
 
@@ -210,7 +210,7 @@ const seg = (code: string) => encodeURIComponent(code)
 // The pseudo-group "No group": the group word with an empty hash. It is the address of its page
 // (the same route as a real group), and the backend's list reads an empty `group_code` as "in no
 // group".
-export const UNGROUPED_CODE = 'RESEARCHGROUP@'
+export const UNGROUPED_CODE = 'RESEARCH_GROUP@'
 
 export async function listResearches(
   params: ListResearchesParams,

@@ -37,7 +37,7 @@ const listViewCodec: Codec<ListView> = {
 // visit's and do not.
 //
 // The group comes from two sides, and the roles differ:
-//   groupCode   — the page's context, from the address (`/research/researches/RESEARCHGROUP@…`).
+//   groupCode   — the page's context, from the address (`/research/researches/RESEARCH_GROUP@…`).
 //                 Not cleared with the filters and not a filter: the group's page is the group.
 //   groupFilter — the person's pick in the registry's filter panel. An ordinary filter.
 // They never meet (they belong to different pages), and the context outweighs the pick.

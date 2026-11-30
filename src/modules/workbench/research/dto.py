@@ -228,8 +228,9 @@ class AgentSourceDocumentDetail(BaseModel):
     updated_at: DatetimeUTCStr
 
 
-# The outcome of query_search_run: the search it recorded — ``code`` is the QUERY@ that sources_list
-# and query_search_list take, so no search has to be matched by order — and how its run ended.
+# The outcome of query_search_run: the search it recorded — ``code`` is the RESEARCH_QUERY@ that
+# sources_list and query_search_list take, so no search has to be matched by order — and how its
+# run ended.
 # ``done`` — the engine answered, and ``sources`` is what it found, empty when it found nothing;
 # ``error`` — the engine failed, ``error`` says why, and there are no sources: a failure must never
 # read as an empty result.

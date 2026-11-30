@@ -499,7 +499,7 @@
 /* The research section: a group `category` and a research `telescope` (the sidebar), a note
    `notes` and a source `world-search` (the registry's search scopes), an area `target` (its brief
    is an objective) and an area's search `list-search`. */
-.md-body .md-ref--researchgroup {
+.md-body .md-ref--research_group {
   --md-ref-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h6v6h-6l0 -6'/%3E%3Cpath d='M14 4h6v6h-6l0 -6'/%3E%3Cpath d='M4 14h6v6h-6l0 -6'/%3E%3Cpath d='M14 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'/%3E%3C/svg%3E");
 }
 
@@ -507,19 +507,19 @@
   --md-ref-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21l6 -5l6 5'/%3E%3Cpath d='M12 13v8'/%3E%3Cpath d='M3.294 13.678l.166 .281c.52 .88 1.624 1.265 2.605 .91l14.242 -5.165a1.023 1.023 0 0 0 .565 -1.456l-2.62 -4.705a1.087 1.087 0 0 0 -1.447 -.42l-.056 .032l-12.694 7.618c-1.02 .613 -1.357 1.897 -.76 2.905l-.001 0'/%3E%3Cpath d='M14 5l3 5.5'/%3E%3C/svg%3E");
 }
 
-.md-body .md-ref--area {
+.md-body .md-ref--research_area {
   --md-ref-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0'/%3E%3Cpath d='M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0'/%3E%3Cpath d='M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'/%3E%3C/svg%3E");
 }
 
-.md-body .md-ref--researchnote {
+.md-body .md-ref--research_note {
   --md-ref-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14'/%3E%3Cpath d='M9 7l6 0'/%3E%3Cpath d='M9 11l6 0'/%3E%3Cpath d='M9 15l4 0'/%3E%3C/svg%3E");
 }
 
-.md-body .md-ref--query {
+.md-body .md-ref--research_query {
   --md-ref-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 15a4 4 0 1 0 8 0a4 4 0 1 0 -8 0'/%3E%3Cpath d='M18.5 18.5l2.5 2.5'/%3E%3Cpath d='M4 6h16'/%3E%3Cpath d='M4 12h4'/%3E%3Cpath d='M4 18h4'/%3E%3C/svg%3E");
 }
 
-.md-body .md-ref--source {
+.md-body .md-ref--research_source {
   --md-ref-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 0 -9 9'/%3E%3Cpath d='M3.6 9h16.8'/%3E%3Cpath d='M3.6 15h7.9'/%3E%3Cpath d='M11.5 3a17 17 0 0 0 0 18'/%3E%3Cpath d='M12.5 3a16.984 16.984 0 0 1 2.574 8.62'/%3E%3Cpath d='M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'/%3E%3Cpath d='M20.2 20.2l1.8 1.8'/%3E%3C/svg%3E");
 }
 

@@ -6,8 +6,8 @@ out), ``expectations`` (the shape of the result); and ``body`` — the synthesis
 are ordered by ``created_at``. The title, the description and each field of the brief are cut by
 the CRUD, not refused; the body has no limit.
 
-Coded ``AREA@``. An area holds its searches and their sources; a purged research takes its areas
-with it (``ON DELETE CASCADE``), a soft-deleted one marks them with its own deletion.
+Coded ``RESEARCH_AREA@``. An area holds its searches and their sources; a purged research takes its
+areas with it (``ON DELETE CASCADE``), a soft-deleted one marks them with its own deletion.
 """
 
 from __future__ import annotations

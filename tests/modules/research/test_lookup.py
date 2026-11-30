@@ -38,11 +38,13 @@ _HANDLERS = (group_preview, research_preview, area_preview, note_preview, query_
 # A key of ``tree()`` → the type word of its code and the segment of its page.
 _WORDS = {
     "research": ("RESEARCH", "researches"),
-    "area": ("AREA", "areas"),
-    "note": ("RESEARCHNOTE", "notes"),
-    "query": ("QUERY", "queries"),
-    "document": ("SOURCE", "sources"),
+    "area": ("RESEARCH_AREA", "areas"),
+    "note": ("RESEARCH_NOTE", "notes"),
+    "query": ("RESEARCH_QUERY", "queries"),
+    "document": ("RESEARCH_SOURCE", "sources"),
 }
+# The same keys under the words the codes had before they took ``RESEARCH_``.
+_RETIRED_WORDS = {"area": "AREA", "note": "RESEARCHNOTE", "query": "QUERY", "document": "SOURCE"}
 
 
 @pytest.fixture
@@ -68,12 +70,12 @@ def _select_counter(db):
 
 async def test_configure_answers_for_the_six_words_and_declares_the_six_entities(db, configured):
     assert {kind.prefix for kind in lookup_registry.registered_types()} == {
-        "RESEARCHGROUP",
+        "RESEARCH_GROUP",
         "RESEARCH",
-        "AREA",
-        "RESEARCHNOTE",
-        "QUERY",
-        "SOURCE",
+        "RESEARCH_AREA",
+        "RESEARCH_NOTE",
+        "RESEARCH_QUERY",
+        "RESEARCH_SOURCE",
     }
     assert {entity.name for entity in change_entities.declared_entities()} == {
         "research.group",
@@ -92,13 +94,13 @@ async def test_the_executor_answers_every_word_found_deleted_or_missing(db, conf
     await research_crud.research_delete(gone["research"])
     gone_group = await group_crud.group_create(title="Удалённая")
     await group_crud.group_delete(gone_group.code)
-    found = [f"RESEARCHGROUP@{group.code}"] + [f"{word}@{live[key]}" for key, (word, _) in _WORDS.items()]
-    deleted = [f"RESEARCHGROUP@{gone_group.code}"] + [f"{word}@{gone[key]}" for key, (word, _) in _WORDS.items()]
-    missing = [f"{word}@{MISSING}" for word in ("RESEARCHGROUP", *(word for word, _ in _WORDS.values()))]
+    found = [f"RESEARCH_GROUP@{group.code}"] + [f"{word}@{live[key]}" for key, (word, _) in _WORDS.items()]
+    deleted = [f"RESEARCH_GROUP@{gone_group.code}"] + [f"{word}@{gone[key]}" for key, (word, _) in _WORDS.items()]
+    missing = [f"{word}@{MISSING}" for word in ("RESEARCH_GROUP", *(word for word, _ in _WORDS.values()))]
 
     records = {record.code: record for record in await engine.preview(found + deleted + missing, _FILTERS)}
 
-    pages = [f"/research/researches/RESEARCHGROUP@{group.code}"] + [
+    pages = [f"/research/researches/RESEARCH_GROUP@{group.code}"] + [
         f"/research/{segment}/{word}@{live[key]}" for key, (word, segment) in _WORDS.items()
     ]
     assert [(records[code].link, records[code].error) for code in found] == [(page, None) for page in pages]
@@ -109,12 +111,24 @@ async def test_the_executor_answers_every_word_found_deleted_or_missing(db, conf
     }
 
 
+async def test_a_retired_word_is_not_found_even_over_a_live_row(db, configured):
+    """The words before ``RESEARCH_`` name nothing now: the lookup knows no such type and answers
+    ``not_found``, never the row the hash still names."""
+    group = await group_crud.group_create(title="Полка")
+    live = await tree(group_code=group.code)
+    retired = [f"RESEARCHGROUP@{group.code}"] + [f"{word}@{live[key]}" for key, word in _RETIRED_WORDS.items()]
+
+    records = await engine.preview(retired, _FILTERS)
+
+    assert {record.code: record.error.code for record in records} == {code: Miss.NOT_FOUND for code in retired}
+
+
 async def test_a_batch_through_the_executor_costs_one_select_per_word_however_long(db, configured):
     """Twelve trees, their misses mixed in: what one code of each word costs."""
     branches = [await tree(f"R{index}", url=f"https://example.test/{index}") for index in range(12)]
     groups = [await group_crud.group_create(title=f"G{index}") for index in range(12)]
     await research_crud.research_delete(branches[0]["research"])
-    by_word = {"RESEARCHGROUP": [f"RESEARCHGROUP@{row.code}" for row in groups] + [f"RESEARCHGROUP@{MISSING}"]}
+    by_word = {"RESEARCH_GROUP": [f"RESEARCH_GROUP@{row.code}" for row in groups] + [f"RESEARCH_GROUP@{MISSING}"]}
     for key, (word, _) in _WORDS.items():
         by_word[word] = [f"{word}@{branch[key]}" for branch in branches] + [f"{word}@{MISSING}"]
 
@@ -159,10 +173,10 @@ async def test_the_entities_with_a_title_preview_by_their_own_fields(db):
     }
 
     assert {kind: (p.title, p.description, p.link) for kind, p in previews.items()} == {
-        "group": ("Полка", "про всё", f"/research/researches/RESEARCHGROUP@{group.code}"),
+        "group": ("Полка", "про всё", f"/research/researches/RESEARCH_GROUP@{group.code}"),
         "research": ("Иссл", "о чём", f"/research/researches/RESEARCH@{research.code}"),
-        "area": ("Область", "часть", f"/research/areas/AREA@{area.code}"),
-        "note": ("Мысль", "d", f"/research/notes/RESEARCHNOTE@{note.code}"),
+        "area": ("Область", "часть", f"/research/areas/RESEARCH_AREA@{area.code}"),
+        "note": ("Мысль", "d", f"/research/notes/RESEARCH_NOTE@{note.code}"),
     }
 
 
@@ -178,7 +192,7 @@ async def test_a_search_previews_by_its_query_and_its_area(db):
     assert (first.title, first.description, first.link) == (
         "как оно работает",
         "Область",
-        f"/research/queries/QUERY@{branch['query']}",
+        f"/research/queries/RESEARCH_QUERY@{branch['query']}",
     )
     assert len(result[long.code].title) == 160 and result[long.code].title.endswith("…")
 
@@ -194,7 +208,7 @@ async def test_a_source_previews_by_its_page_title_or_url(db):
         "Страница",
         "https://example.test/a",
     )
-    assert result[branch["document"]].link == f"/research/sources/SOURCE@{branch['document']}"
+    assert result[branch["document"]].link == f"/research/sources/RESEARCH_SOURCE@{branch['document']}"
     assert (result[bare.code].title, result[bare.code].description) == (
         "https://example.test/untitled",
         "https://example.test/untitled",
@@ -253,4 +267,4 @@ async def test_a_source_whose_page_is_gone_still_previews(db):
 
     preview = (await source_preview([orphan.code], {}))[orphan.code]
 
-    assert isinstance(preview, Preview) and preview.link == f"/research/sources/SOURCE@{orphan.code}"
+    assert isinstance(preview, Preview) and preview.link == f"/research/sources/RESEARCH_SOURCE@{orphan.code}"
