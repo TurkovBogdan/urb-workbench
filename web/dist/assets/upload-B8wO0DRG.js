@@ -1,1 +1,0 @@
-import{bP as r,C as s,c as t}from"./index-CFQEk4eT.js";const l=r({prefix:"/storage",origin:"",headers:{[t]:s}}),p="core_storage_upload.file.too_large";function _(e,a,o={}){return l("/upload",a,{...o,query:{holder:e,filename:a.name}})}export{p as F,_ as u};

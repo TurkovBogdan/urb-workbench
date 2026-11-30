@@ -1,1 +1,0 @@
-import{d9 as n,d4 as l,d8 as o,db as s,et as u,dp as d,dz as f}from"./index-CFQEk4eT.js";const e=f(null);function c(){return e}function r(t){const a=d(!1);n(()=>{a.value=!0}),l(()=>{a.value=!0}),o(()=>{a.value=!1}),s(()=>{a.value=!1}),u(()=>{a.value&&(e.value=t())})}export{c as d,r as u};

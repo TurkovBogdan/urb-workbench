@@ -112,7 +112,7 @@ TAIL = "0123456789ab"
         ("AREA@{}" + TAIL, "area", "RESEARCH_AREA@{}"),
         ("NOTE@{}" + TAIL, "research_note", "RESEARCH_NOTE@{}"),
         ("WEB_PAGE@{}" + TAIL, "web_page", "WEB_PAGE@{}"),
-        ("TASK@{}abc", "task", "TASK@{}"),
+        ("TASK@{}" + TAIL, "task", "TASK@{}"),
         ("IMAGE@{}" + TAIL, "file", "IMAGE@{}"),
     ],
 )
@@ -145,11 +145,19 @@ async def test_a_long_code_is_shortened_to_its_first_ten_under_any_word(
         "RESEARCH@A000000002" + TAIL,
         "MAIL@CE747AFC74714B881822DC",
         "INTERCOM@215476750827450",
+        # Text stuck to a code of this installation: a hex run of any length but 22 is not a code.
+        "see TASK@A000000002Added the plan",
+        "TASK@A0000000021. First item",
+        "TASK@A0000000022026-11-30",
+        "TASK@A000000002FILE@A000000007",
+        "NOTE@A000000006Added",
+        "CODEX@A000000009Fix",
     ],
 )
 async def test_a_reference_the_map_does_not_answer_stays(world, copies, text):
     """An unknown code, a half-typed one, a current word, a glued word, a hash of another kind, a
-    long code whose first ten name nothing here or another entity, a code of another service."""
+    long code whose first ten name nothing here or another entity, a code of another service, and
+    text stuck to a code."""
     await set_texts("tasks.task", (world.task,), context=text)
 
     pieces = await walk(await runs.run_start(), kinds=["tasks.task"])
@@ -442,3 +450,43 @@ async def test_a_row_purged_between_the_read_and_the_write_is_not_counted(
     piece = await runs.run_piece(run.code, "tasks.journal", limit=10)
 
     assert (piece.processed, piece.fixed, piece.written) == (1, 0, {Written.GONE: 1})
+
+
+def _edited_after_the_read(monkeypatch, kind: str, key: tuple[str, ...], **texts: str) -> None:
+    """The piece reads its rows, then someone writes to one before the run gets to it."""
+    real_piece = runs.text_piece
+
+    async def piece_then_edit(text_kind, *, after, limit):
+        rows = await real_piece(text_kind, after=after, limit=limit)
+        await set_texts(kind, key, **texts)
+        return rows
+
+    monkeypatch.setattr(runs, "text_piece", piece_then_edit)
+
+
+async def test_an_edit_made_after_the_piece_was_read_is_kept(world, copies, monkeypatch):
+    """The agent appends to the progress while the piece is being written: the row is read again
+    right before its own write, so the new line is rewritten rather than lost."""
+    await set_texts("tasks.task", (world.task,), progress=f"- NOTE@{world.note}")
+    run = await runs.run_start()
+    appended = f"- NOTE@{world.note}\n- STAGE@{world.stage} done"
+    _edited_after_the_read(monkeypatch, "tasks.task", (world.task,), progress=appended)
+
+    piece = await runs.run_piece(run.code, "tasks.task", limit=10)
+
+    progress = (await texts_of("tasks.task", (world.task,)))["progress"]
+    assert progress == f"- TASK_NOTE@{world.note}\n- TASK_STAGE@{world.stage} done"
+    assert piece.fixed == 2
+
+
+async def test_a_page_text_fetched_after_the_piece_was_read_is_kept(world, copies, monkeypatch):
+    """The retry task stores a new text of the page meanwhile: the run rewrites that one."""
+    await set_texts("web_search.page", (world.web_page,), body=f"old PAGE@{world.web_page}")
+    run = await runs.run_start()
+    refetched = f"new SOURCE@{world.source}"
+    _edited_after_the_read(monkeypatch, "web_search.page", (world.web_page,), body=refetched)
+
+    await runs.run_piece(run.code, "web_search.page", limit=10)
+
+    body = (await texts_of("web_search.page", (world.web_page,)))["body"]
+    assert body == f"new RESEARCH_SOURCE@{world.source}"

@@ -162,11 +162,22 @@ def test_a_long_code_of_another_entity_stays_under_a_current_word(word, holder):
     assert _resolve(word, LONG, _map(**{SHORTENED: holder})) is None
 
 
-@pytest.mark.parametrize("code", ["3F2A9C01B70", "3F2A9C01B7ABC", "3F2A9C01B7" + "0" * 12])
-def test_a_code_of_any_length_past_ten_is_read_by_its_first_ten(code):
-    code_map = _map(**{code.upper(): "TASK_NOTE", CODE: "TASK_NOTE"})
+def test_a_22_character_code_is_read_by_its_first_ten():
+    code_map = _map(**{CODE: "TASK_NOTE"})
 
-    assert _resolve("NOTE", code, code_map) == f"TASK_NOTE@{CODE}"
+    assert _resolve("NOTE", CODE + "0" * 12, code_map) == f"TASK_NOTE@{CODE}"
+
+
+@pytest.mark.parametrize(
+    "code", ["3F2A9C01B70", "3F2A9C01B7ABC", "3F2A9C01B7ADDED", CODE + "0" * 11, CODE + "0" * 13]
+)
+@pytest.mark.parametrize("word", ["NOTE", "TASK_NOTE"])
+def test_a_hex_run_of_another_length_past_ten_stays(code, word):
+    """A code with text stuck to it — ``TASK@…Added`` — is not a long code: cut to ten, the
+    text would go with it."""
+    code_map = _map(**{CODE: "TASK_NOTE", code.upper(): "TASK_NOTE"})
+
+    assert _resolve(word, code, code_map) is None
 
 
 @pytest.mark.parametrize("code", ["3F2A9C01B", "3F"])

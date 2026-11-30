@@ -36,7 +36,7 @@ from src.modules.content_repair.constants import (
     MODULE_NAME,
     RUN_CODE_LEN,
 )
-from src.modules.content_repair.crud.texts import TextRow, text_count, text_piece
+from src.modules.content_repair.crud.texts import TextRow, text_count, text_piece, text_row
 from src.modules.content_repair.kinds import KINDS, Key, TextKind, Written, column_width
 from src.modules.content_repair.references import reference_pattern, rewrite
 from src.modules.content_repair.words import OLD_WORDS, resolve
@@ -194,14 +194,24 @@ async def _repair(
     skipped: list[SkippedText] = []
     written: dict[Written, int] = {}
     for row in rows:
-        texts, references, row_skipped = _rewritten(run, kind, row)
-        skipped.extend(row_skipped)
-        if not texts:
+        first_look = _rewritten(run, kind, row)
+        if not first_look.texts:
+            skipped.extend(first_look.skipped)
             continue
-        outcome = await kind.write(row.key, texts)
+        # The piece was read before its rows are written one by one: the row is read again right
+        # before its own write, so an edit made meanwhile is rewritten, not overwritten.
+        fresh = await text_row(kind, row.key)
+        if fresh is None:
+            written[Written.GONE] = written.get(Written.GONE, 0) + 1
+            continue
+        current = _rewritten(run, kind, fresh)
+        skipped.extend(current.skipped)
+        if not current.texts:
+            continue
+        outcome = await kind.write(row.key, current.texts)
         written[outcome] = written.get(outcome, 0) + 1
         if outcome is not Written.GONE:
-            fixed += references
+            fixed += current.references
     for text in skipped:
         _LOG.warning(
             "content repair %s: %s %s.%s left as it was — %d characters after the rewrite, the "
@@ -216,12 +226,17 @@ async def _repair(
     return fixed, skipped, written
 
 
-def _rewritten(
-    run: Run, kind: TextKind, row: TextRow
-) -> tuple[dict[str, str], int, list[SkippedText]]:
-    """The row's texts that change, how many references they rewrite, and the ones that would
-    not fit their column."""
+@dataclass(frozen=True)
+class _Rewrite:
+    """A row's texts that change, how many references they rewrite, and the texts that would not
+    fit their column."""
 
+    texts: dict[str, str]
+    references: int
+    skipped: list[SkippedText]
+
+
+def _rewritten(run: Run, kind: TextKind, row: TextRow) -> _Rewrite:
     def resolver(word: str, code: str) -> str | None:
         return resolve(word, code, home=kind.module, code_map=run.code_map)
 
@@ -242,7 +257,7 @@ def _rewritten(
             continue
         texts[column.key] = new_text
         references += count
-    return texts, references, skipped
+    return _Rewrite(texts, references, skipped)
 
 
 def _codes(kind: TextKind, key: Key) -> tuple[str, ...]:
