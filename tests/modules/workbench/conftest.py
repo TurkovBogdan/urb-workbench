@@ -16,6 +16,10 @@ hand the bytes to, and the answer to the PUT that completes a request.
 created without a workspace. The row is created by the ``workspace`` module's CRUD — the path the
 application takes.
 
+``_registered_words`` gives every test the installation's code words in ``core_lookup``, where both
+servers read a code's type word (``workbench.codes``): without them every code is one that does not
+exist. A test that adds a type registers it there itself.
+
 ``mcp``/``call`` bring the ``workbench`` MCP server up in-memory: tools are called exactly as the
 agent sees them (``@`` prefixes in codes, DTOs, ``ToolError`` errors). This client has no HTTP
 request, so every call in a test shares one session — the common local key (``session.py``).
@@ -49,6 +53,11 @@ from src.modules.workspace.crud.workspace import workspace_create
 
 # The installation key these tests run with: an answer to the agent must never carry it.
 SECRETS_KEY = "test-secrets-key-not-for-production-0000000"
+
+
+@pytest.fixture(autouse=True)
+def _registered_words(code_words) -> None:
+    """The code words the assembled app registers, in a lookup registry of the test's own."""
 
 
 @pytest.fixture

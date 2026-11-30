@@ -1,4 +1,5 @@
-"""Constants of the file storage: code length, column widths, file categories, defaults.
+"""Constants of the file storage: code length, the words of a file's code, column widths, file
+categories, defaults.
 
 Widths live here, not in the models, because the tests build the schema with ``create_all``
 from the models while the migrations spell the same widths out as numbers — a revision is a
@@ -8,6 +9,12 @@ snapshot of its date. Keeping the source of the numbers in one file keeps the tw
 from __future__ import annotations
 
 CODE_LEN = 10
+
+# The words a file's code is written with outside the storage: a link, and a picture shown in its
+# place — one file under either. The storage takes and returns bare codes; whoever shows a code puts
+# the word on and takes it from here, since a second declaration of a word drifts from the first.
+FILE_CODE_PREFIX = "FILE"
+IMAGE_CODE_PREFIX = "IMAGE"
 
 # The one place that names the module's log channel.
 LOG_CHANNEL = "core_storage"
@@ -89,10 +96,12 @@ __all__ = [
     "CODE_ATTEMPTS",
     "CODE_LEN",
     "EXTENSION_MAX",
+    "FILE_CODE_PREFIX",
     "FILE_MODE",
     "FILE_TYPES",
     "FILE_TYPE_OTHER",
     "HEAD_SIZE",
+    "IMAGE_CODE_PREFIX",
     "MAX_FILE_SIZE_MB_DEFAULT",
     "MIME_MAX",
     "ORIGINAL_FILENAME_MAX",

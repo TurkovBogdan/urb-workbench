@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import re
 
+from src.modules.core_lookup import registered_types
+from src.modules.core_storage.constants import FILE_CODE_PREFIX, IMAGE_CODE_PREFIX
 from src.modules.core_transfer.container import ArchiveFormat
 from src.modules.core_transfer.refs import ReferenceScheme
-from src.modules.handbook.constants import FILE_CODE_PREFIX, HANDBOOK_CODE_PREFIX
+from src.modules.handbook.constants import HANDBOOK_CODE_PREFIX
 
 ENTITY_HANDBOOK = "handbook"
 ENTITY_PAGES = "pages"
@@ -28,7 +30,6 @@ HANDBOOK_ARCHIVE = ArchiveFormat(
 )
 
 UPLOAD_CONSUMER = "handbook"
-IMAGE_WORD = "IMAGE"
 
 
 def rows_entry(entity: str) -> str:
@@ -49,22 +50,21 @@ def file_entry(code: str, extension: str) -> str:
 
 # A handbook and its pages share one word and one code space.
 REFERENCES = ReferenceScheme(
-    [HANDBOOK_CODE_PREFIX, FILE_CODE_PREFIX], aliases={IMAGE_WORD: FILE_CODE_PREFIX}
+    [HANDBOOK_CODE_PREFIX, FILE_CODE_PREFIX], aliases={IMAGE_CODE_PREFIX: FILE_CODE_PREFIX}
 )
 
-OUTSIDE_REFERENCES = ReferenceScheme(
-    [
-        HANDBOOK_CODE_PREFIX,
-        FILE_CODE_PREFIX,
-        "TASK",
-        "TASK_STAGE",
-        "TASK_JOURNAL",
-        "TASK_NOTE",
-        "TASK_GROUP",
-        "WORKSPACE",
-    ],
-    aliases={IMAGE_WORD: FILE_CODE_PREFIX},
-)
+
+def outside_references() -> ReferenceScheme:
+    """Every word a text may point out of the archive with — named in the manifest, never followed.
+
+    The words are the lookup's: each module registers its own from ``configure()``, after this
+    file is imported, so the scheme is built when an export asks for it.
+    """
+    return ReferenceScheme(
+        [kind.prefix for kind in registered_types()],
+        aliases={IMAGE_CODE_PREFIX: FILE_CODE_PREFIX},
+    )
+
 
 HANDBOOK_TEXTS = ("title", "description")
 PAGE_TEXTS = ("title", "description")
@@ -86,7 +86,6 @@ __all__ = [
     "FILE_TEXTS",
     "HANDBOOK_ARCHIVE",
     "HANDBOOK_TEXTS",
-    "OUTSIDE_REFERENCES",
     "PAGE_TEXTS",
     "REASON_CODE_IS_HANDBOOK",
     "REASON_CODE_IS_PAGE",
@@ -99,6 +98,7 @@ __all__ = [
     "UPLOAD_CONSUMER",
     "file_entry",
     "handbook_body_entry",
+    "outside_references",
     "page_body_entry",
     "rows_entry",
 ]

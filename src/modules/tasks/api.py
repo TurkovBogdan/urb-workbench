@@ -55,11 +55,11 @@ from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from src.core.api import ApiError
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.tasks.codes import bare_code, tagged
 from src.modules.tasks.constants import (
     COLOR_MAX,
     DESCRIPTION_MAX,
-    FILE_CODE_PREFIX,
     FILE_DESCRIPTION_MAX,
     FILE_TITLE_MAX,
     GROUP_CODE_PREFIX,

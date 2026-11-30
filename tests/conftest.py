@@ -307,3 +307,25 @@ async def _dispose_engine_between_tests(request):
 def config() -> Config:
     """Test ``Config`` (in-memory SQLite; for a heavy test, its disposable PostgreSQL database)."""
     return Config()
+
+
+@pytest.fixture
+def code_words(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every code word of the installation in ``core_lookup``, registered the way the app does it —
+    by each module's ``configure()`` — into a registry of the test's own.
+
+    The agent surface and the transfer archives read a code's word in the lookup, and its registry
+    is process-wide: a type one test registers would reach the next. ``configure()`` also points
+    the file storage at the config's folder, and the checkout's ``.env`` names the stand's own; the
+    config here keeps it inside the test's folder.
+    """
+    from fastapi import FastAPI
+
+    from src.apps.app.modules import build_modules
+    from src.modules.core_lookup import registry
+
+    monkeypatch.setattr(registry, "_BY_WORD", {})
+    configured = Config(storage_path=str(tmp_path / "configured-storage"))
+    app = FastAPI()
+    for module in build_modules():
+        module.configure(app, configured)

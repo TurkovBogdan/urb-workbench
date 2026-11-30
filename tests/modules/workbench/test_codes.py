@@ -1,35 +1,77 @@
 """The type words of the agent surface: the installation's vocabulary and what lies outside it.
 
-``TYPE_WORDS`` is every word a module of the installation hands out; a code under any other word —
-a retired one, a typo — names nothing and is answered as a code that does not exist, with no hint
-of a current word. The vocabulary is a list kept by hand, so it is held equal to the words the
-assembled app registers in ``core_lookup``: a new type missing from it would be refused on every
-shared tool.
+The vocabulary is ``core_lookup``'s registry — every word a module of the installation registers
+from ``configure()``; the harness fills it the way the app does (``code_words``). A code under any
+other word — a retired one, a typo — names nothing and is answered as a code that does not exist,
+with no hint of a current word. A registered word of another type is a mixed-up argument, refused
+naming both types. The registry is asked on every call: a word registered after the modules were
+imported counts at once, and with nothing registered no word is known.
 """
 
 from __future__ import annotations
 
-import pytest
-from fastapi import FastAPI
+import re
 
-from src.core.config import Config
+import pytest
+
 from src.modules.core_lookup import registry
-from src.modules.workbench.codes import TYPE_WORDS, bare_code, code_prefix, known_code
+from src.modules.core_lookup.registry import LookupType, Miss, register_type, registered_types
+from src.modules.workbench.codes import bare_code, code_prefix, known_code, names_nothing
 
 pytestmark = pytest.mark.pure
 
 BARE = "A" * 10
 
 
-def test_the_vocabulary_is_every_word_the_assembled_app_registers(config: Config, monkeypatch):
-    from src.apps.app.modules import build_modules
+async def _no_preview(codes, filters):
+    return {code: Miss.NOT_FOUND for code in codes}
 
+
+def test_every_word_the_assembled_app_registers_is_known():
+    words = [kind.prefix for kind in registered_types()]
+    # A word of each module that registers some: the vocabulary is the app's, not an empty one.
+    one_per_module = {"WORKSPACE", "WEB_PAGE", "TASK_NOTE", "HANDBOOK", "RESEARCH_SOURCE", "IMAGE"}
+
+    assert one_per_module <= set(words)
+    for word in words:
+        code = f"{word}@{BARE}"
+        assert not names_nothing(code), word
+        assert code_prefix(code) == word
+        assert known_code(code) == code
+
+
+def test_a_registered_word_of_another_type_is_a_mixed_up_argument():
+    for word in (kind.prefix for kind in registered_types()):
+        expected = "HANDBOOK" if word == "TASK" else "TASK"
+        code = f"{word}@{BARE}"
+        refusal = (
+            rf"^Code {re.escape(repr(code))} is a {word}@ reference, but a {expected}@ code is "
+            r"expected here\. This is a wrong argument, not a missing row"
+        )
+
+        with pytest.raises(ValueError, match=refusal):
+            bare_code(code, expected)
+
+
+def test_a_word_registered_after_the_app_was_built_is_known_at_once():
+    code = f"widget@{BARE}"
+    assert names_nothing(code)
+
+    register_type(LookupType("WIDGET", _no_preview))
+
+    assert code_prefix(code) == "WIDGET"
+    assert known_code(code) == code
+    assert bare_code(code, "WIDGET") == BARE
+
+
+def test_with_nothing_registered_no_word_is_known(monkeypatch):
+    """Before the modules are configured the vocabulary is empty: no list to fall back on."""
     monkeypatch.setattr(registry, "_BY_WORD", {})
-    app = FastAPI()
-    for module in build_modules():
-        module.configure(app, config)
+    code = f"TASK@{BARE}"
 
-    assert TYPE_WORDS == {kind.prefix for kind in registry.registered_types()}
+    with pytest.raises(ValueError, match=rf"^{code} does not exist\.$"):
+        known_code(code)
+    assert known_code(BARE) == BARE
 
 
 @pytest.mark.parametrize("word", ["TASK", "task_note", "Web_Page", "IMAGE", "Research_Group"])

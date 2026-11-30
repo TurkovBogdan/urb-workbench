@@ -5,8 +5,9 @@ notes, and the files they hold — the binding rows and the bytes. What does not
 workspace (the import asks for them), the tree edge of the root (the import places it), deleted
 subtasks and notes. A file whose place was a note left behind stays in the task without a place.
 
-References out of the archive — to other tasks, groups, handbooks — are not followed: that would
-drag half the base along. They are named in the manifest instead.
+References out of the archive — to other tasks, groups, handbooks, researches, under any word the
+installation registers — are not followed: that would drag half the base along. They are named in
+the manifest instead.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from ulid import ULID
 
 from src.core.utils.date import datetime_to_agent
 from src.core.version import app_version
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_storage.services.files import file_path
 from src.modules.core_transfer.container import ArchiveWriter
 from src.modules.core_transfer.install import install_id
@@ -26,7 +28,6 @@ from src.modules.core_transfer.manifest import Manifest, ManifestRoot, ManifestS
 from src.modules.core_transfer.naming import archive_file_name
 from src.modules.core_transfer.rows import row_to_json
 from src.modules.tasks.constants import (
-    FILE_CODE_PREFIX,
     JOURNAL_CODE_PREFIX,
     NOTE_CODE_PREFIX,
     STAGE_CODE_PREFIX,
@@ -47,12 +48,12 @@ from src.modules.tasks.transfer.constants import (
     NOTE_DOCUMENT,
     NOTE_LINK,
     NOTE_TEXTS,
-    OUTSIDE_REFERENCES,
     STAGE_TEXTS,
     TASK_ARCHIVE,
     TASK_TEXTS,
     file_entry,
     note_body_entry,
+    outside_references,
     rows_entry,
 )
 from src.modules.tasks.models.note import TasksNote
@@ -183,9 +184,10 @@ async def export_task(code: str, path: Path) -> ExportedArchive:
 
 
 def _dangling(texts: list[str | None], present: dict[str, set[str]]) -> list[str]:
+    outside = outside_references()
     mentioned: set[tuple[str, str]] = set()
     for text in texts:
-        mentioned |= OUTSIDE_REFERENCES.collect(text)
+        mentioned |= outside.collect(text)
     return sorted(
         f"{word}@{code}" for word, code in mentioned if code not in present.get(word, set())
     )

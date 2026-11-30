@@ -12,12 +12,12 @@ from sqlalchemy import Column, Integer, MetaData, String, Table
 
 from src.core.database.types import timestamp
 from src.core.utils.date import utc_now
+from src.modules.core_lookup import registered_types
+from src.modules.core_storage.constants import FILE_CODE_PREFIX, IMAGE_CODE_PREFIX
 from src.modules.core_transfer.container import ArchiveFormat
 from src.modules.core_transfer.refs import ReferenceScheme
 from src.modules.tasks.constants import (
     CODE_LEN,
-    FILE_CODE_PREFIX,
-    GROUP_CODE_PREFIX,
     JOURNAL_CODE_PREFIX,
     NOTE_CODE_PREFIX,
     NOTE_DESCRIPTION_MAX,
@@ -103,28 +103,24 @@ NOTE_DOCUMENT = ArchivedHalf(
 )
 
 
-IMAGE_WORD = "IMAGE"
-
 # The words whose codes an import carries over: the archive holds each of these entities.
 REFERENCES = ReferenceScheme(
     [TASK_CODE_PREFIX, STAGE_CODE_PREFIX, JOURNAL_CODE_PREFIX, NOTE_CODE_PREFIX, FILE_CODE_PREFIX],
-    aliases={IMAGE_WORD: FILE_CODE_PREFIX},
+    aliases={IMAGE_CODE_PREFIX: FILE_CODE_PREFIX},
 )
 
-# Every word a text may point out of the archive with — named in the manifest, never followed.
-OUTSIDE_REFERENCES = ReferenceScheme(
-    [
-        TASK_CODE_PREFIX,
-        STAGE_CODE_PREFIX,
-        JOURNAL_CODE_PREFIX,
-        NOTE_CODE_PREFIX,
-        FILE_CODE_PREFIX,
-        GROUP_CODE_PREFIX,
-        "HANDBOOK",
-        "WORKSPACE",
-    ],
-    aliases={IMAGE_WORD: FILE_CODE_PREFIX},
-)
+
+def outside_references() -> ReferenceScheme:
+    """Every word a text may point out of the archive with — named in the manifest, never followed.
+
+    The words are the lookup's: each module registers its own from ``configure()``, after this
+    file is imported, so the scheme is built when an export asks for it.
+    """
+    return ReferenceScheme(
+        [kind.prefix for kind in registered_types()],
+        aliases={IMAGE_CODE_PREFIX: FILE_CODE_PREFIX},
+    )
+
 
 # The fields where a reference means a reference — what a person or the agent wrote.
 TASK_TEXTS = ("title", "description", "context", "constraints", "criteria", "plan", "progress", "result")
@@ -147,12 +143,10 @@ __all__ = [
     "ENTITY_STAGES",
     "ENTITY_TASKS",
     "FILE_TEXTS",
-    "IMAGE_WORD",
     "JOURNAL_TEXTS",
     "NOTE_DOCUMENT",
     "NOTE_LINK",
     "NOTE_TEXTS",
-    "OUTSIDE_REFERENCES",
     "REASON_FILE_OTHER_CONTENT",
     "REASON_NOTE_OTHER_TASK",
     "REASON_TASK_OTHER_WORKSPACE",
@@ -164,5 +158,6 @@ __all__ = [
     "UPLOAD_CONSUMER",
     "file_entry",
     "note_body_entry",
+    "outside_references",
     "rows_entry",
 ]

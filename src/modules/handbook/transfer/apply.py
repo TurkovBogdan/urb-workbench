@@ -24,6 +24,7 @@ from sqlalchemy import func, select
 
 from src.core.database import write_scope
 from src.core.utils.date import utc_now
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_storage.dto import Owner
 from src.modules.core_storage.services.holder_lock import holder_locks
 from src.modules.core_storage.services.ownership import file_owners
@@ -34,7 +35,6 @@ from src.modules.core_transfer.files import FILE_RECODE, FILE_REUSE, FileVerdict
 from src.modules.core_transfer.rows import clip_to_columns, json_to_values
 from src.modules.handbook.codes import new_code
 from src.modules.handbook.constants import (
-    FILE_CODE_PREFIX,
     FILE_STORE,
     HANDBOOK_CODE_PREFIX,
     SEGMENT_MAX,

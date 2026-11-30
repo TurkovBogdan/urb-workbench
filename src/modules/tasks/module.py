@@ -52,6 +52,7 @@ from src.core.module import Module
 from src.core.scheduler.registry import get_registry
 from src.modules.core_changes import ChangeEntity, Code, register_entity
 from src.modules.core_lookup import LookupType, register_type
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.tasks import lookup
 from src.modules.tasks import models  # noqa: F401 — registers the models in Base.metadata
 from src.modules.tasks.api import router
@@ -59,7 +60,6 @@ from src.modules.tasks.crud import group as group_crud
 from src.modules.tasks.crud import task as task_crud
 from src.modules.tasks.file_holders import register_file_holders
 from src.modules.tasks.constants import (
-    FILE_CODE_PREFIX,
     GROUP_CODE_PREFIX,
     JOURNAL_CODE_PREFIX,
     NOTE_CODE_PREFIX,

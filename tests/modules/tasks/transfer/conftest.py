@@ -8,6 +8,9 @@ texts that refer to all of it — plus a reference to a task outside the archive
 
 ``other_installation`` swaps the base and the storage for empty ones: the same process, another
 installation — what a real transfer is.
+
+``_registered_words`` gives every test the installation's code words in ``core_lookup``: the export
+names a reference out of the archive under any of them.
 """
 
 from __future__ import annotations
@@ -65,6 +68,11 @@ def transfer_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "transfer"
     monkeypatch.setattr(uploads, "transfer_root", lambda: root)
     return root
+
+
+@pytest.fixture(autouse=True)
+def _registered_words(code_words) -> None:
+    """The code words the assembled app registers, in a lookup registry of the test's own."""
 
 
 @pytest.fixture

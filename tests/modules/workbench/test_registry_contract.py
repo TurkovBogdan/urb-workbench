@@ -7,8 +7,9 @@ visible in the active workspace. That is what a type unlike the task family need
 several workspaces, so "visible here" is not "owner == active".
 
 The stub below is that shape: rows in two dicts under one prefix, each row visible in a set of
-workspaces. It is registered into the live registries for one test at a time, and the tools are
-called exactly as the agent calls them.
+workspaces. It is registered into the live registries for one test at a time — its word into the
+lookup's, as a module does from ``configure()`` — and the tools are called exactly as the agent
+calls them.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from types import SimpleNamespace
 import pytest
 from fastmcp.exceptions import ToolError
 
-from src.modules.workbench import codes
+from src.modules.core_lookup import LookupType, Miss, register_type
+from src.modules.core_lookup import registry as lookup_registry
 from src.modules.workbench.content.base import McpContentHandler
 from src.modules.workbench.content.registry import MCP_CONTENT_HANDLERS
 from src.modules.workbench.contracts import Deletable, Fence, Openable
@@ -78,6 +80,10 @@ class _StubPage(_StubVisibility, Openable):
         return f"/stub/{bare}" if self.shelf.find(bare) else "/stub"
 
 
+async def _stub_preview(codes, filters):
+    return {code: Miss.NOT_FOUND for code in codes}
+
+
 @pytest.fixture
 async def shelf(monkeypatch, workspace) -> _Shelf:
     """A shelf with a row in each table: ``BOOK`` seen here and elsewhere, ``PAGE`` only here,
@@ -94,8 +100,9 @@ async def shelf(monkeypatch, workspace) -> _Shelf:
     }
     for handler_class in (_StubBody, _StubDeletion, _StubPage, _StubVisibility):
         monkeypatch.setattr(handler_class, "shelf", shelf, raising=False)
-    # A new type is a word of the installation too: outside ``TYPE_WORDS`` its code names nothing.
-    monkeypatch.setattr(codes, "TYPE_WORDS", codes.TYPE_WORDS | {PREFIX})
+    # A new type registers its word in the lookup, as a module does from ``configure()``: a word
+    # nobody registered names nothing on every shared tool.
+    register_type(LookupType(PREFIX, _stub_preview))
     monkeypatch.setitem(FENCES, PREFIX, _StubVisibility())
     monkeypatch.setitem(MCP_CONTENT_HANDLERS, (PREFIX, "body"), _StubBody())
     monkeypatch.setitem(DELETABLE, PREFIX, _StubDeletion())
@@ -151,6 +158,16 @@ async def test_a_registered_type_joins_the_content_refusal(call, bound):
         ToolError, match="TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ / STUB@ codes"
     ):
         await call("content_set", code="RESEARCH_SOURCE@1", field="body", text="х")
+
+
+async def test_handlers_without_the_word_in_the_lookup_are_not_reached(call, bound, monkeypatch):
+    monkeypatch.delitem(lookup_registry._BY_WORD, PREFIX)
+
+    with pytest.raises(ToolError, match=r"STUB@BOOK does not exist\."):
+        await call("content_set", code="STUB@BOOK", field="body", text="переписано")
+
+    assert bound.books["BOOK"].body == "книга"
+    assert bound.lookups == []
 
 
 # ── delete ────────────────────────────────────────────────────────────────────

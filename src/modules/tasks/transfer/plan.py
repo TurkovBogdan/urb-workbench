@@ -24,6 +24,7 @@ from datetime import datetime
 from typing import Any
 
 from src.core.utils.date import datetime_to_agent
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_transfer.conflicts import Conflict, Side, both_ways, only_replace, plan_token
 from src.modules.core_transfer.container import ArchiveReader
 from src.modules.core_transfer.errors import ARCHIVE_INCONSISTENT, TransferError
@@ -39,7 +40,6 @@ from src.modules.core_transfer.manifest import Manifest
 from src.modules.core_transfer.rows import check_rows
 from src.modules.tasks.constants import (
     ACTOR_KINDS,
-    FILE_CODE_PREFIX,
     FILE_STORE,
     JOURNAL_CODE_PREFIX,
     JOURNAL_TYPES,

@@ -11,6 +11,7 @@ import pytest
 from sqlalchemy import func, select
 
 from src.core.database import session_scope
+from src.modules.core_lookup import LookupType, Miss, register_type, registered_types
 from src.modules.core_storage.services.files import file_get, file_path
 from src.modules.core_storage.services.ownership import file_owners
 from src.modules.core_transfer import errors
@@ -30,6 +31,24 @@ from src.modules.workspace.crud.workspace import workspace_create
 from .conftest import make_rich_handbook
 
 pytestmark = pytest.mark.db
+
+# One word of each module that registers some: the registry the export reads is the app's.
+WORDS_OF_EVERY_MODULE = {"WORKSPACE", "WEB_PAGE", "TASK_NOTE", "HANDBOOK", "RESEARCH_AREA", "IMAGE"}
+
+
+async def _no_preview(codes, filters):
+    return {code: Miss.NOT_FOUND for code in codes}
+
+
+async def _named_out(tmp_path, body: str) -> list[str]:
+    """The references out of the archive its manifest names, for a handbook with a page of this
+    text."""
+    handbook = await handbook_crud.handbook_create(segment="refs", title="Ссылки")
+    await page_crud.page_create(
+        parent_code=handbook.code, segment="links", title="Ссылки", body=body
+    )
+    exported = await export_handbook(handbook.code, tmp_path / "refs.uhdb")
+    return exported.manifest.dangling_refs
 
 
 async def _snapshot(handbook_code: str) -> dict:
@@ -78,6 +97,41 @@ async def test_the_archive_holds_the_whole_handbook(rich, tmp_path):
     assert "rows/handbook.jsonl" in names and f"bodies/handbook/{rich.handbook}.md" in names
     assert not any("mount" in name for name in names)
     assert exported.file_name == "Python.uhdb"
+
+
+async def test_a_research_area_and_a_web_page_on_a_page_are_named_as_references_out(db, tmp_path):
+    named = await _named_out(
+        tmp_path, "Разбор в RESEARCH_AREA@0123456789, страница WEB_PAGE@ABCDEF0123"
+    )
+
+    assert named == ["RESEARCH_AREA@0123456789", "WEB_PAGE@ABCDEF0123"]
+
+
+async def test_every_registered_word_is_named_and_a_picture_as_its_file(db, tmp_path):
+    words = [kind.prefix for kind in registered_types()]
+    assert WORDS_OF_EVERY_MODULE <= set(words)
+    codes = {word: f"{number:010X}" for number, word in enumerate(words, start=1)}
+    named_as = {word: "FILE" if word == "IMAGE" else word for word in words}
+
+    named = await _named_out(tmp_path, " ".join(f"{word}@{code}" for word, code in codes.items()))
+
+    assert named == sorted(f"{named_as[word]}@{code}" for word, code in codes.items())
+
+
+async def test_a_word_registered_after_the_modules_were_imported_is_named(db, tmp_path):
+    register_type(LookupType("WIDGET", _no_preview))
+
+    named = await _named_out(tmp_path, "Внешний WIDGET@0123456789")
+
+    assert named == ["WIDGET@0123456789"]
+
+
+async def test_a_word_nobody_registered_is_not_a_reference(db, tmp_path):
+    named = await _named_out(
+        tmp_path, "Старые AREA@0123456789 и PAGE@ABCDEF0123, новая research_area@abcdef0123"
+    )
+
+    assert named == ["RESEARCH_AREA@ABCDEF0123"]
 
 
 async def test_the_handbook_comes_back_whole_in_another_installation(rich, tmp_path, other_installation):

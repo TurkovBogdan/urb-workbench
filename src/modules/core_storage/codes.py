@@ -2,7 +2,8 @@
 
 The module has its own code standard and its own copy of the technique: the stored code is a
 bare hex hash of ``CODE_LEN`` in upper case. The module takes and returns codes without a
-prefix — a presentation prefix belongs to whoever shows the code outside.
+prefix — whoever shows the code outside puts on a word from ``constants`` (``FILE_CODE_PREFIX``,
+``IMAGE_CODE_PREFIX``).
 """
 
 from __future__ import annotations
