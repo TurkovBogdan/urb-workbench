@@ -54,6 +54,9 @@ def test_the_assembled_app_takes_uploads_at_one_address_and_nowhere_else():
         for zone in ("workbench", "handbook")
         for step in ("upload", "{upload_id}/analyze", "{upload_id}/apply")
     }
+    # The urb-research snapshot of a data migration waits in the same temporary area until its
+    # import is over, and its rows are written into tables, never into the storage.
+    transfer.add("/internal/data-migration/uploads")
     uploads = sorted(
         path for path, method in routes if method in ("POST", "PUT") and "upload" in path and path not in transfer
     )
