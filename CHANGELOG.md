@@ -47,6 +47,13 @@ English · [Русский](docs/changelog/ru.md)
 - Open pages update by themselves while the agent writes.
 - The new `research` module holds the researches; the `research` MCP server sits in the `workbench` module next to the `workbench` one.
 
+#### Error repair
+
+- A new "Error repair" page under "Settings" brings the entity codes quoted in the texts of every section — tasks, stages, journal entries, notes, handbooks, researches, searches and pages, the trash included — from the old code words to the current ones: `NOTE@` becomes `TASK_NOTE@` or `TASK_JOURNAL@`, `CODEX@` becomes `HANDBOOK@`, `AREA@` becomes `RESEARCH_AREA@`, and so on. Which entity an old word names is decided by where its code lies; a code the installation does not hold stays as it is.
+- The check starts only by the button and takes a backup of the installation first. The page walks the texts piece by piece with counters of rows and repaired references, and leaving the page stops it after the current piece. A repeated check changes nothing it has repaired.
+- A text that would not fit its field after the repair is left as it is and listed on the page.
+- The new `content_repair` module keeps the installation's content version: 1, and 2 after a finished check.
+
 ### Changed
 
 - The menu is regrouped. "Tasks", "Handbook", "Research" and "Web search" come first; then "Application", the former "About": "MCP servers", the settings pages gathered into a "Settings" group that opens like a spoiler, and "Version and update". The tasks' "Groups" is now "Task groups", with the same icon as "Research groups".
