@@ -106,10 +106,10 @@ const asked = () => requests.map((request) => request.codes)
 const scenarios = {
   codes_of_one_tick_go_out_in_one_request() {
     store.ensure(['TASK@1', 'TASK@2'])
-    store.ensure(['TASK@2', 'NOTE@3'])
+    store.ensure(['TASK@2', 'TASK_NOTE@3'])
     assert.equal(requests.length, 0, 'nothing leaves before the tick ends')
     return tick().then(() => {
-      assert.deepEqual(asked(), [['TASK@1', 'TASK@2', 'NOTE@3']])
+      assert.deepEqual(asked(), [['TASK@1', 'TASK@2', 'TASK_NOTE@3']])
     })
   },
 
@@ -159,7 +159,7 @@ const scenarios = {
   },
 
   wide_events_re_ask_the_whole_map() {
-    return loaded('TASK@1', 'STAGE@2').then(async () => {
+    return loaded('TASK@1', 'TASK_STAGE@2').then(async () => {
       for (const [entity, event, ids] of [
         ['tasks.task', 'deleted', ['TASK@7']],
         ['handbook.mount', 'updated', ['HANDBOOK@8']],
@@ -167,20 +167,20 @@ const scenarios = {
       ]) {
         feed(entity, event, ...ids)
         await tick()
-        assert.deepEqual(asked(), [['TASK@1', 'STAGE@2']], `${entity} ${event}`)
+        assert.deepEqual(asked(), [['TASK@1', 'TASK_STAGE@2']], `${entity} ${event}`)
         await answerAll()
       }
       resyncHandlers[0]()
       await tick()
-      assert.deepEqual(asked(), [['TASK@1', 'STAGE@2']], 'resync')
+      assert.deepEqual(asked(), [['TASK@1', 'TASK_STAGE@2']], 'resync')
     })
   },
 
   refresh_all_re_asks_every_held_code() {
-    return loaded('TASK@1', 'NOTE@2').then(async () => {
+    return loaded('TASK@1', 'TASK_NOTE@2').then(async () => {
       store.refreshAll()
       await tick()
-      assert.deepEqual(asked(), [['TASK@1', 'NOTE@2']])
+      assert.deepEqual(asked(), [['TASK@1', 'TASK_NOTE@2']])
     })
   },
 

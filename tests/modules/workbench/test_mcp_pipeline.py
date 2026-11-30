@@ -198,30 +198,25 @@ async def test_a_journal_entry_is_never_deleted(call, workspace, brief):
 
     with pytest.raises(ToolError, match="A journal entry is not deleted"):
         await call("delete", code=entry["code"])
-    # The retired ``NOTE@`` word now names a task note: the entry is refused with its code.
-    with pytest.raises(ToolError, match=f"its code is {entry['code']}"):
-        await call("delete", code=entry["code"].replace("JOURNAL@", "note@"))
 
     listed = await call("journal_list", task_code=f"TASK@{brief.code}")
     assert [row["code"] for row in listed["entries"]] == [entry["code"]]
 
 
-async def test_journal_resolve_refuses_the_retired_note_code_naming_the_current_one(
-    call, workspace, brief
+@pytest.mark.parametrize("retired", ["JOURNAL", "NOTE"])
+async def test_journal_resolve_answers_a_retired_word_as_a_missing_entry(
+    call, workspace, brief, retired
 ):
-    """``NOTE@`` was the journal's code until 2026-10-09 and now names a task note. A code noted
-    down earlier is refused with the one to pass instead, and the entry stays open."""
+    """``JOURNAL@`` and the older ``NOTE@`` are retired words of an entry: a code noted down under
+    either names nothing — no hint of the current word — and the entry stays open."""
     await call("workspace_use", workspace_code=workspace.code)
     entry = await call(
         "journal_add", task_code=f"TASK@{brief.code}", type="decision", title="Взяли вариант Б"
     )
+    old = f"{retired}@{entry['code'].split('@', 1)[1]}"
 
-    with pytest.raises(ToolError, match=f"its code is {entry['code']}"):
-        await call(
-            "journal_resolve",
-            journal_code=entry["code"].replace("JOURNAL@", "NOTE@"),
-            resolution="подтверждено",
-        )
+    with pytest.raises(ToolError, match=rf": {old} does not exist\.$"):
+        await call("journal_resolve", journal_code=old, resolution="подтверждено")
 
     listed = await call("journal_list", task_code=f"TASK@{brief.code}", open_only=True)
     assert [row["code"] for row in listed["entries"]] == [entry["code"]]
@@ -262,7 +257,7 @@ async def test_a_standard_task_still_keeps_a_plan_and_a_journal(call, workspace)
     entry = await call(
         "journal_add", task_code=task["code"], type="fact", title="invoice.py:88"
     )
-    assert entry["code"].startswith("JOURNAL@")
+    assert entry["code"].startswith("TASK_JOURNAL@")
 
 
 async def test_a_task_the_agent_creates_is_signed_by_the_surface(call, workspace):

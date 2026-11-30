@@ -276,18 +276,22 @@ async def test_get_of_nothing_is_refused(call, canvas):
         await call("handbook_get", targets=[])
 
 
-async def test_a_code_of_the_former_prefix_is_a_wrong_argument(call, canvas):
-    """A full switch: ``CODEX@`` is not read as a handbook code anywhere on the surface."""
+async def test_a_code_of_the_former_prefix_does_not_exist(call, canvas):
+    """A full switch: ``CODEX@`` is no word of the installation any more, so it names nothing
+    anywhere on the surface — over a live handbook's hash too, and with no hint of ``HANDBOOK@``."""
     former = f"CODEX@{canvas['python']}"
+    page = f"CODEX@{canvas['fixtures']}"
 
-    with pytest.raises(ToolError, match="is a CODEX@ reference, but a HANDBOOK@ code"):
+    with pytest.raises(
+        ToolError, match=rf"Nothing returned — {former} does not exist\. Call again with the list corrected\.$"
+    ):
         await call("handbook_get", targets=[former])
-    with pytest.raises(ToolError, match="is a CODEX@ reference, but a HANDBOOK@ code"):
+    with pytest.raises(ToolError, match=rf": {former} does not exist\.$"):
         await call("handbook_update", target=former, title="Питон")
-    with pytest.raises(ToolError, match="has no content to edit"):
+    with pytest.raises(ToolError, match=rf": {former} does not exist\.$"):
         await call("content_set", code=former, field="body", text="Новые правила")
-    with pytest.raises(ToolError, match="is not something this deletes"):
-        await call("delete", code=f"CODEX@{canvas['fixtures']}")
+    with pytest.raises(ToolError, match=rf": {page} does not exist\.$"):
+        await call("delete", code=page)
 
     handbook = await handbook_crud.handbook_get(canvas["python"])
     assert (handbook.title, handbook.body) == ("Python", "Правила Python")
@@ -743,7 +747,7 @@ async def test_interface_open_leads_to_the_handbook_editor_on_the_node(call, can
     assert handbook["result"].endswith(f"/handbook/materials/{c(canvas['python'])}")
     with pytest.raises(ToolError, match="not in a handbook mounted into 'Работа'"):
         await call("interface_open", code=c(canvas["sql"]))
-    with pytest.raises(ToolError, match="is not something with a page"):
+    with pytest.raises(ToolError, match=rf": CODEX@{canvas['python']} does not exist\.$"):
         await call("interface_open", code=f"CODEX@{canvas['python']}")
 
 

@@ -51,7 +51,7 @@ async def test_stage_list_is_scoped_to_its_task(client):
     body = (await client.get(f"{TASKS}/{task.code}/stages")).json()
 
     assert [row["title"] for row in body] == ["Модели"]
-    assert body[0]["code"].startswith("STAGE@")
+    assert body[0]["code"].startswith("TASK_STAGE@")
     assert body[0]["task_code"] == f"TASK@{task.code}"
 
 
@@ -157,7 +157,7 @@ async def test_journal_create_returns_an_open_entry(client):
     assert response.status_code == 201
     body = response.json()
     assert body["resolution"] == ""
-    assert body["code"].startswith("JOURNAL@")
+    assert body["code"].startswith("TASK_JOURNAL@")
 
 
 async def test_journal_create_with_an_unknown_type_is_400(client):
@@ -262,8 +262,8 @@ async def test_task_detail_lists_the_live_notes_in_order_without_their_text(clie
     notes = (await client.get(f"{TASKS}/{task.code}")).json()["notes"]
 
     assert [(n["code"], n["title"]) for n in notes] == [
-        (f"NOTE@{first.code}", "Схема"),
-        (f"NOTE@{second.code}", "Разбор"),
+        (f"TASK_NOTE@{first.code}", "Схема"),
+        (f"TASK_NOTE@{second.code}", "Разбор"),
     ]
     assert notes[1]["description"] == "Когда"
     assert all("body" not in n for n in notes)

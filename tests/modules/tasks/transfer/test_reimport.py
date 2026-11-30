@@ -46,11 +46,11 @@ async def test_a_reimport_names_every_taken_task_and_note(rich, tmp_path):
     by_id = {c.id: c for c in plan.conflicts}
     assert set(by_id) == {
         f"TASK@{rich.root}", f"TASK@{rich.child}",
-        *(f"NOTE@{code}" for code in (*rich.notes, rich.child_note)),
+        *(f"TASK_NOTE@{code}" for code in (*rich.notes, rich.child_note)),
     }
     assert by_id[f"TASK@{rich.root}"].options == ("update", "replace")
     assert by_id[f"TASK@{rich.child}"].requires == (f"TASK@{rich.root}", "update")
-    assert by_id[f"NOTE@{rich.child_note}"].requires == (f"TASK@{rich.child}", "update")
+    assert by_id[f"TASK_NOTE@{rich.child_note}"].requires == (f"TASK@{rich.child}", "update")
     # The same bytes under the same code are not a conflict.
     assert not any(c.id.startswith("FILE@") for c in plan.conflicts)
     # Both sides carry their dates.
@@ -89,9 +89,9 @@ async def test_replace_makes_a_copy_and_moves_the_references(rich, tmp_path):
     moved = {row["from"]: row["to"] for row in report.recoded}
     copy = moved[f"TASK@{rich.root}"].split("@")[1]
     child_copy = moved[f"TASK@{rich.child}"]
-    note_copy = moved[f"NOTE@{rich.notes[0]}"]
-    stage_copy = moved[f"STAGE@{rich.stages[0]}"]
-    entry_copy = moved[f"JOURNAL@{rich.entries[0]}"]
+    note_copy = moved[f"TASK_NOTE@{rich.notes[0]}"]
+    stage_copy = moved[f"TASK_STAGE@{rich.stages[0]}"]
+    entry_copy = moved[f"TASK_JOURNAL@{rich.entries[0]}"]
     context = (await task_crud.task_get(copy)).context
     assert note_copy in context and stage_copy in context and entry_copy in context and child_copy in context
     # A file of the same bytes is the same file: the copy holds it under the same code.
@@ -99,15 +99,15 @@ async def test_replace_makes_a_copy_and_moves_the_references(rich, tmp_path):
     assert f"TASK@{rich.outside}" in context
     assert task_owner(copy) in {place.owner for place in await file_owners(rich.task_file)}
     # The original is untouched.
-    assert (await task_crud.task_get(rich.root)).context.count(f"NOTE@{rich.notes[0]}") == 1
+    assert (await task_crud.task_get(rich.root)).context.count(f"TASK_NOTE@{rich.notes[0]}") == 1
     note_body = (await note_crud.task_note_get(note_copy.split("@")[1])).body
-    assert f"TASK@{copy}" in note_body and moved[f"STAGE@{rich.stages[1]}"] in note_body
+    assert f"TASK@{copy}" in note_body and moved[f"TASK_STAGE@{rich.stages[1]}"] in note_body
 
 
 async def test_a_note_cannot_be_updated_without_its_task(rich, tmp_path):
     exported = await export_task(rich.root, tmp_path / "a.utsk")
     plan = await analyze_archive(exported.path, workspace_code=rich.workspace)
-    decisions = _all(plan, "replace") | {f"NOTE@{rich.notes[0]}": "update"}
+    decisions = _all(plan, "replace") | {f"TASK_NOTE@{rich.notes[0]}": "update"}
     count = await _task_count()
 
     with pytest.raises(TransferError) as caught:
@@ -135,7 +135,7 @@ async def test_another_workspace_offers_replace_only(rich, tmp_path):
 
     plan = await analyze_archive(exported.path, workspace_code=elsewhere)
     root = next(c for c in plan.conflicts if c.id == f"TASK@{rich.root}")
-    note = next(c for c in plan.conflicts if c.id == f"NOTE@{rich.notes[0]}")
+    note = next(c for c in plan.conflicts if c.id == f"TASK_NOTE@{rich.notes[0]}")
 
     assert root.options == ("replace",) and root.reason == "task_other_workspace"
     assert root.reason_params == {"workspace": "Работа"}
@@ -188,7 +188,7 @@ async def test_a_taken_stage_number_moves_to_the_next(rich, tmp_path):
     returned = await stage_crud.stage_get(rich.stages[1])
     assert returned is not None and returned.number == 3
     assert (await stage_crud.stage_get(squatter.code)).number == 2
-    assert report.renumbered == [{"code": f"STAGE@{rich.stages[1]}", "title": "Второй этап", "from": 2, "to": 3}]
+    assert report.renumbered == [{"code": f"TASK_STAGE@{rich.stages[1]}", "title": "Второй этап", "from": 2, "to": 3}]
 
 
 async def test_a_code_holding_other_bytes_brings_a_new_file(rich, tmp_path, other_installation):

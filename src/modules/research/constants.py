@@ -8,9 +8,9 @@ a snapshot — and the schema test holds the two in step.
 from __future__ import annotations
 
 # The database holds the bare hex code; the type word is added on output and stripped on input
-# (``research.codes``). A group and a note carry the module in their word: ``GROUP@`` is the
-# retired word of a task group and ``NOTE@`` a document of ``notes``, and one installation reads
-# every code of every module in one vocabulary.
+# (``research.codes``). A group and a note carry the module in their word, as a task group
+# (``TASK_GROUP@``) and a task note (``TASK_NOTE@``) carry theirs: one installation reads every
+# code of every module in one vocabulary.
 GROUP_CODE_PREFIX = "RESEARCHGROUP"
 RESEARCH_CODE_PREFIX = "RESEARCH"
 AREA_CODE_PREFIX = "AREA"

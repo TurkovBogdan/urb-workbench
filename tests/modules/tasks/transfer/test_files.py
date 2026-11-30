@@ -202,8 +202,8 @@ async def test_a_copy_keeps_each_file_in_its_note_or_stage(rich, tmp_path):
     moved = {row["from"]: row["to"].split("@")[1] for row in report.recoded}
     copy = moved[f"TASK@{rich.root}"]
     bindings = await transfer_crud.bindings_of([copy])
-    assert bindings[(copy, rich.note_file)].note_code == moved[f"NOTE@{rich.notes[0]}"]
-    assert bindings[(copy, rich.stage_file)].stage_code == moved[f"STAGE@{rich.stages[0]}"]
+    assert bindings[(copy, rich.note_file)].note_code == moved[f"TASK_NOTE@{rich.notes[0]}"]
+    assert bindings[(copy, rich.stage_file)].stage_code == moved[f"TASK_STAGE@{rich.stages[0]}"]
     assert bindings[(copy, rich.task_file)].note_code is None and bindings[(copy, rich.task_file)].stage_code is None
     # The original's places are untouched.
     original = await transfer_crud.bindings_of([rich.root])
@@ -269,7 +269,7 @@ async def test_a_copy_s_journal_points_at_the_copy_s_stage(rich, tmp_path):
                                      decisions=_all(plan, "replace"), plan_token=plan.token)
 
     moved = {row["from"]: row["to"].split("@")[1] for row in report.recoded}
-    copy, copy_stage = moved[f"TASK@{rich.root}"], moved[f"STAGE@{rich.stages[0]}"]
+    copy, copy_stage = moved[f"TASK@{rich.root}"], moved[f"TASK_STAGE@{rich.stages[0]}"]
     entries = {row.title: row for row in await transfer_crud.journal_of([copy])}
     assert entries["Факт"].stage_code == copy_stage
     original = {row.title: row for row in await transfer_crud.journal_of([rich.root])}

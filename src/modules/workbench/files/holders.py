@@ -1,11 +1,11 @@
 """What a file is attached to — ``attach_file`` and ``delete(FILE@…, holder)`` pick the holder by
 its code's prefix, the way ``content_*`` picks a field handler.
 
-``TASK@`` — the task as a whole. ``NOTE@`` — a task note: the file is bound to the note's task and
-marked as attached at the note. ``STAGE@`` — likewise at a stage. ``HANDBOOK@`` — a handbook page,
-only where the mount lets the agent write; a handbook itself holds no files. A file is in a task
-once, so a note and a stage are spots inside the task, not holders of their own: both lead to the
-task's binding.
+``TASK@`` — the task as a whole. ``TASK_NOTE@`` — a task note: the file is bound to the note's
+task and marked as attached at the note. ``TASK_STAGE@`` — likewise at a stage. ``HANDBOOK@`` — a
+handbook page, only where the mount lets the agent write; a handbook itself holds no files. A file
+is in a task once, so a note and a stage are spots inside the task, not holders of their own: both
+lead to the task's binding.
 
 A holder handler is its type's fence too (``require_visible``) and answers where its code lands
 (``locate`` — the task or the handbook page) and, for a write, the same with the holder's write
@@ -62,7 +62,7 @@ class FileTarget(Protocol):
 
     @property
     def holder(self) -> str:
-        """The holder's code an upload goes to (``TASK@…``, ``NOTE@…``, ``STAGE@…``,
+        """The holder's code an upload goes to (``TASK@…``, ``TASK_NOTE@…``, ``TASK_STAGE@…``,
         ``HANDBOOK@…``)."""
         ...
 

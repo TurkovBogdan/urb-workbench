@@ -34,10 +34,10 @@ async def test_a_note_is_added_at_the_end_and_listed_by_the_task(client, task):
 
     assert response.status_code == 201, response.text
     created = response.json()
-    assert created["code"].startswith("NOTE@") and created["task_code"] == f"TASK@{task.code}"
+    assert created["code"].startswith("TASK_NOTE@") and created["task_code"] == f"TASK@{task.code}"
     assert created["body"] == ""
     listed = (await client.get(f"{TASKS}/{task.code}")).json()["notes"]
-    assert [n["code"] for n in listed] == [f"NOTE@{first.code}", created["code"]]
+    assert [n["code"] for n in listed] == [f"TASK_NOTE@{first.code}", created["code"]]
 
 
 async def test_a_blank_title_is_refused_and_nothing_is_created(client, task):
@@ -50,11 +50,13 @@ async def test_a_blank_title_is_refused_and_nothing_is_created(client, task):
 async def test_a_note_opens_whole_by_codes_in_any_case(client, task):
     note = await note_crud.task_note_add(task_code=task.code, title="Схема", body="# Текст")
 
-    response = await client.get(f"{TASKS}/task@{task.code.lower()}/notes/note@{note.code.lower()}")
+    response = await client.get(
+        f"{TASKS}/task@{task.code.lower()}/notes/task_note@{note.code.lower()}"
+    )
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert (body["code"], body["title"], body["body"]) == (f"NOTE@{note.code}", "Схема", "# Текст")
+    assert (body["code"], body["title"], body["body"]) == (f"TASK_NOTE@{note.code}", "Схема", "# Текст")
 
 
 async def test_a_note_of_another_task_is_not_found_here(client, task):
@@ -107,7 +109,7 @@ async def test_delete_takes_the_note_out_of_the_task_softly(client, task):
     kept = await note_crud.task_note_add(task_code=task.code, title="Остаётся")
     gone = await note_crud.task_note_add(task_code=task.code, title="Уходит")
 
-    response = await client.delete(f"{TASKS}/{task.code}/notes/NOTE@{gone.code}")
+    response = await client.delete(f"{TASKS}/{task.code}/notes/TASK_NOTE@{gone.code}")
 
     assert response.status_code == 204
     assert await _order(task.code) == [kept.code]
@@ -120,7 +122,7 @@ async def test_the_order_is_saved_as_sent_and_survives_a_reread(client, task):
 
     response = await client.put(
         f"{TASKS}/{task.code}/notes/order",
-        json={"codes": [f"NOTE@{c.code}", f"NOTE@{a.code}", f"NOTE@{b.code}"]},
+        json={"codes": [f"TASK_NOTE@{c.code}", f"TASK_NOTE@{a.code}", f"TASK_NOTE@{b.code}"]},
     )
 
     assert response.status_code == 200, response.text
@@ -138,7 +140,7 @@ async def test_an_order_naming_a_foreign_note_moves_nothing(client, task):
     )
 
     assert response.status_code == 400
-    assert f"NOTE@{foreign.code}" in response.json()["error"]
+    assert f"TASK_NOTE@{foreign.code}" in response.json()["error"]
     assert await _order(task.code) == [a.code, b.code]
 
 

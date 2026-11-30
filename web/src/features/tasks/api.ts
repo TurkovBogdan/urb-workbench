@@ -12,7 +12,7 @@
  * requests from here. Group and task lists always ask about a SPECIFIC workspace: the module does
  * not read across workspaces, and `workspace` is mandatory for them.
  *
- * Codes arrive prefixed (TASKGROUP@…, TASK@…, STAGE@…, JOURNAL@…, WORKSPACE@…) and go back the same way:
+ * Codes arrive prefixed (TASK_GROUP@…, TASK@…, TASK_STAGE@…, TASK_JOURNAL@…, WORKSPACE@…) and go back the same way:
  * the backend strips the prefix itself, and in a URL segment the code is encoded with
  * `encodeURIComponent` — "@" is allowed in a path, but encoding is safer for any future forms.
  *
@@ -149,7 +149,7 @@ export async function purgeGroup(code: string, opts?: RequestOptions): Promise<v
 export interface TaskRow {
   code: string
   workspace_code: string
-  /** Group (`TASKGROUP@…`) or `null` — the task is outside groups, its place is the "No group" section. */
+  /** Group (`TASK_GROUP@…`) or `null` — the task is outside groups, its place is the "No group" section. */
   group_code: string | null
   /** `simple` | `standard` | `extended` — depth of tracking, see `labels.ts`. */
   type: string
@@ -632,9 +632,9 @@ export async function uploadTaskFile(
 ): Promise<TaskFileRow> {
   const { place, ...rest } = opts
   const holder = place?.note_code
-    ? tagged('NOTE', place.note_code)
+    ? tagged('TASK_NOTE', place.note_code)
     : place?.stage_code
-      ? tagged('STAGE', place.stage_code)
+      ? tagged('TASK_STAGE', place.stage_code)
       : tagged('TASK', task)
   return uploadFile<TaskFileRow>(holder, file, rest)
 }

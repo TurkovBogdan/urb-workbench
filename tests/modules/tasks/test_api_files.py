@@ -77,7 +77,10 @@ async def test_the_list_carries_the_binding_and_what_the_storage_knows(client, t
         "sort": image.sort,
     }
     assert "T" not in first["created_at"]
-    assert (rows[1]["note_code"], rows[2]["stage_code"]) == (f"NOTE@{note.code}", f"STAGE@{stage.code}")
+    assert (rows[1]["note_code"], rows[2]["stage_code"]) == (
+        f"TASK_NOTE@{note.code}",
+        f"TASK_STAGE@{stage.code}",
+    )
 
 
 async def test_an_unknown_task_is_404(client, task):
@@ -140,7 +143,9 @@ async def test_patch_of_a_file_the_file_manager_deleted_is_404_and_writes_nothin
 
 
 async def test_a_foreign_code_type_is_400(client, task):
-    response = await client.patch(f"{TASKS}/{task.code}/files/NOTE@0000000000", json={"title": "x"})
+    response = await client.patch(
+        f"{TASKS}/{task.code}/files/TASK_NOTE@0000000000", json={"title": "x"}
+    )
 
     assert response.status_code == 400
 

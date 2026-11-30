@@ -72,12 +72,12 @@ _HASH = "0" * 10
 _REFUSAL_CALLS = (
     ("delete", {"code": f"SOURCE@{_HASH}"}),
     ("delete", {"code": f"WEB_PAGE@{_HASH}"}),
-    ("delete", {"code": f"GROUP@{_HASH}"}),
-    ("delete", {"code": f"NOTE@{_HASH}"}),
+    ("delete", {"code": f"TASK_GROUP@{_HASH}"}),
+    ("delete", {"code": f"TASK_NOTE@{_HASH}"}),
     ("delete", {"code": _HASH}),
     ("interface_open", {"code": f"TASK@{_HASH}"}),
     ("body_set", {"code": f"QUERY@{_HASH}", "text": "x"}),
-    ("body_set", {"code": f"NOTE@{_HASH}", "text": "x"}),
+    ("body_set", {"code": f"TASK_NOTE@{_HASH}", "text": "x"}),
     ("body_replace", {"code": f"RESEARCH@{_HASH}", "find": "a", "text": "b", "mode": "every"}),
     ("body_add", {"code": f"RESEARCH@{_HASH}", "text": "x", "position": "before"}),
     ("body_add", {"code": f"RESEARCH@{_HASH}", "text": "x", "position": "sideways"}),
@@ -90,8 +90,10 @@ _REFUSAL_CALLS = (
     ("source_review", {"source_code": f"SOURCE@{_HASH}", "decision": "keep", "relevance": 11}),
     ("note_create", {"research_code": f"RESEARCH@{_HASH}", "kind": "bogus", "title": "N"}),
     ("research_get", {"research_code": f"AREA@{_HASH}"}),
-    ("group_get", {"group_code": f"GROUP@{_HASH}"}),
-    ("note_get", {"note_code": f"NOTE@{_HASH}"}),
+    ("group_get", {"group_code": f"TASK_GROUP@{_HASH}"}),
+    ("note_get", {"note_code": f"TASK_NOTE@{_HASH}"}),
+    # A retired word of the web search: named nothing, answered as a code that does not exist.
+    ("interface_open", {"code": f"SEARCH@{_HASH}"}),
 )
 
 

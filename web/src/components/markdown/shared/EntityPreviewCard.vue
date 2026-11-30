@@ -53,10 +53,10 @@ const props = defineProps<{ code: string }>()
 
 const TYPE_ICONS: Record<RefType, Component> = {
   TASK: IconSquareCheck,
-  TASKGROUP: IconSitemap,
-  STAGE: IconListCheck,
-  JOURNAL: IconNotebook,
-  NOTE: IconFileText,
+  TASK_GROUP: IconSitemap,
+  TASK_STAGE: IconListCheck,
+  TASK_JOURNAL: IconNotebook,
+  TASK_NOTE: IconFileText,
   WORKSPACE: IconLayoutGrid,
   HANDBOOK: IconBook,
   FILE: IconFile,

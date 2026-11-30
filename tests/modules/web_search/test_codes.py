@@ -37,19 +37,14 @@ def test_a_code_of_the_other_type_is_a_wrong_argument_naming_both_types():
 
 
 @pytest.mark.pure
-def test_a_retired_word_reads_as_its_current_one():
-    assert code_prefix("search@3f1a9c0b2d") == SEARCH_CODE_PREFIX
-    assert code_prefix("PAGE@3F1A9C0B2D") == PAGE_CODE_PREFIX
-    assert bare_code("SEARCH@3f1a9c0b2d", SEARCH_CODE_PREFIX) == "3F1A9C0B2D"
-    assert bare_code("page@3f1a9c0b2d", PAGE_CODE_PREFIX) == "3F1A9C0B2D"
-
-
-@pytest.mark.pure
-def test_a_retired_word_of_the_other_type_is_still_a_wrong_argument():
-    with pytest.raises(ValueError) as caught:
-        bare_code("PAGE@3F1A9C0B2D", SEARCH_CODE_PREFIX)
-
-    assert "WEB_PAGE@" in str(caught.value) and "WEB_SEARCH@" in str(caught.value)
+@pytest.mark.parametrize(
+    ("retired", "current"), [("SEARCH", SEARCH_CODE_PREFIX), ("page", PAGE_CODE_PREFIX)]
+)
+def test_a_retired_word_is_not_read_as_its_current_one(retired, current):
+    """The switch is whole: an old code is as foreign here as any other word."""
+    assert code_prefix(f"{retired}@3f1a9c0b2d") == retired.upper()
+    with pytest.raises(ValueError, match=f"{retired.upper()}@ reference, but a {current}@ code"):
+        bare_code(f"{retired}@3f1a9c0b2d", current)
 
 
 @pytest.mark.pure

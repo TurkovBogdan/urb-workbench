@@ -55,13 +55,13 @@ async def test_groups_are_scoped_to_the_asked_workspace(client):
 
 
 async def test_groups_tag_the_code_with_its_type(client):
-    """A group code in the output is a typed reference: ``TASKGROUP@`` tells it from a task code."""
+    """A group code in the output is a typed reference: ``TASK_GROUP@`` tells it from a task code."""
     workspace = await _workspace()
     group = await group_crud.group_create(workspace_code=workspace.code, title="Биллинг")
 
     body = (await client.get(GROUPS, params={"workspace": workspace.code})).json()
 
-    assert body[0]["code"] == f"TASKGROUP@{group.code}"
+    assert body[0]["code"] == f"TASK_GROUP@{group.code}"
     assert body[0]["workspace_code"] == f"WORKSPACE@{workspace.code}"
 
 
@@ -78,7 +78,7 @@ async def test_groups_hide_deleted_without_the_flag(client):
         )
     ).json()
 
-    assert [row["code"] for row in without] == [f"TASKGROUP@{live.code}"]
+    assert [row["code"] for row in without] == [f"TASK_GROUP@{live.code}"]
     assert len(with_flag) == 2
 
 
@@ -119,7 +119,7 @@ async def test_task_list_carries_the_tree_edge_and_the_branch_mark(client):
 
     assert rows["Счета"]["parent_code"] is None
     assert rows["Счета"]["has_children"] is True
-    assert rows["Счета"]["group_code"] == f"TASKGROUP@{group.code}"
+    assert rows["Счета"]["group_code"] == f"TASK_GROUP@{group.code}"
     assert rows["Акт"]["parent_code"] == f"TASK@{parent.code}"
     assert rows["Акт"]["has_children"] is False
     assert rows["Акт"]["sort"] == SORT_DEFAULT
@@ -379,7 +379,7 @@ async def test_a_foreign_code_prefix_is_a_bad_request(client):
     workspace = await _workspace()
     task = await task_crud.task_create(workspace_code=workspace.code, title="Счёт")
 
-    response = await client.get(f"{TASKS}/TASKGROUP@{task.code}")
+    response = await client.get(f"{TASKS}/TASK_GROUP@{task.code}")
 
     assert response.status_code == 400
 
@@ -405,7 +405,7 @@ async def test_update_replaces_the_card(client):
                 "result": "итог",
                 "type": TYPE_STANDARD,
                 "priority": PRIORITY_BURNING,
-                "group_code": f"TASKGROUP@{group.code}",
+                "group_code": f"TASK_GROUP@{group.code}",
                 "deadline_at": "2026-09-20 18:00:00",
             },
         )
@@ -415,7 +415,7 @@ async def test_update_replaces_the_card(client):
     assert body["description"] == "новое"
     assert (body["plan"], body["progress"], body["result"]) == ("текст", "ход", "итог")
     assert (body["type"], body["priority"]) == (TYPE_STANDARD, PRIORITY_BURNING)
-    assert body["group_code"] == f"TASKGROUP@{group.code}"
+    assert body["group_code"] == f"TASK_GROUP@{group.code}"
     assert body["deadline_at"] == "2026-09-20 18:00:00"
 
 
@@ -723,11 +723,11 @@ async def test_reorder_carries_the_task_into_another_group(client):
     body = (
         await client.post(
             f"{TASKS}/{task.code}/reorder",
-            json={"after_code": None, "group_code": f"TASKGROUP@{docs.code}"},
+            json={"after_code": None, "group_code": f"TASK_GROUP@{docs.code}"},
         )
     ).json()
 
-    assert body["group_code"] == f"TASKGROUP@{docs.code}"
+    assert body["group_code"] == f"TASK_GROUP@{docs.code}"
 
 
 async def test_reorder_can_take_the_group_off(client):
@@ -759,7 +759,7 @@ async def test_reorder_without_the_group_key_keeps_the_group(client):
         await client.post(f"{TASKS}/{task.code}/reorder", json={"after_code": None})
     ).json()
 
-    assert body["group_code"] == f"TASKGROUP@{group.code}"
+    assert body["group_code"] == f"TASK_GROUP@{group.code}"
 
 
 async def test_reorder_detaches_the_subtask_in_one_request(client):
@@ -779,14 +779,14 @@ async def test_reorder_detaches_the_subtask_in_one_request(client):
             f"{TASKS}/{child.code}/reorder",
             json={
                 "parent_code": None,
-                "group_code": f"TASKGROUP@{group.code}",
+                "group_code": f"TASK_GROUP@{group.code}",
                 "after_code": f"TASK@{neighbour.code}",
             },
         )
     ).json()
 
     assert body["parent_code"] is None
-    assert body["group_code"] == f"TASKGROUP@{group.code}"
+    assert body["group_code"] == f"TASK_GROUP@{group.code}"
     # It landed right below the named neighbour — that is, where it was dropped, not at row end.
     row = await link_crud.link_list_by_parent(None)
     codes = [item.task_code for item in row if item.task_code in {neighbour.code, child.code}]
@@ -810,12 +810,12 @@ async def test_reorder_detaches_a_subtask_of_a_filed_epic_into_another_card(clie
 
     response = await client.post(
         f"{TASKS}/{child.code}/reorder",
-        json={"parent_code": None, "group_code": f"TASKGROUP@{interface.code}", "after_code": None},
+        json={"parent_code": None, "group_code": f"TASK_GROUP@{interface.code}", "after_code": None},
     )
 
     assert response.status_code == 200
     assert response.json()["parent_code"] is None
-    assert response.json()["group_code"] == f"TASKGROUP@{interface.code}"
+    assert response.json()["group_code"] == f"TASK_GROUP@{interface.code}"
 
 
 @pytest.mark.parametrize("gesture", ["parent", "group"])
@@ -837,7 +837,7 @@ async def test_reorder_with_a_wrong_neighbour_writes_nothing(client, gesture):
     tree_change = (
         {"parent_code": f"TASK@{epic.code}"}
         if gesture == "parent"
-        else {"group_code": f"TASKGROUP@{interface.code}"}
+        else {"group_code": f"TASK_GROUP@{interface.code}"}
     )
 
     response = await client.post(
@@ -918,7 +918,7 @@ async def test_reorder_puts_a_root_under_a_parent_at_the_place_it_was_dropped(cl
     ).json()
 
     assert body["parent_code"] == f"TASK@{parent.code}"
-    assert body["group_code"] == f"TASKGROUP@{interface.code}"
+    assert body["group_code"] == f"TASK_GROUP@{interface.code}"
     row = await link_crud.link_list_by_parent(parent.code)
     assert [item.task_code for item in row] == [first.code, moved.code, second.code]
 

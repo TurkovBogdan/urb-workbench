@@ -25,7 +25,7 @@ from src.core.scheduler.registry import get_registry
 from src.modules.core_lookup import LookupType, register_type
 from src.modules.web_search import models  # noqa: F401 — registers the tables in Base.metadata
 from src.modules.web_search.api import router
-from src.modules.web_search.constants import LEGACY_CODE_PREFIXES, PAGE_CODE_PREFIX, SEARCH_CODE_PREFIX
+from src.modules.web_search.constants import PAGE_CODE_PREFIX, SEARCH_CODE_PREFIX
 from src.modules.web_search.lookup import page_preview, search_preview
 from src.modules.web_search.settings import SCHEMA
 from src.modules.web_search.tasks.reaper_task import ReaperTask
@@ -33,14 +33,9 @@ from src.modules.web_search.tasks.retry_task import RetryTask
 
 _HERE = Path(__file__).resolve().parent
 
-
-def _retired_words(prefix: str) -> tuple[str, ...]:
-    return tuple(word for word, current in LEGACY_CODE_PREFIXES.items() if current == prefix)
-
-
 LOOKUP_TYPES = (
-    LookupType(SEARCH_CODE_PREFIX, search_preview, aliases=_retired_words(SEARCH_CODE_PREFIX)),
-    LookupType(PAGE_CODE_PREFIX, page_preview, aliases=_retired_words(PAGE_CODE_PREFIX)),
+    LookupType(SEARCH_CODE_PREFIX, search_preview),
+    LookupType(PAGE_CODE_PREFIX, page_preview),
 )
 SCHEDULED_TASKS = (ReaperTask, RetryTask)
 

@@ -45,7 +45,7 @@ async def test_the_answer_shows_the_new_parent_and_the_group_it_took(call, bound
     )
 
     assert answer["parent_code"] == f"TASK@{epic.code}"
-    assert answer["group_code"] == f"TASKGROUP@{group.code}"
+    assert answer["group_code"] == f"TASK_GROUP@{group.code}"
 
 
 async def test_an_empty_parent_code_makes_it_a_top_level_task(call, bound):
@@ -104,8 +104,8 @@ async def test_a_task_a_person_set_can_be_moved(call, bound):
     ("tool", "args"),
     [
         ("task_update", {"parent_code": "TASK@"}),
-        ("task_update", {"group_code": "TASKGROUP@"}),
-        ("tasks_regroup", {"group_code": "TASKGROUP@"}),
+        ("task_update", {"group_code": "TASK_GROUP@"}),
+        ("tasks_regroup", {"group_code": "TASK_GROUP@"}),
     ],
 )
 async def test_a_bare_prefix_is_refused_rather_than_read_as_clear(call, bound, tool, args):
@@ -123,7 +123,7 @@ async def test_a_bare_prefix_is_refused_rather_than_read_as_clear(call, bound, t
         else {"task_code": f"TASK@{child.code}"}
     )
 
-    with pytest.raises(ToolError, match="is not a (TASK|TASKGROUP)@ code"):
+    with pytest.raises(ToolError, match="is not a (TASK|TASK_GROUP)@ code"):
         await call(tool, **target, **args)
 
     assert (await link_crud.link_get(child.code)).parent_code == epic.code

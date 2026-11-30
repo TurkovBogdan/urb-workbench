@@ -32,6 +32,7 @@ from src.modules.tasks.codes import bare_code, tagged
 from src.modules.tasks.constants import GROUP_CODE_PREFIX, TASK_CODE_PREFIX
 from src.modules.tasks.crud import group as group_crud
 from src.modules.tasks.crud import task as task_crud
+from src.modules.workbench.codes import known_code
 from src.modules.workbench.dto import AgentGroupList, AgentGroupRow, AgentTasksRegrouped
 from src.modules.workbench.scope import require_active, require_scope
 from src.modules.workspace.models.workspace import Workspace
@@ -47,7 +48,7 @@ REGROUP_CAP = 50
 
 
 def _group_code(value: str) -> str:
-    return bare_code(value, GROUP_CODE_PREFIX) or ""
+    return bare_code(known_code(value), GROUP_CODE_PREFIX) or ""
 
 
 async def _layout(active: Workspace) -> AgentGroupList:
@@ -179,9 +180,9 @@ def register(mcp: "FastMCP") -> None:
             description: Where the boundary runs: what belongs here, and what goes elsewhere.
                 One line, up to 128 characters — it sits under the name in every list. A longer
                 one is refused with the count, and nothing is created.
-            place_after: A TASKGROUP@ code to put this one directly below. Omit to add at the
+            place_after: A TASK_GROUP@ code to put this one directly below. Omit to add at the
                 end.
-            place_before: A TASKGROUP@ code to put this one directly above.
+            place_before: A TASK_GROUP@ code to put this one directly above.
         """
         active = await require_active()
         clean = _require_title(title)
@@ -210,13 +211,13 @@ def register(mcp: "FastMCP") -> None:
         a replacement with the same name leaves them two. Say which one you meant instead.
 
         Args:
-            group_code: The group to change — a TASKGROUP@ code from groups_list.
+            group_code: The group to change — a TASK_GROUP@ code from groups_list.
             title: The theme, short.
             description: Where the boundary runs: what belongs here, and what goes elsewhere.
                 Up to 128 characters; a longer one is refused with the count, and nothing in
                 this call is applied.
-            place_after: A TASKGROUP@ code to move this one directly below.
-            place_before: A TASKGROUP@ code to move this one directly above.
+            place_after: A TASK_GROUP@ code to move this one directly below.
+            place_before: A TASK_GROUP@ code to move this one directly above.
         """
         bare = _group_code(group_code)
         active = await require_scope(GROUP_CODE_PREFIX, bare)
@@ -256,8 +257,8 @@ def register(mcp: "FastMCP") -> None:
         parent is refused — file the parent instead.
 
         Args:
-            group_code: A TASKGROUP@ code from groups_list, or an empty string to take these tasks
-                out of any group at all.
+            group_code: A TASK_GROUP@ code from groups_list, or an empty string to take these
+                tasks out of any group at all.
             task_codes: The TASK@ codes to file there.
         """
         active = await require_active()
@@ -272,7 +273,7 @@ def register(mcp: "FastMCP") -> None:
                 "a layout wholesale is the person's work on their own screen; file the batch "
                 "they named."
             )
-        bare = [bare_code(code, TASK_CODE_PREFIX) or "" for code in task_codes]
+        bare = [bare_code(known_code(code), TASK_CODE_PREFIX) or "" for code in task_codes]
         owners = await task_crud.task_workspace_by_codes(bare)
         faults = [
             f"{tagged(TASK_CODE_PREFIX, code)} is not a live task here"

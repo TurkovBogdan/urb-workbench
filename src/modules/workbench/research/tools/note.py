@@ -11,9 +11,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.modules.research.codes import bare_code
 from src.modules.research.constants import NOTE_CODE_PREFIX
 from src.modules.research.crud import note as note_crud
+from src.modules.workbench.research.codes import bare_code
 from src.modules.workbench.research.dto import AgentNoteCreated, AgentNoteDetail, AgentNoteScan
 from src.modules.workbench.research.refusals import not_found
 from src.modules.workbench.research.tools.parents import live_research

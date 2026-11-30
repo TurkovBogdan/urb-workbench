@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import pytest
 from fastmcp.exceptions import ToolError
 
+from src.modules.workbench import codes
 from src.modules.workbench.content.base import McpContentHandler
 from src.modules.workbench.content.registry import MCP_CONTENT_HANDLERS
 from src.modules.workbench.contracts import Deletable, Fence, Openable
@@ -93,6 +94,8 @@ async def shelf(monkeypatch, workspace) -> _Shelf:
     }
     for handler_class in (_StubBody, _StubDeletion, _StubPage, _StubVisibility):
         monkeypatch.setattr(handler_class, "shelf", shelf, raising=False)
+    # A new type is a word of the installation too: outside ``TYPE_WORDS`` its code names nothing.
+    monkeypatch.setattr(codes, "TYPE_WORDS", codes.TYPE_WORDS | {PREFIX})
     monkeypatch.setitem(FENCES, PREFIX, _StubVisibility())
     monkeypatch.setitem(MCP_CONTENT_HANDLERS, (PREFIX, "body"), _StubBody())
     monkeypatch.setitem(DELETABLE, PREFIX, _StubDeletion())
@@ -145,7 +148,7 @@ async def test_the_handler_s_limit_applies(call, bound):
 
 async def test_a_registered_type_joins_the_content_refusal(call, bound):
     with pytest.raises(
-        ToolError, match="TASK@ / STAGE@ / JOURNAL@ / NOTE@ / HANDBOOK@ / STUB@ codes"
+        ToolError, match="TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ / STUB@ codes"
     ):
         await call("content_set", code="SOURCE@1", field="body", text="х")
 

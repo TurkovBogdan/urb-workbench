@@ -1,8 +1,8 @@
 """ORM ``tasks_note`` — a task note: a markdown document written at a task, and its place there.
 
 The note is the task's own: its title, what it is about and its text lie in this row next to the
-task it belongs to and its position among the task's notes. The code is the one texts quote as
-``NOTE@`` — the documents of the former ``notes`` module moved here keeping theirs.
+task it belongs to and its position among the task's notes. Texts quote its code as
+``TASK_NOTE@``; the documents of the former ``notes`` module moved here keeping their codes.
 
 ``sort`` orders a task's notes, **higher sort = higher up**, with the module's step. Deletion is
 logical (``deleted_at``); deleting the task hard takes its notes with it.

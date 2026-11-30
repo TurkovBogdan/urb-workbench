@@ -100,7 +100,7 @@ async def test_task_created_carries_its_edge_and_refs(workspace, feed):
 
     created = _find(changes, "tasks.task", "created")
     assert created["ids"] == [f"TASK@{task.code}"]
-    assert set(created["refs"]) == {f"WORKSPACE@{workspace.code}", f"TASKGROUP@{group.code}"}
+    assert set(created["refs"]) == {f"WORKSPACE@{workspace.code}", f"TASK_GROUP@{group.code}"}
     edge = _find(changes, "tasks.link", "created")
     assert edge["ids"] == [f"TASK@{task.code}"]
     # Something created in the same transaction is not also reported as an update.
@@ -117,7 +117,7 @@ async def test_task_update_reports_old_and_new_group(workspace, feed):
     updated = _find(await feed(), "tasks.task", "updated")
     assert updated["ids"] == [f"TASK@{task.code}"]
     # A move touches both groups: the task left one and arrived in the other.
-    assert {f"TASKGROUP@{first.code}", f"TASKGROUP@{second.code}"} <= set(updated["refs"])
+    assert {f"TASK_GROUP@{first.code}", f"TASK_GROUP@{second.code}"} <= set(updated["refs"])
 
 
 async def test_update_without_real_change_publishes_nothing(workspace, feed):
@@ -163,17 +163,17 @@ async def test_reorder_reports_the_moved_edges(workspace, feed):
 async def test_group_lifecycle(workspace, feed):
     group = await group_create(workspace_code=workspace.code, title="Оплаты")
     created = _find(await feed(), "tasks.group", "created")
-    assert created["ids"] == [f"TASKGROUP@{group.code}"]
+    assert created["ids"] == [f"TASK_GROUP@{group.code}"]
     assert created["refs"] == [f"WORKSPACE@{workspace.code}"]
 
     await group_update(group.code, title="Деньги")
-    assert _find(await feed(), "tasks.group", "updated")["ids"] == [f"TASKGROUP@{group.code}"]
+    assert _find(await feed(), "tasks.group", "updated")["ids"] == [f"TASK_GROUP@{group.code}"]
 
     await group_delete(group.code)
-    assert _find(await feed(), "tasks.group", "updated")["ids"] == [f"TASKGROUP@{group.code}"]
+    assert _find(await feed(), "tasks.group", "updated")["ids"] == [f"TASK_GROUP@{group.code}"]
 
     await group_delete(group.code, hard=True)
-    assert _find(await feed(), "tasks.group", "deleted")["ids"] == [f"TASKGROUP@{group.code}"]
+    assert _find(await feed(), "tasks.group", "deleted")["ids"] == [f"TASK_GROUP@{group.code}"]
 
 
 async def test_stage_lifecycle_refers_to_its_task(workspace, feed):
@@ -182,14 +182,14 @@ async def test_stage_lifecycle_refers_to_its_task(workspace, feed):
 
     stage = await stage_create(task_code=task.code, title="Сборка")
     created = _find(await feed(), "tasks.stage", "created")
-    assert created["ids"] == [f"STAGE@{stage.code}"]
+    assert created["ids"] == [f"TASK_STAGE@{stage.code}"]
     assert created["refs"] == [f"TASK@{task.code}"]
 
     await stage_update(stage.code, title="Сборка и тесты")
-    assert _find(await feed(), "tasks.stage", "updated")["ids"] == [f"STAGE@{stage.code}"]
+    assert _find(await feed(), "tasks.stage", "updated")["ids"] == [f"TASK_STAGE@{stage.code}"]
 
     await stage_delete(stage.code)
-    assert _find(await feed(), "tasks.stage", "deleted")["ids"] == [f"STAGE@{stage.code}"]
+    assert _find(await feed(), "tasks.stage", "deleted")["ids"] == [f"TASK_STAGE@{stage.code}"]
 
 
 async def test_journal_lifecycle_refers_to_its_task(workspace, feed):
@@ -198,14 +198,14 @@ async def test_journal_lifecycle_refers_to_its_task(workspace, feed):
 
     entry = await journal_create(task_code=task.code, type="decision", title="Берём SSE")
     created = _find(await feed(), "tasks.journal", "created")
-    assert created["ids"] == [f"JOURNAL@{entry.code}"]
+    assert created["ids"] == [f"TASK_JOURNAL@{entry.code}"]
     assert created["refs"] == [f"TASK@{task.code}"]
 
     await journal_resolve(entry.code, "Решено")
-    assert _find(await feed(), "tasks.journal", "updated")["ids"] == [f"JOURNAL@{entry.code}"]
+    assert _find(await feed(), "tasks.journal", "updated")["ids"] == [f"TASK_JOURNAL@{entry.code}"]
 
     await journal_delete(entry.code)
-    assert _find(await feed(), "tasks.journal", "deleted")["ids"] == [f"JOURNAL@{entry.code}"]
+    assert _find(await feed(), "tasks.journal", "deleted")["ids"] == [f"TASK_JOURNAL@{entry.code}"]
 
 
 async def test_failed_write_publishes_nothing(workspace, feed):
@@ -236,16 +236,16 @@ async def test_content_edits_reach_the_feed_for_every_field(workspace, feed):
     await session.bind(workspace.code)
     codes = {
         "TASK": f"TASK@{task.code}",
-        "STAGE": f"STAGE@{stage.code}",
-        "JOURNAL": f"JOURNAL@{entry.code}",
-        "NOTE": f"NOTE@{note.code}",
+        "TASK_STAGE": f"TASK_STAGE@{stage.code}",
+        "TASK_JOURNAL": f"TASK_JOURNAL@{entry.code}",
+        "TASK_NOTE": f"TASK_NOTE@{note.code}",
         "HANDBOOK": f"HANDBOOK@{page.code}",
     }
     entities = {
         "TASK": "tasks.task",
-        "STAGE": "tasks.stage",
-        "JOURNAL": "tasks.journal",
-        "NOTE": "tasks.note",
+        "TASK_STAGE": "tasks.stage",
+        "TASK_JOURNAL": "tasks.journal",
+        "TASK_NOTE": "tasks.note",
         "HANDBOOK": "handbook.page",
     }
     await feed()
@@ -266,7 +266,7 @@ async def test_a_task_note_reaches_the_feed_once_with_its_task(workspace, feed):
 
     changes = await feed()
     assert [(c["entity"], c["event"], c["ids"], c["refs"]) for c in changes] == [
-        ("tasks.note", "created", [f"NOTE@{note.code}"], [f"TASK@{task.code}"])
+        ("tasks.note", "created", [f"TASK_NOTE@{note.code}"], [f"TASK@{task.code}"])
     ]
 
 
@@ -281,7 +281,7 @@ async def test_a_task_note_soft_delete_reaches_the_feed_with_its_task(workspace,
 
     changes = await feed()
     assert [(c["entity"], c["event"], c["ids"], c["refs"]) for c in changes] == [
-        ("tasks.note", "updated", [f"NOTE@{note.code}"], [f"TASK@{task.code}"])
+        ("tasks.note", "updated", [f"TASK_NOTE@{note.code}"], [f"TASK@{task.code}"])
     ]
 
 

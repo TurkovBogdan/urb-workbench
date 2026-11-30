@@ -1,10 +1,9 @@
-"""Format 1 of ``.utsk`` after notes moved into ``tasks_note``: a note still travels as two halves.
+"""Format 1 of ``.utsk``: refused since version 2, whose note still travels as format 1's two halves.
 
-``fixtures/rich_task_format1.utsk`` was exported from ``make_rich_task`` by the code before the
-move, when a note was a document of a module of its own linked to its task. It imports now with
-every note in its task, at its place, with its text and dates; and an archive exported now carries
-the halves with the same keys in the same order — so an archive of either version reads in the
-other.
+``fixtures/rich_task_format1.utsk`` was exported from ``make_rich_task`` by the code before notes
+moved into ``tasks_note``; its texts quote the retired code words. Version 2 is the version of the
+current words: the import refuses an archive of version 1 before anything is written, and an
+archive exported now carries the note halves with the same keys in the same order as version 1.
 """
 
 from __future__ import annotations
@@ -15,10 +14,12 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from sqlalchemy import func, select
 
-from src.core.utils.date import datetime_to_agent
-from src.modules.tasks.crud import note as note_crud
-from src.modules.tasks.crud import transfer as transfer_crud
+from src.core.database import session_scope
+from src.modules.core_storage.models import CoreStorageFile
+from src.modules.core_transfer.errors import OLDER_FORMAT, TransferError
+from src.modules.tasks.models import TasksJournal, TasksNote, TasksStage, TasksTask
 from src.modules.tasks.transfer.collect import export_task
 from src.modules.workspace.crud.workspace import workspace_create
 
@@ -39,37 +40,35 @@ def _halves(path: Path) -> tuple[set, set, set]:
     )
 
 
-async def test_an_archive_of_the_code_before_the_move_imports_every_note(db, tmp_path):
+async def _row_counts() -> dict[str, int]:
+    tables = (TasksTask, TasksStage, TasksJournal, TasksNote, CoreStorageFile)
+    async with session_scope() as s:
+        return {
+            table.__tablename__: (await s.execute(select(func.count()).select_from(table))).scalar_one()
+            for table in tables
+        }
+
+
+async def test_an_archive_of_format_1_is_refused_and_writes_nothing(db, tmp_path):
     path = shutil.copy(FORMAT_1, tmp_path / "format1.utsk")
     workspace = (await workspace_create(title="Сюда")).code
-    archived = read_rows(path, "rows/notes.jsonl")
+    before = await _row_counts()
 
-    plan, report = await run_import(path, workspace)
+    with pytest.raises(TransferError) as refused:
+        await run_import(path, workspace)
 
-    assert plan.conflicts == [] and report.recoded == []
-    with zipfile.ZipFile(path) as archive:
-        for row in archived:
-            link, document = row["link"], row["note"]
-            note = await note_crud.task_note_get(document["code"])
-            assert (note.task_code, note.sort, note.title, note.description) == (
-                link["task_code"], link["sort"], document["title"], document["description"]
-            )
-            assert note.body == archive.read(f"bodies/notes/{note.code}.md").decode()
-            assert datetime_to_agent(note.created_at) == document["created_at"]
-    archived_places = {
-        (row["binding"]["task_code"], row["binding"]["file_code"]): row["binding"]["note_code"]
-        for row in read_rows(path, "rows/files.jsonl")
-    }
-    bindings = await transfer_crud.bindings_of({task for task, _ in archived_places})
-    files_at_notes = [note for note in archived_places.values() if note]
-    assert files_at_notes
-    assert {key: binding.note_code for key, binding in bindings.items()} == archived_places
+    assert refused.value.code == OLDER_FORMAT
+    assert refused.value.params == {"version": 1, "supported": 2}
+    assert await _row_counts() == before
 
 
-async def test_an_archive_exported_now_keeps_the_halves_of_format_1(rich, tmp_path):
+async def test_an_archive_exported_now_is_of_version_2_with_the_halves_of_format_1(rich, tmp_path):
     exported = await export_task(rich.root, tmp_path / "now.utsk")
 
     assert _halves(exported.path) == _halves(FORMAT_1)
     with zipfile.ZipFile(exported.path) as now, zipfile.ZipFile(FORMAT_1) as before:
         manifests = [json.loads(archive.read("manifest.json")) for archive in (now, before)]
-    assert [(m["format"], m["format_version"]) for m in manifests] == [("uroboros.task", 1)] * 2
+    assert [(m["format"], m["format_version"]) for m in manifests] == [
+        ("uroboros.task", 2),
+        ("uroboros.task", 1),
+    ]

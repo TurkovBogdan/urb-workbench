@@ -48,20 +48,14 @@ async def test_every_code_type_opens_its_page(call, opened, code, path):
     assert opened == [url]
 
 
-@pytest.mark.parametrize(
-    ("code", "path"),
-    [
-        ("SEARCH@ABC0000012", "/web-search/searches/WEB_SEARCH@ABC0000012"),
-        ("page@abc0000013", "/web-search/pages/WEB_PAGE@ABC0000013"),
-    ],
-)
-async def test_a_retired_word_of_web_search_opens_the_page_under_its_current_word(call, opened, code, path):
-    """Bodies written before the rename hold ``SEARCH@`` and ``PAGE@``: they still lead to the
-    page, and the address carries the word the interface's router knows."""
-    url = (await call("interface_open", code=code))["result"]
+@pytest.mark.parametrize("code", ["SEARCH@ABC0000012", "page@abc0000013", "NOTE@ABC0000014"])
+async def test_a_code_under_a_retired_word_does_not_exist_and_nothing_opens(call, opened, code):
+    """``SEARCH@`` and ``PAGE@`` are the web search's old words: they name nothing — no hint of
+    ``WEB_SEARCH@`` or ``WEB_PAGE@``, no page opened; so does any other retired word."""
+    with pytest.raises(ToolError, match=rf": {code} does not exist\.$"):
+        await call("interface_open", code=code)
 
-    assert url.endswith(path)
-    assert opened == [url]
+    assert opened == []
 
 
 async def test_the_code_goes_into_the_path_canonical(call, opened):
@@ -91,7 +85,7 @@ async def test_a_host_with_no_browser_is_refused_with_the_address(call, monkeypa
         await call("interface_open", code="RESEARCH@ABC0000011")
 
 
-@pytest.mark.parametrize("code", ["ABC0000009", "WIDGET@ABC0000010", "TASK@ABC0000010", "GROUP@ABC0000010"])
+@pytest.mark.parametrize("code", ["ABC0000009", "TASK@ABC0000010", "TASK_GROUP@ABC0000010"])
 async def test_a_code_without_a_page_here_is_refused_and_nothing_opens(call, opened, code):
     with pytest.raises(ToolError, match="RESEARCH@ / AREA@ / RESEARCHNOTE@"):
         await call("interface_open", code=code)

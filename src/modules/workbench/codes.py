@@ -4,30 +4,83 @@
 its prefix. The type word is read here, for every module at once: a domain module's own
 ``code_prefix`` knows its own words, and dispatch across modules cannot rest on one of them.
 
-A retired type word is read as its current one (``GROUP@`` → ``TASKGROUP@``), so codes quoted
-before a rename keep resolving on every shared tool. The retired words are the owning module's
-fact (``tasks.constants.LEGACY_CODE_PREFIXES``) and are taken from there.
+**A word no module hands out names nothing.** ``TYPE_WORDS`` holds every type word of the
+installation, and a code under any other word — a retired one, a typo — is answered as a code that
+does not exist, the way a missing row is: the switch to new words is whole, and a refusal naming
+the current word would keep the old one in use. A known word of another type is still a mixed-up
+argument, refused naming both types.
 
 A tool argument of ONE known type (``task_code``, ``group_code``) is parsed by the module that
 owns the type (``tasks.codes.bare_code`` / ``workspace.codes.bare_code``): the person's HTTP API
-parses the same codes with the same refusals, and the two must not drift. ``bare_code`` here is
-for a code whose type was just read off it, whatever module it belongs to.
+parses the same codes with the same refusals, and the two must not drift. The tool passes the code
+through ``known_code`` first: a domain module knows only its own words and the ones below it, and
+takes any other for a foreign type. ``bare_code`` here is for a code whose type was just read off
+it, whatever module it belongs to.
 """
 
 from __future__ import annotations
 
-from src.modules.tasks.constants import LEGACY_CODE_PREFIXES
+from src.modules.handbook import constants as handbook
+from src.modules.research import constants as research
+from src.modules.tasks import constants as tasks
+from src.modules.web_search import service as web_search
+from src.modules.workspace import constants as workspace
 
-# Retired type word → the current one, across every module below.
-_LEGACY_PREFIXES: dict[str, str] = {**LEGACY_CODE_PREFIXES}
+# The form a file takes in a text to be shown as a picture; the code is the file's own.
+IMAGE_CODE_PREFIX = "IMAGE"
+
+# Every type word a module of this installation hands out — the words ``core_lookup`` answers for;
+# ``tests/modules/workbench/test_codes.py`` holds the two equal.
+TYPE_WORDS = frozenset(
+    {
+        workspace.WORKSPACE_CODE_PREFIX,
+        tasks.GROUP_CODE_PREFIX,
+        tasks.TASK_CODE_PREFIX,
+        tasks.STAGE_CODE_PREFIX,
+        tasks.JOURNAL_CODE_PREFIX,
+        tasks.NOTE_CODE_PREFIX,
+        handbook.HANDBOOK_CODE_PREFIX,
+        tasks.FILE_CODE_PREFIX,
+        IMAGE_CODE_PREFIX,
+        web_search.SEARCH_CODE_PREFIX,
+        web_search.PAGE_CODE_PREFIX,
+        research.GROUP_CODE_PREFIX,
+        research.RESEARCH_CODE_PREFIX,
+        research.AREA_CODE_PREFIX,
+        research.NOTE_CODE_PREFIX,
+        research.SOURCE_QUERY_CODE_PREFIX,
+        research.SOURCE_DOCUMENT_CODE_PREFIX,
+    }
+)
 
 
 def code_prefix(value: str) -> str:
-    """The current type word of an incoming code (``TASK`` from ``task@<hash>``); ``""`` — bare."""
-    if "@" not in value:
-        return ""
-    word = value.split("@", 1)[0].upper()
-    return _LEGACY_PREFIXES.get(word, word)
+    """The type word of an incoming code (``TASK`` from ``task@<hash>``); ``""`` — bare.
+
+    A word outside ``TYPE_WORDS`` is refused as a code that does not exist: every check and
+    dispatch by type goes through here, so a retired code is answered alike on every shared tool.
+    """
+    if names_nothing(value):
+        raise ValueError(f"{value} does not exist.")
+    return _word(value)
+
+
+def names_nothing(value: str) -> bool:
+    """The code carries a type word no module of the installation hands out."""
+    word = _word(value)
+    return bool(word) and word not in TYPE_WORDS
+
+
+def _word(value: str) -> str:
+    return value.split("@", 1)[0].upper() if "@" in value else ""
+
+
+def known_code(value: str | None) -> str | None:
+    """``value`` as it came, once its type word is one of ``TYPE_WORDS``; a code under any other
+    word is refused as a code that does not exist (``code_prefix``)."""
+    if value:
+        code_prefix(value)
+    return value
 
 
 def strip_prefix(value: str | None) -> str | None:
@@ -67,4 +120,13 @@ def tagged(prefix: str, value: str | None) -> str | None:
     return value if value is None else f"{prefix}@{value}"
 
 
-__all__ = ["bare_code", "code_prefix", "strip_prefix", "tagged"]
+__all__ = [
+    "IMAGE_CODE_PREFIX",
+    "TYPE_WORDS",
+    "bare_code",
+    "code_prefix",
+    "known_code",
+    "names_nothing",
+    "strip_prefix",
+    "tagged",
+]

@@ -40,7 +40,7 @@ extra name itself.
 
 **Input codes are accepted in both forms** — ``WORKSPACE@<hash>`` and the bare hash: the person
 copies the first from the UI, the module hands out the second internally. A foreign prefix
-(``TASKGROUP@`` instead of ``WORKSPACE@``) is not "not found" but a mixed-up argument, and we
+(``TASK_GROUP@`` instead of ``WORKSPACE@``) is not "not found" but a mixed-up argument, and we
 answer it with 400 naming both types, not with a 404 that would suggest the record was deleted.
 
 The ``internal`` zone is open in the bare core (``allow_all``), no guard needed.
@@ -1067,13 +1067,9 @@ class JournalResolutionBody(_Body):
     resolution: str
 
 
-async def _journal_code(value: str) -> str:
-    """Bare journal entry code from a path segment; an old ``NOTE@`` of an entry is a 400 naming
-    its current code."""
-    try:
-        return await journal_crud.journal_code_of(value)
-    except ValueError as error:
-        raise ApiError.bad_request(str(error)) from error
+def _journal_code(value: str) -> str:
+    """Bare journal entry code from a path segment."""
+    return _bare(value, JOURNAL_CODE_PREFIX) or ""
 
 
 @router.get("/tasks/{code}/journal")
@@ -1115,7 +1111,7 @@ async def resolve_journal_entry(code: str, payload: JournalResolutionBody) -> Jo
     Closing it again answers 409: a resolution is written once, and rewriting it after the fact
     would bend history to fit the outcome. Changed your mind — write a new entry.
     """
-    bare = await _journal_code(code)
+    bare = _journal_code(code)
     try:
         row = await journal_crud.journal_resolve(bare, payload.resolution)
     except TaskRuleError as error:
@@ -1132,7 +1128,7 @@ async def resolve_journal_entry(code: str, payload: JournalResolutionBody) -> Jo
 @router.delete("/journal/{code}", status_code=204)
 async def delete_journal_entry(code: str) -> Response:
     """Hard delete an entry — a person's endpoint, never exposed to the agent."""
-    if not await journal_crud.journal_delete(await _journal_code(code)):
+    if not await journal_crud.journal_delete(_journal_code(code)):
         raise ApiError.not_found("Journal entry not found", code=JOURNAL_NOT_FOUND)
     return Response(status_code=204)
 

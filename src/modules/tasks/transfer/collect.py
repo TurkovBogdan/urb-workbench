@@ -62,7 +62,7 @@ _TASK_OMITTED = ("workspace_code", "group_code")
 
 
 def _archived_note(note: TasksNote) -> dict[str, dict[str, Any]]:
-    """A note as format 1 keeps it: its place in the task and the document, without the text."""
+    """A note as the archive keeps it: its place in the task and the document, without the text."""
     values = {**row_to_json(note), "note_code": note.code}
     return {
         "link": {column.name: values[column.name] for column in NOTE_LINK.__table__.columns},

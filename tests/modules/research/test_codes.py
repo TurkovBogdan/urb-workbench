@@ -22,8 +22,8 @@ pytestmark = pytest.mark.pure
 
 
 def test_the_type_words_are_the_agreed_ones():
-    """The words are a contract with every text that quotes a code: ``GROUP@`` and ``NOTE@`` are
-    taken in this installation, so a group and a note of research carry the module's name."""
+    """The words are a contract with every text that quotes a code: a group and a note of research
+    carry the module's name, as ``TASK_GROUP@`` and ``TASK_NOTE@`` carry the tasks'."""
     assert (
         GROUP_CODE_PREFIX,
         RESEARCH_CODE_PREFIX,
@@ -48,16 +48,16 @@ def test_any_form_of_a_code_reaches_the_store_bare_and_upper_case():
 @pytest.mark.parametrize(
     ("code", "expected"),
     [
-        ("GROUP@3F1A9C0B2D", RESEARCH_CODE_PREFIX),
+        ("TASK_GROUP@3F1A9C0B2D", RESEARCH_CODE_PREFIX),
         ("RESEARCH@3F1A9C0B2D", GROUP_CODE_PREFIX),
-        ("NOTE@3F1A9C0B2D", NOTE_CODE_PREFIX),
+        ("TASK_NOTE@3F1A9C0B2D", NOTE_CODE_PREFIX),
         ("WEB_SEARCH@3F1A9C0B2D", SOURCE_QUERY_CODE_PREFIX),
         ("WEB_PAGE@3F1A9C0B2D", SOURCE_DOCUMENT_CODE_PREFIX),
     ],
 )
 def test_a_code_of_another_type_is_a_wrong_argument_naming_both_types(code, expected):
-    """A code that differs by a word — a task group's ``GROUP@``, a document's ``NOTE@``, a run's
-    ``WEB_SEARCH@`` — is a mixed-up argument, not a missing row."""
+    """A code that differs by a word — a task group's ``TASK_GROUP@``, a task note's
+    ``TASK_NOTE@``, a run's ``WEB_SEARCH@`` — is a mixed-up argument, not a missing row."""
     with pytest.raises(ValueError) as caught:
         bare_code(code, expected)
 

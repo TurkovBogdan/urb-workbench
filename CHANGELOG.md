@@ -59,6 +59,8 @@ English · [Русский](docs/changelog/ru.md)
 - The agent edits the root page of a handbook where its mount allows writing: the title, the description and the path segment through `handbook_update`, the rules through `content_*`. Creating, deleting, mounting and ordering handbooks stay the person's.
 - A handbook travels as a `.uhdb` archive; a `.ucdx` archive exported before the update is not imported.
 - `CODEX@` codes already written in texts read as plain text.
+- The codes of a task's parts start with the word of the tasks: `TASK_GROUP@`, `TASK_STAGE@`, `TASK_JOURNAL@` and `TASK_NOTE@`; a task stays `TASK@`. The old words — `TASKGROUP@`, `GROUP@`, `STAGE@`, `JOURNAL@`, `NOTE@`, and the web search's `SEARCH@` and `PAGE@` — are no longer read: in a text they stay plain text, and the agent's tools answer that no such entity exists. MCP clients reconnect to get the new tool descriptions.
+- A task archive (`.utsk`) is of format version 2 now; an archive of version 1, exported before the update, is refused — export it again from an updated installation.
 
 ### Fixed
 

@@ -173,6 +173,21 @@ def test_a_newer_format_is_refused(tmp_path):
     assert error.params == {"version": 2, "supported": 1}
 
 
+@pytest.mark.parametrize("version", [0, -1])
+def test_an_older_format_is_refused(tmp_path, version):
+    """An installation reads its own version of a format only: an older archive is refused
+    rather than its rows and texts taken with the meaning they had then."""
+    original = _write(tmp_path / "a.tst")
+    with zipfile.ZipFile(original) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+    manifest["format_version"] = version
+    path = _rezip(original, tmp_path / "b.tst", replace={"manifest.json": json.dumps(manifest).encode()})
+
+    error = _refused(path, errors.OLDER_FORMAT, verify=False)
+
+    assert error.params == {"version": version, "supported": 1}
+
+
 def test_a_changed_entry_is_refused_by_its_sum(tmp_path):
     path = _rezip(_write(tmp_path / "a.tst"), tmp_path / "b.tst", replace={"texts/0123456789.md": b"other body"})
 

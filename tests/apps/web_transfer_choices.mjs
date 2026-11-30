@@ -21,22 +21,22 @@ function conflict(id, options = ['update', 'replace'], requires = null) {
 }
 
 const TASK = conflict('TASK@A')
-const NOTE = conflict('NOTE@B', ['update', 'replace'], { id: 'TASK@A', choice: 'update' })
-const FOREIGN = conflict('NOTE@C', ['replace'])
+const NOTE = conflict('TASK_NOTE@B', ['update', 'replace'], { id: 'TASK@A', choice: 'update' })
+const FOREIGN = conflict('TASK_NOTE@C', ['replace'])
 
 const scenarios = {
   // Nothing is chosen for the person; a conflict with one option has it already.
   nothing_by_default: () => {
     const preset = presetChoices([TASK, NOTE, FOREIGN])
-    assert.deepEqual(preset, { 'NOTE@C': 'replace' })
+    assert.deepEqual(preset, { 'TASK_NOTE@C': 'replace' })
     assert.equal(allChosen([TASK, NOTE, FOREIGN], preset), false)
   },
   // Replacing the task takes its note's «update» away and falls back to «replace».
   replace_cascades: () => {
     let choices = choose([TASK, NOTE], {}, 'TASK@A', 'update')
-    choices = choose([TASK, NOTE], choices, 'NOTE@B', 'update')
+    choices = choose([TASK, NOTE], choices, 'TASK_NOTE@B', 'update')
     choices = choose([TASK, NOTE], choices, 'TASK@A', 'replace')
-    assert.deepEqual(choices, { 'TASK@A': 'replace', 'NOTE@B': 'replace' })
+    assert.deepEqual(choices, { 'TASK@A': 'replace', 'TASK_NOTE@B': 'replace' })
     assert.equal(canUpdate(NOTE, choices), false)
   },
   // Before the task is chosen the note's «update» is still open.
@@ -47,21 +47,21 @@ const scenarios = {
   // «Update all» updates what can be updated and replaces the rest.
   update_all: () => {
     const choices = chooseAll([TASK, NOTE, FOREIGN], 'update')
-    assert.deepEqual(choices, { 'TASK@A': 'update', 'NOTE@B': 'update', 'NOTE@C': 'replace' })
+    assert.deepEqual(choices, { 'TASK@A': 'update', 'TASK_NOTE@B': 'update', 'TASK_NOTE@C': 'replace' })
     assert.equal(allChosen([TASK, NOTE, FOREIGN], choices), true)
   },
   replace_all: () => {
     assert.deepEqual(chooseAll([TASK, NOTE, FOREIGN], 'replace'), {
-      'TASK@A': 'replace', 'NOTE@B': 'replace', 'NOTE@C': 'replace',
+      'TASK@A': 'replace', 'TASK_NOTE@B': 'replace', 'TASK_NOTE@C': 'replace',
     })
   },
   // A new plan keeps the choices that still fit and drops the ones it no longer offers.
   carried_over: () => {
     const narrowed = conflict('TASK@A', ['replace'])
-    const carried = carriedChoices([narrowed, NOTE], { 'TASK@A': 'update', 'NOTE@B': 'update' })
-    assert.deepEqual(carried, { 'TASK@A': 'replace', 'NOTE@B': 'replace' })
-    const kept = carriedChoices([TASK, NOTE], { 'TASK@A': 'update', 'NOTE@B': 'update', 'GONE@X': 'update' })
-    assert.deepEqual(kept, { 'TASK@A': 'update', 'NOTE@B': 'update' })
+    const carried = carriedChoices([narrowed, NOTE], { 'TASK@A': 'update', 'TASK_NOTE@B': 'update' })
+    assert.deepEqual(carried, { 'TASK@A': 'replace', 'TASK_NOTE@B': 'replace' })
+    const kept = carriedChoices([TASK, NOTE], { 'TASK@A': 'update', 'TASK_NOTE@B': 'update', 'GONE@X': 'update' })
+    assert.deepEqual(kept, { 'TASK@A': 'update', 'TASK_NOTE@B': 'update' })
   },
 }
 

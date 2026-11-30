@@ -33,6 +33,7 @@ from src.modules.handbook.crud import handbook as handbook_crud
 from src.modules.handbook.crud import mount as mount_crud
 from src.modules.handbook.crud import page as page_crud
 from src.modules.handbook.crud import read
+from src.modules.workbench.codes import known_code
 from src.modules.workbench.dto import (
     AgentHandbookChild,
     AgentHandbookHit,
@@ -74,6 +75,9 @@ _FIRST = "start"
 
 async def _node(active: Workspace, target: str) -> read.Node:
     """The node a code or path names in the canvas, or a refusal that says why it is not there."""
+    # A word no module hands out is not a foreign type to the handbook's own parser: it names
+    # nothing.
+    known_code(target.strip())
     node = await read.resolve(active.code, target)
     if node is not None:
         return node

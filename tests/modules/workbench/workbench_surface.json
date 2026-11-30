@@ -1,5 +1,5 @@
 {
-  "instructions": "Workbench MCP server — the developer's own workspaces and the work inside them.\n\nWORKSPACE FIRST. Everything here lives inside a workspace, and nothing reads across workspaces: it is what keeps work apart from personal, one client apart from another. This session works in exactly one, and no tool takes it as an argument — you set it once. If a tool answers that nothing is bound yet, call workspaces_list() to see what exists and workspace_use(workspace_code) to pick one. Some connections are already configured with a workspace; workspaces_list() marks the active one either way.\nThe binding is yours alone — a second agent working elsewhere does not move it, and it lasts as long as this connection.\nOnce the workspace is set, read handbook_index before any work: it lists the development rules mounted here (HANDBOOKS below).\n\nCODES. Every entity has a code that says what it is — WORKSPACE@ (a workspace), TASKGROUP@ (a standing theme inside one), TASK@, STAGE@ (a step of a task's plan), JOURNAL@ (a journal entry), NOTE@ (a task note — a document written at a task), HANDBOOK@ (a handbook or a page in one), FILE@ (a file attached to a task or a handbook page; IMAGE@ is the same code where a text shows it as a picture). Pass a code back whole, exactly as you received it; never invent one. A code from another workspace is refused by name rather than acted on quietly — that refusal means you are in the wrong workspace, not that the entity is missing.\n\nANSWERS ABOUT THE WORK NAME THEIR WORKSPACE. Read it. It is the only way to notice that you are working in the wrong one: a list of someone else's tasks looks exactly like a list of tasks. handbook_index, handbook_get and handbook_tree do not name it — they read what is mounted into the active one.\n\nHOW WORK IS SHAPED. Three depths, and each adds one way of working. `simple` — a title, a goal and the context, often a job for a person. `standard` — plus the rest of the brief (constraints, criteria of done), your work in three fields — the plan you write after reading the code, the progress diary you keep along the way, the result you write at hand-over — and a journal of decisions, findings and facts. `extended` — plus STAGES: the plan broken into steps, each with its own state and its own evidence. Stages are what separates extended from standard, and they earn their keep only when the work outlasts one sitting; a standard task refuses them and says so.\nThe brief is yours to fill in and correct on any task, including one a person set — when you change theirs, say what and why in a decision entry. The verdict on whether the work is accepted is never yours: write what you did in `result`, then hand over at in_review.\n\nTHE LAYOUT IS THEIRS, THE HANDS ARE YOURS. Groups are how the person sees their own work, and you can make and re-word them — on request. Make one when they ask for it, not because the backlog looks untidy to you: three themes they recognise beat seven you invented. Deleting a group stays theirs, because undoing it is theirs.\n\nHANDBOOKS. Development rules that do not depend on the project — «Python backend», «Vue frontend». A handbook's root page holds the rules of working in its area, a tree of pages below it the details, at most four levels deep. The person mounts handbooks into a workspace; together they are one canvas, and a path starts with a handbook segment: /python/test/fixtures. The way through it: handbook_index — each handbook says when to turn to it; before work a handbook covers, its root with handbook_get, and follow its rules; then the pages that bear on the work — handbook_tree to find your bearings, handbook_search by words, handbook_get for the text. You write pages and the root page, and only where handbook_index shows the handbook editable — when the work settles something that holds beyond this task. Creating, deleting and mounting a handbook stay the person's.\n\nSKILLS. This server carries its own reference material — how it expects a brief, a plan and a journal to be written, and what its interface actually renders. skills_list() names what is available; skill_get(name, section?) returns it. Read skill_get('task-brief') before writing a brief, skill_get('task-plan') before planning and skill_get('markdown') before putting a file or a diagram into a text: those are conventions of this app, not things to infer.\n\nTOOLS. Space: workspaces_list, workspace_use. Layout: groups_list, group_create, group_update, tasks_regroup. Work: tasks_list, task_get, task_create, task_update, task_status. Plan: stage_add, stage_update, stage_close. Journal: journal_add, journal_resolve, journal_list. Task notes — planning material: schemas, option breakdowns, concepts the plan rests on, shown under the plan, on a task of any type; substantial documents, never a few paragraphs (those go into the plan or the journal); written at any stage of the work, and always when the user asks for one: task_note_add, task_note_get, task_note_update; task_get lists them without text. Handbooks: handbook_index, handbook_get, handbook_tree, handbook_search, handbook_add, handbook_update. Files — a screenshot of the work, a diagram, a document: attach_file(holder code, path) puts one on a TASK@, NOTE@, STAGE@ or handbook page and gives the code to put into a text — IMAGE@ shows the picture, FILE@ a link. A file is in a task once; NOTE@ and STAGE@ mark where it came in. file_get reads what a file is and where to get it; the resource workbench://file/{code} shows it to you; task_get and handbook_get list a holder's files. CONTENT — the long markdown fields — is edited by content_set / content_replace / content_set_section / content_add, addressed by the entity code and the field: TASK@ context, and from `standard` up constraints, criteria, plan, progress, result; STAGE@ body; JOURNAL@ body; NOTE@ body; HANDBOOK@ body (a page, or the root page's rules). None of them echoes the text you sent: content_replace and content_add answer with the SEAM of the edit, content_set_section with what it CUT, content_set with the new length. Plus delete(code), one door for every type — for a FILE@ it takes the file out of its place — and interface_open(code) to put something on the user's screen.",
+  "instructions": "Workbench MCP server — the developer's own workspaces and the work inside them.\n\nWORKSPACE FIRST. Everything here lives inside a workspace, and nothing reads across workspaces: it is what keeps work apart from personal, one client apart from another. This session works in exactly one, and no tool takes it as an argument — you set it once. If a tool answers that nothing is bound yet, call workspaces_list() to see what exists and workspace_use(workspace_code) to pick one. Some connections are already configured with a workspace; workspaces_list() marks the active one either way.\nThe binding is yours alone — a second agent working elsewhere does not move it, and it lasts as long as this connection.\nOnce the workspace is set, read handbook_index before any work: it lists the development rules mounted here (HANDBOOKS below).\n\nCODES. Every entity has a code that says what it is — WORKSPACE@ (a workspace), TASK_GROUP@ (a standing theme inside one), TASK@, TASK_STAGE@ (a step of a task's plan), TASK_JOURNAL@ (a journal entry), TASK_NOTE@ (a task note — a document written at a task), HANDBOOK@ (a handbook or a page in one), FILE@ (a file attached to a task or a handbook page; IMAGE@ is the same code where a text shows it as a picture). Pass a code back whole, exactly as you received it; never invent one. A word no part of this installation uses names nothing: every tool answers such a code as one that does not exist. A code from another workspace is refused by name rather than acted on quietly — that refusal means you are in the wrong workspace, not that the entity is missing.\n\nANSWERS ABOUT THE WORK NAME THEIR WORKSPACE. Read it. It is the only way to notice that you are working in the wrong one: a list of someone else's tasks looks exactly like a list of tasks. handbook_index, handbook_get and handbook_tree do not name it — they read what is mounted into the active one.\n\nHOW WORK IS SHAPED. Three depths, and each adds one way of working. `simple` — a title, a goal and the context, often a job for a person. `standard` — plus the rest of the brief (constraints, criteria of done), your work in three fields — the plan you write after reading the code, the progress diary you keep along the way, the result you write at hand-over — and a journal of decisions, findings and facts. `extended` — plus STAGES: the plan broken into steps, each with its own state and its own evidence. Stages are what separates extended from standard, and they earn their keep only when the work outlasts one sitting; a standard task refuses them and says so.\nThe brief is yours to fill in and correct on any task, including one a person set — when you change theirs, say what and why in a decision entry. The verdict on whether the work is accepted is never yours: write what you did in `result`, then hand over at in_review.\n\nTHE LAYOUT IS THEIRS, THE HANDS ARE YOURS. Groups are how the person sees their own work, and you can make and re-word them — on request. Make one when they ask for it, not because the backlog looks untidy to you: three themes they recognise beat seven you invented. Deleting a group stays theirs, because undoing it is theirs.\n\nHANDBOOKS. Development rules that do not depend on the project — «Python backend», «Vue frontend». A handbook's root page holds the rules of working in its area, a tree of pages below it the details, at most four levels deep. The person mounts handbooks into a workspace; together they are one canvas, and a path starts with a handbook segment: /python/test/fixtures. The way through it: handbook_index — each handbook says when to turn to it; before work a handbook covers, its root with handbook_get, and follow its rules; then the pages that bear on the work — handbook_tree to find your bearings, handbook_search by words, handbook_get for the text. You write pages and the root page, and only where handbook_index shows the handbook editable — when the work settles something that holds beyond this task. Creating, deleting and mounting a handbook stay the person's.\n\nSKILLS. This server carries its own reference material — how it expects a brief, a plan and a journal to be written, and what its interface actually renders. skills_list() names what is available; skill_get(name, section?) returns it. Read skill_get('task-brief') before writing a brief, skill_get('task-plan') before planning and skill_get('markdown') before putting a file or a diagram into a text: those are conventions of this app, not things to infer.\n\nTOOLS. Space: workspaces_list, workspace_use. Layout: groups_list, group_create, group_update, tasks_regroup. Work: tasks_list, task_get, task_create, task_update, task_status. Plan: stage_add, stage_update, stage_close. Journal: journal_add, journal_resolve, journal_list. Task notes — planning material: schemas, option breakdowns, concepts the plan rests on, shown under the plan, on a task of any type; substantial documents, never a few paragraphs (those go into the plan or the journal); written at any stage of the work, and always when the user asks for one: task_note_add, task_note_get, task_note_update; task_get lists them without text. Handbooks: handbook_index, handbook_get, handbook_tree, handbook_search, handbook_add, handbook_update. Files — a screenshot of the work, a diagram, a document: attach_file(holder code, path) puts one on a TASK@, TASK_NOTE@, TASK_STAGE@ or handbook page and gives the code to put into a text — IMAGE@ shows the picture, FILE@ a link. A file is in a task once; TASK_NOTE@ and TASK_STAGE@ mark where it came in. file_get reads what a file is and where to get it; the resource workbench://file/{code} shows it to you; task_get and handbook_get list a holder's files. CONTENT — the long markdown fields — is edited by content_set / content_replace / content_set_section / content_add, addressed by the entity code and the field: TASK@ context, and from `standard` up constraints, criteria, plan, progress, result; TASK_STAGE@ body; TASK_JOURNAL@ body; TASK_NOTE@ body; HANDBOOK@ body (a page, or the root page's rules). None of them echoes the text you sent: content_replace and content_add answer with the SEAM of the edit, content_set_section with what it CUT, content_set with the new length. Plus delete(code), one door for every type — for a FILE@ it takes the file out of its place — and interface_open(code) to put something on the user's screen.",
   "tools": [
     {
       "name": "workspaces_list",
@@ -198,7 +198,7 @@
               }
             ],
             "default": null,
-            "description": "A TASKGROUP@ code to put this one directly below. Omit to add at the\nend."
+            "description": "A TASK_GROUP@ code to put this one directly below. Omit to add at the\nend."
           },
           "place_before": {
             "anyOf": [
@@ -210,7 +210,7 @@
               }
             ],
             "default": null,
-            "description": "A TASKGROUP@ code to put this one directly above."
+            "description": "A TASK_GROUP@ code to put this one directly above."
           }
         },
         "required": [
@@ -276,7 +276,7 @@
         "properties": {
           "group_code": {
             "type": "string",
-            "description": "The group to change — a TASKGROUP@ code from groups_list."
+            "description": "The group to change — a TASK_GROUP@ code from groups_list."
           },
           "title": {
             "anyOf": [
@@ -312,7 +312,7 @@
               }
             ],
             "default": null,
-            "description": "A TASKGROUP@ code to move this one directly below."
+            "description": "A TASK_GROUP@ code to move this one directly below."
           },
           "place_before": {
             "anyOf": [
@@ -324,7 +324,7 @@
               }
             ],
             "default": null,
-            "description": "A TASKGROUP@ code to move this one directly above."
+            "description": "A TASK_GROUP@ code to move this one directly above."
           }
         },
         "required": [
@@ -389,7 +389,7 @@
         "properties": {
           "group_code": {
             "type": "string",
-            "description": "A TASKGROUP@ code from groups_list, or an empty string to take these tasks\nout of any group at all."
+            "description": "A TASK_GROUP@ code from groups_list, or an empty string to take these\ntasks out of any group at all."
           },
           "task_codes": {
             "items": {
@@ -479,7 +479,7 @@
               }
             ],
             "default": null,
-            "description": "A TASKGROUP@ code for one theme; an empty string for the tasks filed in no\ngroup at all; omit to see every group."
+            "description": "A TASK_GROUP@ code for one theme; an empty string for the tasks filed in\nno group at all; omit to see every group."
           },
           "query": {
             "anyOf": [
@@ -1054,7 +1054,7 @@
               }
             ],
             "default": null,
-            "description": "A TASKGROUP@ code from groups_list; omit to leave it unfiled."
+            "description": "A TASK_GROUP@ code from groups_list; omit to leave it unfiled."
           },
           "parent_code": {
             "anyOf": [
@@ -1213,7 +1213,7 @@
               }
             ],
             "default": null,
-            "description": "A TASKGROUP@ code, or an empty string to take it out of its group. With\nparent_code=\"\" it files the task as it leaves its branch — one call."
+            "description": "A TASK_GROUP@ code, or an empty string to take it out of its group. With\nparent_code=\"\" it files the task as it leaves its branch — one call."
           },
           "parent_code": {
             "anyOf": [
@@ -1479,7 +1479,7 @@
         "properties": {
           "stage_code": {
             "type": "string",
-            "description": "The stage to change — a STAGE@ code."
+            "description": "The stage to change — a TASK_STAGE@ code."
           },
           "title": {
             "anyOf": [
@@ -1609,7 +1609,7 @@
         "properties": {
           "stage_code": {
             "type": "string",
-            "description": "The stage to close — a STAGE@ code."
+            "description": "The stage to close — a TASK_STAGE@ code."
           },
           "evidence": {
             "type": "string",
@@ -1733,7 +1733,7 @@
               }
             ],
             "default": null,
-            "description": "The STAGE@ this came up in, if it was one step and not the whole task."
+            "description": "The TASK_STAGE@ this came up in, if it was one step and not the whole\ntask."
           }
         },
         "required": [
@@ -1777,7 +1777,7 @@
         "properties": {
           "journal_code": {
             "type": "string",
-            "description": "The entry to close — a JOURNAL@ code."
+            "description": "The entry to close — a TASK_JOURNAL@ code."
           },
           "resolution": {
             "type": "string",
@@ -2019,7 +2019,7 @@
         "properties": {
           "note_code": {
             "type": "string",
-            "description": "The note to read — a NOTE@ code from task_get or task_note_add."
+            "description": "The note to read — a TASK_NOTE@ code from task_get or task_note_add."
           }
         },
         "required": [
@@ -2081,7 +2081,7 @@
         "properties": {
           "note_code": {
             "type": "string",
-            "description": "The note to change — a NOTE@ code."
+            "description": "The note to change — a TASK_NOTE@ code."
           },
           "title": {
             "anyOf": [
@@ -2716,14 +2716,14 @@
     {
       "name": "attach_file",
       "title": "Attach File",
-      "description": "Attach a file to a task, a task note, a stage or a handbook page — and get the code to\nput it into a text.\n\nThe holder: TASK@ — the task. NOTE@ or STAGE@ — the same task, with the file marked as\nbrought in there; it is not a second place. A file is in a task once, and its code\nserves every text of the task. A file the task already has is refused, whatever its\nname: the same bytes are the same file. To show it in a note or a stage, put its code\ninto that text instead — task_get lists the task's files. HANDBOOK@ — a handbook page,\nonly where handbook_index shows the handbook editable; a handbook itself holds no files.\n\nThe file, one of:\n- `path` — a file on the server's disk, read and left where it is. A server on your\n  machine reaches your absolute paths; its own files — /proc, /sys, /dev, its runtime\n  folder, .env files, database, stored files and copies — it refuses.\n- `file` — a FILE@ already stored here (from task_get, handbook_get or file_get): the same\n  file, attached to one more holder.\n- neither, or a `path` the server cannot see (another machine, a relative path) — the\n  answer carries `upload`: a one-time address, open for minutes, and a ready `command`\n  (`curl -T <file> '<url>'`). Nothing is attached until you run it; what it prints is\n  this same answer with the file attached. Add `&filename=<name>` to the url to name a\n  file sent without a path.\n\nAttached, the answer has `code` (FILE@) and `insert` — what to put into a text:\nIMAGE@ for a picture (shown as one), FILE@ for anything else (a link). No sorting: a\nnew file goes last among the holder's.",
+      "description": "Attach a file to a task, a task note, a stage or a handbook page — and get the code to\nput it into a text.\n\nThe holder: TASK@ — the task. TASK_NOTE@ or TASK_STAGE@ — the same task, with the file\nmarked as brought in there; it is not a second place. A file is in a task once, and its code\nserves every text of the task. A file the task already has is refused, whatever its\nname: the same bytes are the same file. To show it in a note or a stage, put its code\ninto that text instead — task_get lists the task's files. HANDBOOK@ — a handbook page,\nonly where handbook_index shows the handbook editable; a handbook itself holds no files.\n\nThe file, one of:\n- `path` — a file on the server's disk, read and left where it is. A server on your\n  machine reaches your absolute paths; its own files — /proc, /sys, /dev, its runtime\n  folder, .env files, database, stored files and copies — it refuses.\n- `file` — a FILE@ already stored here (from task_get, handbook_get or file_get): the same\n  file, attached to one more holder.\n- neither, or a `path` the server cannot see (another machine, a relative path) — the\n  answer carries `upload`: a one-time address, open for minutes, and a ready `command`\n  (`curl -T <file> '<url>'`). Nothing is attached until you run it; what it prints is\n  this same answer with the file attached. Add `&filename=<name>` to the url to name a\n  file sent without a path.\n\nAttached, the answer has `code` (FILE@) and `insert` — what to put into a text:\nIMAGE@ for a picture (shown as one), FILE@ for anything else (a link). No sorting: a\nnew file goes last among the holder's.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "What holds the file — a TASK@, NOTE@, STAGE@ or HANDBOOK@ (a page) code."
+            "description": "What holds the file — a TASK@, TASK_NOTE@, TASK_STAGE@ or HANDBOOK@ (a page) code."
           },
           "title": {
             "default": "",
@@ -2964,18 +2964,18 @@
     {
       "name": "content_set",
       "title": "Content Set",
-      "description": "Replace a content field of a TASK@, STAGE@, JOURNAL@, NOTE@ or HANDBOOK@ whole.\n\nThis is how a field is first written — a plan after reading the code, a result at\nhand-over. Naming the files you read and the files you will change is what separates a\nplan from a promise.\n\nReturns a receipt only — the new length, since the field is the text you just sent.\nWatch it against the limit: going over is refused, not trimmed. To amend part of a\nfield, use content_replace / content_set_section / content_add instead of rewriting it.\n\nA `simple` task has only its context: constraints, criteria, plan, progress and result\nare refused there by every content tool until the type is raised with task_update.",
+      "description": "Replace a content field of a TASK@, TASK_STAGE@, TASK_JOURNAL@, TASK_NOTE@ or HANDBOOK@\nwhole.\n\nThis is how a field is first written — a plan after reading the code, a result at\nhand-over. Naming the files you read and the files you will change is what separates a\nplan from a promise.\n\nReturns a receipt only — the new length, since the field is the text you just sent.\nWatch it against the limit: going over is refused, not trimmed. To amend part of a\nfield, use content_replace / content_set_section / content_add instead of rewriting it.\n\nA `simple` task has only its context: constraints, criteria, plan, progress and result\nare refused there by every content tool until the type is raised with task_update.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "Whose field to replace — a TASK@, STAGE@, JOURNAL@, NOTE@ or HANDBOOK@ code."
+            "description": "Whose field to replace — a TASK@, TASK_STAGE@, TASK_JOURNAL@, TASK_NOTE@ or\nHANDBOOK@ code."
           },
           "field": {
             "type": "string",
-            "description": "The field, by the name the answers show it under. TASK@: context,\nconstraints, criteria, plan, progress, result. STAGE@, JOURNAL@, NOTE@,\nHANDBOOK@ (a page, or a handbook's root page — its rules): body."
+            "description": "The field, by the name the answers show it under. TASK@: context,\nconstraints, criteria, plan, progress, result. TASK_STAGE@, TASK_JOURNAL@,\nTASK_NOTE@, HANDBOOK@ (a page, or a handbook's root page — its rules): body."
           },
           "text": {
             "type": "string",
@@ -3023,11 +3023,11 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Whose field to edit — a TASK@, STAGE@, JOURNAL@, NOTE@ or HANDBOOK@ code."
+            "description": "Whose field to edit — a TASK@, TASK_STAGE@, TASK_JOURNAL@, TASK_NOTE@ or\nHANDBOOK@ code."
           },
           "field": {
             "type": "string",
-            "description": "TASK@: context, constraints, criteria, plan, progress, result.\nSTAGE@, JOURNAL@, NOTE@, HANDBOOK@ (a page or a handbook's root page): body."
+            "description": "TASK@: context, constraints, criteria, plan, progress, result.\nTASK_STAGE@, TASK_JOURNAL@, TASK_NOTE@, HANDBOOK@ (a page or a handbook's root\npage): body."
           },
           "find": {
             "type": "string",
@@ -3092,11 +3092,11 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Whose field to edit — a TASK@, STAGE@, JOURNAL@, NOTE@ or HANDBOOK@ code."
+            "description": "Whose field to edit — a TASK@, TASK_STAGE@, TASK_JOURNAL@, TASK_NOTE@ or\nHANDBOOK@ code."
           },
           "field": {
             "type": "string",
-            "description": "TASK@: context, constraints, criteria, plan, progress, result.\nSTAGE@, JOURNAL@, NOTE@, HANDBOOK@ (a page or a handbook's root page): body."
+            "description": "TASK@: context, constraints, criteria, plan, progress, result.\nTASK_STAGE@, TASK_JOURNAL@, TASK_NOTE@, HANDBOOK@ (a page or a handbook's root\npage): body."
           },
           "heading": {
             "type": "string",
@@ -3164,11 +3164,11 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Whose field to add to — a TASK@, STAGE@, JOURNAL@, NOTE@ or HANDBOOK@ code."
+            "description": "Whose field to add to — a TASK@, TASK_STAGE@, TASK_JOURNAL@, TASK_NOTE@ or\nHANDBOOK@ code."
           },
           "field": {
             "type": "string",
-            "description": "TASK@: context, constraints, criteria, plan, progress, result.\nSTAGE@, JOURNAL@, NOTE@, HANDBOOK@ (a page or a handbook's root page): body."
+            "description": "TASK@: context, constraints, criteria, plan, progress, result.\nTASK_STAGE@, TASK_JOURNAL@, TASK_NOTE@, HANDBOOK@ (a page or a handbook's root\npage): body."
           },
           "text": {
             "type": "string",
@@ -3226,14 +3226,14 @@
     {
       "name": "delete",
       "title": "Delete",
-      "description": "Delete one entity. The code decides what goes, and what goes with it.\n\nTASK@ — the task and the whole branch under it, reversibly: it goes to the bin, and a\nperson can bring it back. You cannot: restoring is theirs, so say so rather than\ncreating a replacement.\nSTAGE@ — removed outright, with the files attached at it: they leave the task, and their\ncodes in any text stop resolving. Attach a file to the task itself to keep it past the\nstage. A plan has no hidden steps; a step you decided against is closed with\nstage_close(outcome=\"canceled\"), which keeps why. Deleting leaves a gap in the\nnumbering, and that is fine — numbers order the plan, they do not count it.\nNOTE@ — the task note, reversibly: it leaves the task's list, and a person can bring it\nback. Its files stay in the task.\nHANDBOOK@ — a handbook page, reversibly, and only alone: one with child pages is refused\nwith their list — delete those first. Only where the mount lets you write; deleting a\nhandbook itself is the person's.\nFILE@ — the file is taken out of its place here: its binding goes, and the stored bytes\ngo once nothing holds them. Held in one place here, that one; held in several, the call\nrefuses, changes nothing and lists them — repeat with `holder` naming the place. Taking\na file out of a handbook page needs the mount's write right, out of a task a live task.\n\nA journal entry is not deletable, and neither is a group or a workspace.",
+      "description": "Delete one entity. The code decides what goes, and what goes with it.\n\nTASK@ — the task and the whole branch under it, reversibly: it goes to the bin, and a\nperson can bring it back. You cannot: restoring is theirs, so say so rather than\ncreating a replacement.\nTASK_STAGE@ — removed outright, with the files attached at it: they leave the task, and\ntheir codes in any text stop resolving. Attach a file to the task itself to keep it past\nthe stage. A plan has no hidden steps; a step you decided against is closed with\nstage_close(outcome=\"canceled\"), which keeps why. Deleting leaves a gap in the\nnumbering, and that is fine — numbers order the plan, they do not count it.\nTASK_NOTE@ — the task note, reversibly: it leaves the task's list, and a person can bring\nit back. Its files stay in the task.\nHANDBOOK@ — a handbook page, reversibly, and only alone: one with child pages is refused\nwith their list — delete those first. Only where the mount lets you write; deleting a\nhandbook itself is the person's.\nFILE@ — the file is taken out of its place here: its binding goes, and the stored bytes\ngo once nothing holds them. Held in one place here, that one; held in several, the call\nrefuses, changes nothing and lists them — repeat with `holder` naming the place. Taking\na file out of a handbook page needs the mount's write right, out of a task a live task.\n\nA journal entry is not deletable, and neither is a group or a workspace.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "The entity to delete — a TASK@, STAGE@, NOTE@, HANDBOOK@ (a page) or FILE@ code\n(an IMAGE@ names the same file)."
+            "description": "The entity to delete — a TASK@, TASK_STAGE@, TASK_NOTE@, HANDBOOK@ (a page) or\nFILE@ code (an IMAGE@ names the same file)."
           },
           "holder": {
             "anyOf": [
@@ -3245,7 +3245,7 @@
               }
             ],
             "default": null,
-            "description": "FILE@ only — the place to take the file out of: a TASK@ or a HANDBOOK@ page.\nA NOTE@ or STAGE@ names its task: the file leaves the whole task, wherever in it\nit was brought in. There is no taking a file out of a note alone."
+            "description": "FILE@ only — the place to take the file out of: a TASK@ or a HANDBOOK@ page.\nA TASK_NOTE@ or TASK_STAGE@ names its task: the file leaves the whole task,\nwherever in it it was brought in. There is no taking a file out of a note alone."
           }
         },
         "required": [
@@ -3387,14 +3387,14 @@
     {
       "name": "interface_open",
       "title": "Interface Open",
-      "description": "Open the page for a code in the user's browser and return its address.\n\nThis is how you SHOW something instead of describing it. Use it when the user asks to\nsee something, and when you have finished a piece of work worth looking at — it puts the\nthing on screen rather than a paragraph about it. Returning the address also lets you\npaste it into the conversation.\n\nA STAGE@ or a JOURNAL@ opens the task it belongs to: they live on its page and have none\nof their own. A NOTE@ opens its own page, inside its task's. A HANDBOOK@ opens the\nhandbook editor on that handbook or page. A WORKSPACE@ or a TASKGROUP@ opens the list it\nis a row in.\nA FILE@ opens the file itself.\n\nIt acts on the user's machine, so do it when it was asked for or clearly helps, not\nafter every call.",
+      "description": "Open the page for a code in the user's browser and return its address.\n\nThis is how you SHOW something instead of describing it. Use it when the user asks to\nsee something, and when you have finished a piece of work worth looking at — it puts the\nthing on screen rather than a paragraph about it. Returning the address also lets you\npaste it into the conversation.\n\nA TASK_STAGE@ or a TASK_JOURNAL@ opens the task it belongs to: they live on its page and\nhave none of their own. A TASK_NOTE@ opens its own page, inside its task's. A HANDBOOK@\nopens the handbook editor on that handbook or page. A WORKSPACE@ or a TASK_GROUP@ opens the\nlist it is a row in. A FILE@ opens the file itself.\n\nIt acts on the user's machine, so do it when it was asked for or clearly helps, not\nafter every call.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string",
-            "description": "What to show — a TASK@, STAGE@, JOURNAL@, NOTE@, HANDBOOK@, TASKGROUP@,\nWORKSPACE@ or FILE@ code (an IMAGE@ names the same file)."
+            "description": "What to show — a TASK@, TASK_STAGE@, TASK_JOURNAL@, TASK_NOTE@, HANDBOOK@,\nTASK_GROUP@, WORKSPACE@ or FILE@ code (an IMAGE@ names the same file)."
           }
         },
         "required": [
@@ -3437,14 +3437,14 @@
     {
       "tool": "delete",
       "arguments": {
-        "code": "JOURNAL@0000000000"
+        "code": "TASK_JOURNAL@0000000000"
       },
       "refusal": "Error calling tool 'delete': A journal entry is not deleted — it is the history of how the work went, and a gap in it answers nothing. Changed your mind: write a new entry pointing at the old one; detail to add goes to its body with content_add(code, \"body\", …)."
     },
     {
       "tool": "delete",
       "arguments": {
-        "code": "TASKGROUP@0000000000"
+        "code": "TASK_GROUP@0000000000"
       },
       "refusal": "Error calling tool 'delete': Removing a group is the person's to do: it decides what happens to the tasks filed there — left without a group, moved to another, or binned with it — and bringing it back is theirs as well. Re-word the theme with group_update, or empty it with tasks_regroup(group_code=\"\", …) and leave the empty group for them to clear."
     },
@@ -3453,7 +3453,7 @@
       "arguments": {
         "code": "GROUP@0000000000"
       },
-      "refusal": "Error calling tool 'delete': Removing a group is the person's to do: it decides what happens to the tasks filed there — left without a group, moved to another, or binned with it — and bringing it back is theirs as well. Re-word the theme with group_update, or empty it with tasks_regroup(group_code=\"\", …) and leave the empty group for them to clear."
+      "refusal": "Error calling tool 'delete': GROUP@0000000000 does not exist."
     },
     {
       "tool": "delete",
@@ -3467,14 +3467,14 @@
       "arguments": {
         "code": "SOURCE@0000000000"
       },
-      "refusal": "Error calling tool 'delete': 'SOURCE@0000000000' is not something this deletes — pass a TASK@ or STAGE@ or NOTE@ or HANDBOOK@ or FILE@ code."
+      "refusal": "Error calling tool 'delete': 'SOURCE@0000000000' is not something this deletes — pass a TASK@ or TASK_STAGE@ or TASK_NOTE@ or HANDBOOK@ or FILE@ code."
     },
     {
       "tool": "interface_open",
       "arguments": {
         "code": "SOURCE@0000000000"
       },
-      "refusal": "Error calling tool 'interface_open': 'SOURCE@0000000000' is not something with a page — pass a WORKSPACE@ / TASKGROUP@ / TASK@ / STAGE@ / JOURNAL@ / NOTE@ / HANDBOOK@ / FILE@ code."
+      "refusal": "Error calling tool 'interface_open': 'SOURCE@0000000000' is not something with a page — pass a WORKSPACE@ / TASK_GROUP@ / TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ / FILE@ code."
     },
     {
       "tool": "content_set",
@@ -3483,7 +3483,7 @@
         "field": "body",
         "text": "x"
       },
-      "refusal": "Error calling tool 'content_set': 'SOURCE@0000000000' has no content to edit — content_* works on TASK@ / STAGE@ / JOURNAL@ / NOTE@ / HANDBOOK@ codes."
+      "refusal": "Error calling tool 'content_set': 'SOURCE@0000000000' has no content to edit — content_* works on TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ codes."
     },
     {
       "tool": "content_set",
@@ -3492,7 +3492,7 @@
         "field": "body",
         "text": "x"
       },
-      "refusal": "Error calling tool 'content_set': 'WORKSPACE@0000000000' has no content to edit — content_* works on TASK@ / STAGE@ / JOURNAL@ / NOTE@ / HANDBOOK@ codes."
+      "refusal": "Error calling tool 'content_set': 'WORKSPACE@0000000000' has no content to edit — content_* works on TASK@ / TASK_STAGE@ / TASK_JOURNAL@ / TASK_NOTE@ / HANDBOOK@ codes."
     },
     {
       "tool": "content_set",
@@ -3515,36 +3515,36 @@
     {
       "tool": "content_set",
       "arguments": {
-        "code": "STAGE@0000000000",
+        "code": "TASK_STAGE@0000000000",
         "field": "evidence",
         "text": "x"
       },
-      "refusal": "Error calling tool 'content_set': 'evidence' of a STAGE@ is not content — it is set with stage_close, together with closing the stage. Content fields of a STAGE@: body."
+      "refusal": "Error calling tool 'content_set': 'evidence' of a TASK_STAGE@ is not content — it is set with stage_close, together with closing the stage. Content fields of a TASK_STAGE@: body."
     },
     {
       "tool": "content_set",
       "arguments": {
-        "code": "JOURNAL@0000000000",
+        "code": "TASK_JOURNAL@0000000000",
         "field": "resolution",
         "text": "x"
       },
-      "refusal": "Error calling tool 'content_set': 'resolution' of a JOURNAL@ is not content — it is set with journal_resolve, once, together with closing the entry. Content fields of a JOURNAL@: body."
+      "refusal": "Error calling tool 'content_set': 'resolution' of a TASK_JOURNAL@ is not content — it is set with journal_resolve, once, together with closing the entry. Content fields of a TASK_JOURNAL@: body."
     },
     {
       "tool": "content_set",
       "arguments": {
-        "code": "NOTE@0000000000",
+        "code": "TASK_NOTE@0000000000",
         "field": "title",
         "text": "x"
       },
-      "refusal": "Error calling tool 'content_set': 'title' of a NOTE@ is not content — it is set with task_note_update. Content fields of a NOTE@: body."
+      "refusal": "Error calling tool 'content_set': 'title' of a TASK_NOTE@ is not content — it is set with task_note_update. Content fields of a TASK_NOTE@: body."
     },
     {
       "tool": "attach_file",
       "arguments": {
         "code": "SOURCE@0000000000"
       },
-      "refusal": "Error calling tool 'attach_file': 'SOURCE@0000000000' cannot hold a file — pass a TASK@ / NOTE@ / STAGE@ / HANDBOOK@ code (HANDBOOK@ — a handbook page)."
+      "refusal": "Error calling tool 'attach_file': 'SOURCE@0000000000' cannot hold a file — pass a TASK@ / TASK_NOTE@ / TASK_STAGE@ / HANDBOOK@ code (HANDBOOK@ — a handbook page)."
     },
     {
       "tool": "delete",

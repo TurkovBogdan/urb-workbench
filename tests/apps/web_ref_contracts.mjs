@@ -20,8 +20,9 @@ const scenarios = {
     assert.deepEqual(
       [...REF_TYPES].sort(),
       [
-        'AREA', 'FILE', 'HANDBOOK', 'IMAGE', 'JOURNAL', 'NOTE', 'QUERY', 'RESEARCH', 'RESEARCHGROUP',
-        'RESEARCHNOTE', 'SOURCE', 'STAGE', 'TASK', 'TASKGROUP', 'WEB_PAGE', 'WEB_SEARCH', 'WORKSPACE',
+        'AREA', 'FILE', 'HANDBOOK', 'IMAGE', 'QUERY', 'RESEARCH', 'RESEARCHGROUP', 'RESEARCHNOTE',
+        'SOURCE', 'TASK', 'TASK_GROUP', 'TASK_JOURNAL', 'TASK_NOTE', 'TASK_STAGE', 'WEB_PAGE',
+        'WEB_SEARCH', 'WORKSPACE',
       ],
     )
   },
@@ -32,8 +33,11 @@ const scenarios = {
     }
   },
 
-  a_group_code_is_a_group_not_a_task() {
-    assert.deepEqual(scan(`TASKGROUP@${HASH}`), [['TASKGROUP', HASH]])
+  // A part of a task carries the task's word in front of its own: read whole, not as a task.
+  a_part_of_a_task_is_not_a_task() {
+    for (const type of ['TASK_GROUP', 'TASK_STAGE', 'TASK_JOURNAL', 'TASK_NOTE']) {
+      assert.deepEqual(scan(`${type}@${HASH}`), [[type, HASH]], type)
+    }
   },
 
   // The research words start with one another: a group and a note of a research are neither a
@@ -44,9 +48,9 @@ const scenarios = {
   },
 
   several_codes_in_one_text_are_all_found() {
-    assert.deepEqual(scan(`TASK@${HASH}, STAGE@${HASH} и HANDBOOK@${HASH}`), [
+    assert.deepEqual(scan(`TASK@${HASH}, TASK_STAGE@${HASH} и HANDBOOK@${HASH}`), [
       ['TASK', HASH],
-      ['STAGE', HASH],
+      ['TASK_STAGE', HASH],
       ['HANDBOOK', HASH],
     ])
   },
@@ -54,7 +58,7 @@ const scenarios = {
   a_lower_case_code_still_resolves_and_folds_to_upper() {
     assert.deepEqual(scan(`task@abcdef0123`), [['TASK', 'abcdef0123']])
     assert.equal(parseRefCode('  task@abcdef0123 '), 'TASK@ABCDEF0123')
-    assert.equal(canonicalCode('note@abcdef0123'), 'NOTE@ABCDEF0123')
+    assert.equal(canonicalCode('task_note@abcdef0123'), 'TASK_NOTE@ABCDEF0123')
   },
 
   a_longer_or_shorter_hash_is_plain_text() {
@@ -64,15 +68,17 @@ const scenarios = {
   },
 
   an_unknown_type_is_plain_text() {
-    assert.deepEqual(scan(`GROUP@${HASH} SHELF@${HASH}`), [])
-    assert.equal(parseRefCode(`GROUP@${HASH}`), null)
+    assert.deepEqual(scan(`SHELF@${HASH} BOOK@${HASH}`), [])
+    assert.equal(parseRefCode(`SHELF@${HASH}`), null)
   },
 
-  // The backend still reads the retired words of a web search run and page; a body draws them as
-  // text, as it does a retired `GROUP@`.
-  a_retired_word_of_web_search_is_plain_text() {
-    assert.deepEqual(scan(`SEARCH@${HASH} PAGE@${HASH}`), [])
-    assert.equal(parseRefCode(`PAGE@${HASH}`), null)
+  // The retired words of a task's parts and of a web search name nothing, here as on the backend:
+  // a body draws them as text, and no tail of them is a word of the vocabulary.
+  a_retired_word_is_plain_text() {
+    for (const word of ['TASKGROUP', 'GROUP', 'STAGE', 'JOURNAL', 'NOTE', 'SEARCH', 'PAGE']) {
+      assert.deepEqual(scan(`см. ${word}@${HASH}, ${word.toLowerCase()}@${HASH}`), [], word)
+      assert.equal(parseRefCode(`${word}@${HASH}`), null, word)
+    }
   },
 
   // Bodies written before the handbook took its new word still quote `CODEX@`: no type reads it any
@@ -104,14 +110,14 @@ const scenarios = {
   },
 
   a_whole_span_is_exactly_one_code() {
-    assert.ok(WHOLE_CODE_SPAN.test(`STAGE@${HASH}`))
-    assert.ok(!WHOLE_CODE_SPAN.test(`STAGE@${HASH} и`))
+    assert.ok(WHOLE_CODE_SPAN.test(`TASK_STAGE@${HASH}`))
+    assert.ok(!WHOLE_CODE_SPAN.test(`TASK_STAGE@${HASH} и`))
     assert.ok(!WHOLE_CODE_SPAN.test(`TASK@${HASH} TASK@${HASH}`))
   },
 
   the_address_the_code_alone_can_tell() {
     assert.equal(refPath(`TASK@${HASH}`), `/tasks/task/TASK@${HASH}`)
-    assert.equal(refPath(`TASKGROUP@${HASH}`), '/tasks/groups')
+    assert.equal(refPath(`TASK_GROUP@${HASH}`), '/tasks/groups')
     assert.equal(refPath(`WORKSPACE@${HASH}`), '/workspaces')
     assert.equal(refPath(`HANDBOOK@${HASH}`), `/handbook/materials/HANDBOOK@${HASH}`)
     assert.equal(refPath(`WEB_SEARCH@${HASH}`), `/web-search/searches/WEB_SEARCH@${HASH}`)
@@ -122,7 +128,7 @@ const scenarios = {
     assert.equal(refPath(`RESEARCHNOTE@${HASH}`), `/research/notes/RESEARCHNOTE@${HASH}`)
     assert.equal(refPath(`QUERY@${HASH}`), `/research/queries/QUERY@${HASH}`)
     assert.equal(refPath(`SOURCE@${HASH}`), `/research/sources/SOURCE@${HASH}`)
-    for (const type of ['STAGE', 'JOURNAL', 'NOTE', 'FILE', 'IMAGE']) {
+    for (const type of ['TASK_STAGE', 'TASK_JOURNAL', 'TASK_NOTE', 'FILE', 'IMAGE']) {
       assert.equal(refPath(`${type}@${HASH}`), null, `${type} waits for its preview`)
     }
   },

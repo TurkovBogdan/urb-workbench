@@ -70,10 +70,11 @@ def test_an_unknown_section_is_refused_with_the_sections(section):
 
 @pytest.mark.pure
 def test_the_texts_speak_this_server_s_code_words():
-    """A research group and a research note carry the module in their word here; ``GROUP@`` and
-    ``NOTE@`` are other entities of this app, and a text teaching them would teach a refusal."""
+    """A research group and a research note carry the module in their word here; ``TASK_GROUP@``
+    and ``TASK_NOTE@`` are other entities of this app, a bare ``GROUP@`` or ``NOTE@`` names
+    nothing, and a text teaching any of them would teach a refusal."""
     for name, text in _every_text().items():
-        assert not re.search(r"(?<![A-Z])(GROUP|NOTE)@", text), name
+        assert not re.search(r"(?<![A-Z_])(?:TASK_)?(?:GROUP|NOTE)@", text), name
 
 
 @pytest.mark.pure

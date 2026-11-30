@@ -10,9 +10,8 @@ Refetching by hand answers once the pages are fetched: ``POST /pages/{code}/refe
 /searches/{code}/unfetched`` — the plan for a run: its pages without material and the size of a
 piece. A refetch is round 0, so a temporary failure earns the automatic retries again.
 
-**A code is accepted in both forms** — ``WEB_SEARCH@<hash>`` and the bare hash, in any case, and
-under the retired word (``SEARCH@``) too. A foreign prefix is a mixed-up argument and answers 400,
-not a 404. An unknown engine or route is ``UnknownEngineError`` and answers 400; any other failure
+**A code is accepted in both forms** — ``WEB_SEARCH@<hash>`` and the bare hash, in any case. A
+foreign prefix is a mixed-up argument and answers 400, not a 404. An unknown engine or route is ``UnknownEngineError`` and answers 400; any other failure
 of a launch stays a failure.
 """
 

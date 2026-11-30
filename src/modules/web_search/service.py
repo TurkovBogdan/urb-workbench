@@ -16,7 +16,6 @@ from datetime import datetime
 
 from src.modules.web_search import settings
 from src.modules.web_search.constants import (
-    LEGACY_CODE_PREFIXES,
     PAGE_CODE_PREFIX,
     REFETCH_CHUNK_MAX,
     SEARCH_CODE_PREFIX,
@@ -47,7 +46,6 @@ def page_retry_at(page: WebSearchPage, last_attempt: WebSearchPageFetch | None) 
 
 
 __all__ = [
-    "LEGACY_CODE_PREFIXES",
     "PAGE_CODE_PREFIX",
     "REFETCH_CHUNK_MAX",
     "SEARCH_CODE_PREFIX",

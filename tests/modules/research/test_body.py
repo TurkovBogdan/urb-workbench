@@ -35,7 +35,9 @@ async def test_each_kind_with_a_body_is_edited_through_its_code(db):
     assert (row.body, cut.removed) == ("# B\ny", "# A\nx")
 
 
-@pytest.mark.parametrize("code", ["QUERY@0000000000", "SOURCE@0000000000", "NOTE@0000000000", MISSING])
+@pytest.mark.parametrize(
+    "code", ["QUERY@0000000000", "SOURCE@0000000000", "TASK_NOTE@0000000000", MISSING]
+)
 async def test_a_code_without_a_body_is_refused_naming_the_three_that_have_one(db, code):
     with pytest.raises(ValueError, match="RESEARCH@ / AREA@ / RESEARCHNOTE@"):
         await body.apply(code, lambda text: "x")

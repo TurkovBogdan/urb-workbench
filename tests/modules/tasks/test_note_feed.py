@@ -64,7 +64,7 @@ async def test_every_write_reaches_the_feed_under_the_note_and_its_task(feed):
     await feed()
 
     note = await note_crud.task_note_add(task_code=task.code, title="Схема")
-    code, owner = f"NOTE@{note.code}", [f"TASK@{task.code}"]
+    code, owner = f"TASK_NOTE@{note.code}", [f"TASK@{task.code}"]
     assert await feed() == [("created", [code], owner)]
 
     await note_crud.task_note_update(note.code, body="текст")

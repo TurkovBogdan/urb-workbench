@@ -16,11 +16,11 @@ from tests.modules.core_lookup.test_handlers import (  # noqa: F401 — collecte
     registered,
     test_a_deleted_handbook_takes_its_pages_along,
     test_a_miss_carries_its_reason_and_nothing_else,
+    test_a_retired_word_is_not_found_though_its_hash_is_live,
     test_a_workspace_is_shown_whichever_one_the_person_works_in,
     test_a_workspace_nobody_has_narrows_everything_away_but_workspaces,
     test_every_type_answers_with_its_title_description_and_page,
     test_the_foreign_ones_are_seen_from_their_own_workspace,
-    test_the_retired_group_word_still_resolves,
     test_the_sql_count_does_not_grow_with_the_batch,
     test_without_a_workspace_filter_nothing_is_narrowed,
 )

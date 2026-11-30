@@ -50,9 +50,9 @@ FIELDS = [
     ("TASK", "plan", PLAN_MAX),
     ("TASK", "progress", PROGRESS_MAX),
     ("TASK", "result", RESULT_MAX),
-    ("STAGE", "body", BODY_MAX),
-    ("JOURNAL", "body", JOURNAL_BODY_MAX),
-    ("NOTE", "body", NOTE_BODY_MAX),
+    ("TASK_STAGE", "body", BODY_MAX),
+    ("TASK_JOURNAL", "body", JOURNAL_BODY_MAX),
+    ("TASK_NOTE", "body", NOTE_BODY_MAX),
     ("HANDBOOK", "body", HANDBOOK_BODY_MAX),
 ]
 # What every action runs on: each field, and the root page of a handbook besides — ``HANDBOOK@``
@@ -102,9 +102,9 @@ async def codes(call, workspace, task, stage, entry, note, handbook_page) -> dic
     await call("workspace_use", workspace_code=workspace.code)
     return {
         "TASK": f"TASK@{task.code}",
-        "STAGE": f"STAGE@{stage.code}",
-        "JOURNAL": f"JOURNAL@{entry.code}",
-        "NOTE": f"NOTE@{note.code}",
+        "TASK_STAGE": f"TASK_STAGE@{stage.code}",
+        "TASK_JOURNAL": f"TASK_JOURNAL@{entry.code}",
+        "TASK_NOTE": f"TASK_NOTE@{note.code}",
         "HANDBOOK": f"HANDBOOK@{handbook_page.code}",
         "HANDBOOK_ROOT": f"HANDBOOK@{handbook_page.handbook_code}",
     }
@@ -121,9 +121,9 @@ async def stored(prefix: str, code: str, field: str) -> str:
     bare = code.split("@", 1)[1]
     if prefix == "TASK":
         row = await task_crud.task_get(bare, include_deleted=True)
-    elif prefix == "STAGE":
+    elif prefix == "TASK_STAGE":
         row = await stage_crud.stage_get(bare)
-    elif prefix == "NOTE":
+    elif prefix == "TASK_NOTE":
         row = await note_crud.task_note_get(bare, include_deleted=True)
     elif prefix == "HANDBOOK":
         row = await page_crud.page_get(bare, include_deleted=True)
@@ -165,9 +165,9 @@ async def test_every_long_text_column_has_a_handler_and_no_short_one_does():
 
     models = {
         "TASK": [TasksTask],
-        "STAGE": [TasksStage],
-        "JOURNAL": [TasksJournal],
-        "NOTE": [TasksNote],
+        "TASK_STAGE": [TasksStage],
+        "TASK_JOURNAL": [TasksJournal],
+        "TASK_NOTE": [TasksNote],
         "HANDBOOK": [HandbookPage, Handbook],
     }
     long_columns = [
@@ -257,16 +257,28 @@ async def test_fields_of_one_entity_do_not_bleed_into_each_other(call, bound):
         assert await stored("TASK", bound, field) == f"текст {field}"
 
 
-async def test_a_journal_entry_quoted_by_its_retired_note_code_is_refused_with_its_code(
-    call, codes, entry
+@pytest.mark.parametrize(
+    ("retired", "prefix"),
+    [
+        ("STAGE", "TASK_STAGE"),
+        ("JOURNAL", "TASK_JOURNAL"),
+        ("NOTE", "TASK_NOTE"),
+        ("NOTE", "TASK_JOURNAL"),
+        ("note", "TASK_NOTE"),
+    ],
+)
+async def test_a_code_under_a_retired_word_does_not_exist_and_nothing_is_written(
+    call, codes, retired, prefix
 ):
-    """``NOTE@`` was the journal's code until 2026-10-09 and now names a task note. An old code
-    is not read silently as either: the refusal names the entry's current code, and nothing is
-    written."""
-    with pytest.raises(ToolError, match=f"its code is {codes['JOURNAL']}"):
-        await call("content_set", code=f"note@{entry.code.lower()}", field="body", text="х")
+    """The switch to new words is whole: an old code names nothing, whatever row its hash is —
+    ``NOTE@`` was once the journal's word too. No hint of the current word, no write."""
+    code = codes[prefix]
+    old = f"{retired}@{code.split('@', 1)[1]}"
 
-    assert await stored("JOURNAL", codes["JOURNAL"], "body") == ""
+    with pytest.raises(ToolError, match=rf": {old} does not exist\.$"):
+        await call("content_set", code=old, field="body", text="х")
+
+    assert await stored(prefix, code, "body") == ""
 
 
 async def test_a_lower_case_code_is_answered_in_upper_case(call, bound):
@@ -283,13 +295,13 @@ async def test_a_lower_case_code_is_answered_in_upper_case(call, bound):
     [
         ("TASK", "title", "task_update"),
         ("TASK", "description", "task_update"),
-        ("STAGE", "title", "stage_update"),
-        ("STAGE", "description", "stage_update"),
-        ("STAGE", "evidence", "stage_close"),
-        ("JOURNAL", "title", "journal_add"),
-        ("JOURNAL", "resolution", "journal_resolve"),
-        ("NOTE", "title", "task_note_update"),
-        ("NOTE", "description", "task_note_update"),
+        ("TASK_STAGE", "title", "stage_update"),
+        ("TASK_STAGE", "description", "stage_update"),
+        ("TASK_STAGE", "evidence", "stage_close"),
+        ("TASK_JOURNAL", "title", "journal_add"),
+        ("TASK_JOURNAL", "resolution", "journal_resolve"),
+        ("TASK_NOTE", "title", "task_note_update"),
+        ("TASK_NOTE", "description", "task_note_update"),
         ("HANDBOOK", "title", "handbook_update"),
         ("HANDBOOK", "segment", "handbook_update"),
         ("HANDBOOK_ROOT", "description", "handbook_update"),
@@ -317,10 +329,10 @@ async def test_an_unknown_field_lists_what_the_type_has(call, bound):
 
 async def test_a_stage_has_only_its_body(call, codes):
     with pytest.raises(ToolError, match="no content field 'plan'. Its content fields: body"):
-        await call("content_set", code=codes["STAGE"], field="plan", text="х")
+        await call("content_set", code=codes["TASK_STAGE"], field="plan", text="х")
 
 
-@pytest.mark.parametrize("code", ["TASKGROUP@0000000000", "WORKSPACE@0000000000", "0000000000"])
+@pytest.mark.parametrize("code", ["TASK_GROUP@0000000000", "WORKSPACE@0000000000", "0000000000"])
 async def test_a_code_with_no_content_is_refused(call, bound, code):
     with pytest.raises(ToolError, match="has no content to edit"):
         await call("content_set", code=code, field="body", text="х")
@@ -620,7 +632,7 @@ async def test_raising_the_type_opens_the_field(call, workspace, field):
 
 async def test_the_body_of_a_running_and_a_closed_stage_stays_editable(call, codes, stage):
     """No freeze by status: the ban on a started stage's body was lifted with the content tools."""
-    code = codes["STAGE"]
+    code = codes["TASK_STAGE"]
     await stage_crud.stage_update_status(stage.code, STATUS_IN_PROGRESS)
     await call("content_set", code=code, field="body", text="уточнил шаг")
 
@@ -628,7 +640,7 @@ async def test_the_body_of_a_running_and_a_closed_stage_stays_editable(call, cod
     await stage_crud.stage_update_status(stage.code, STATUS_DONE)
     await call("content_add", code=code, field="body", text=" и закрыл", position="end")
 
-    assert await stored("STAGE", code, "body") == "уточнил шаг и закрыл"
+    assert await stored("TASK_STAGE", code, "body") == "уточнил шаг и закрыл"
 
 
 async def test_the_work_fields_stay_editable_on_any_task_status(call, bound):
@@ -641,7 +653,7 @@ async def test_the_work_fields_stay_editable_on_any_task_status(call, bound):
         assert await stored("TASK", bound, field) == "после сдачи"
 
 
-@pytest.mark.parametrize(("prefix", "field"), [("TASK", "plan"), ("STAGE", "body"), ("JOURNAL", "body")])
+@pytest.mark.parametrize(("prefix", "field"), [("TASK", "plan"), ("TASK_STAGE", "body"), ("TASK_JOURNAL", "body")])
 async def test_a_deleted_task_and_what_hangs_off_it_are_not_edited(
     call, codes, task, prefix, field
 ):
@@ -655,7 +667,7 @@ async def test_a_deleted_task_and_what_hangs_off_it_are_not_edited(
     assert await stored(prefix, code, field) == "до удаления"
 
 
-@pytest.mark.parametrize(("prefix", "field"), [("TASK", "plan"), ("STAGE", "body"), ("JOURNAL", "body")])
+@pytest.mark.parametrize(("prefix", "field"), [("TASK", "plan"), ("TASK_STAGE", "body"), ("TASK_JOURNAL", "body")])
 async def test_a_code_of_another_workspace_is_refused_and_not_written(call, bound, prefix, field):
     """Each prefix finds its workspace its own way — a stage and an entry through their task —
     so the fence is checked on all three."""
@@ -665,10 +677,10 @@ async def test_a_code_of_another_workspace_is_refused_and_not_written(call, boun
     )
     alien = {
         "TASK": alien_task.code,
-        "STAGE": (
+        "TASK_STAGE": (
             await stage_crud.stage_create(task_code=alien_task.code, title="Шаг", body="своё")
         ).code,
-        "JOURNAL": (
+        "TASK_JOURNAL": (
             await journal_crud.journal_create(
                 task_code=alien_task.code, type=JOURNAL_DECISION, title="Решение", body="своё"
             )
@@ -704,7 +716,7 @@ async def test_a_refusal_after_the_row_was_touched_leaves_it_as_it_was(call, bou
     assert (stored_task.title, stored_task.plan) == ("Тарифы", "было")
 
 
-@pytest.mark.parametrize("prefix", ["TASK", "STAGE", "JOURNAL"])
+@pytest.mark.parametrize("prefix", ["TASK", "TASK_STAGE", "TASK_JOURNAL"])
 async def test_a_code_that_does_not_exist_is_refused(call, bound, prefix):
     field = "plan" if prefix == "TASK" else "body"
 

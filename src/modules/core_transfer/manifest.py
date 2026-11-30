@@ -14,6 +14,7 @@ from src.modules.core_transfer.errors import (
     FOREIGN_FORMAT,
     MANIFEST_INVALID,
     NEWER_FORMAT,
+    OLDER_FORMAT,
     TransferError,
 )
 
@@ -74,8 +75,17 @@ def parse_manifest(raw: bytes, *, format_name: str, supported_version: int) -> M
     if manifest.format_version > supported_version:
         raise TransferError(
             NEWER_FORMAT,
-            f"The archive is of format version {manifest.format_version}, this build reads up to "
+            f"The archive is of format version {manifest.format_version}, this build reads only "
             f"{supported_version} — update the application",
+            params={"version": manifest.format_version, "supported": supported_version},
+        )
+    # A version is raised when what an archive's rows and texts mean changes — the code words they
+    # quote — and an older archive would bring the old meaning in unread.
+    if manifest.format_version < supported_version:
+        raise TransferError(
+            OLDER_FORMAT,
+            f"The archive is of format version {manifest.format_version}, this build reads only "
+            f"{supported_version} — export it again from an updated installation",
             params={"version": manifest.format_version, "supported": supported_version},
         )
     if not manifest.archive_id or not manifest.root.code:

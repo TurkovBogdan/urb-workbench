@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from src.modules.handbook.crud import mount as mount_crud
 from src.modules.workbench import session
+from src.modules.workbench.codes import known_code
 from src.modules.workbench.dto import AgentWorkspaceBound, AgentWorkspaceRow
 from src.modules.workspace import stats
 from src.modules.workspace.codes import bare_code, tagged
@@ -81,7 +82,7 @@ def register(mcp: "FastMCP") -> None:
         Args:
             workspace_code: The workspace to work in — a WORKSPACE@ code from workspaces_list.
         """
-        bare = bare_code(workspace_code, WORKSPACE_CODE_PREFIX) or ""
+        bare = bare_code(known_code(workspace_code), WORKSPACE_CODE_PREFIX) or ""
         row = await workspace_crud.workspace_get(bare)
         if row is None:
             raise ValueError(

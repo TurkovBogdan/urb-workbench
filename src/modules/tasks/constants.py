@@ -23,25 +23,19 @@ from datetime import timedelta
 # There is no workspace prefix here: that entity belongs to the ``workspace`` module, and its type
 # word is taken from there (``workspace.constants.WORKSPACE_CODE_PREFIX``). A local copy would
 # drift from the original the very day the owner renames its word.
-# A task group is ``TASKGROUP``, not a bare ``GROUP``: an agent connected to several MCP servers
-# meets more than one kind of group, and a code that names its own system is refused as the wrong
-# type instead of being looked up and reported "not found".
-GROUP_CODE_PREFIX = "TASKGROUP"
+# Every entity but the task itself carries the system's word in front of its own: an agent connected
+# to several MCP servers meets more than one kind of group, stage, journal and note, and a bare
+# ``GROUP`` or ``NOTE`` would be taken by the next system that grows one. A code that names its own
+# system is refused as the wrong type instead of being looked up and reported "not found".
+GROUP_CODE_PREFIX = "TASK_GROUP"
 TASK_CODE_PREFIX = "TASK"
-STAGE_CODE_PREFIX = "STAGE"
-JOURNAL_CODE_PREFIX = "JOURNAL"
-# A task note — a markdown document written at a task. The documents of the former ``notes`` module
-# moved here with this word and their codes: the texts quote them.
-NOTE_CODE_PREFIX = "NOTE"
+STAGE_CODE_PREFIX = "TASK_STAGE"
+JOURNAL_CODE_PREFIX = "TASK_JOURNAL"
+# A task note — a markdown document written at a task.
+NOTE_CODE_PREFIX = "TASK_NOTE"
 # A file of ``core_storage``, as it is written in a text and sent to the change feed. The storage
 # hands out bare codes and leaves the type word to its consumers.
 FILE_CODE_PREFIX = "FILE"
-
-# Retired type words still accepted on input, mapped to the current one. Codes already written into
-# task bodies, journals and agents' notes keep resolving; output never uses them.
-# ``NOTE`` is not here although it was the journal's word until 2026-10-09: it now names a task
-# note, and an old journal code is told apart by a lookup (``crud.journal.retired_note_refusal``).
-LEGACY_CODE_PREFIXES = {"GROUP": GROUP_CODE_PREFIX}
 
 # Entity code length in hex characters. The agent retypes the code into every call and pays for it
 # in tokens: 10 characters instead of 22 save ~6.8 tokens per reference. It cannot be shorter — at

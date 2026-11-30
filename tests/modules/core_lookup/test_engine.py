@@ -57,11 +57,11 @@ async def test_every_code_gets_a_record_in_request_order_with_duplicates_folded(
     tasks = Recorder({"AA": Preview("Task A", "about A", "/tasks/task/TASK@AA")})
     notes = Recorder({"BB": Preview("Note B")})
     register_type(LookupType("TASK", tasks))
-    register_type(LookupType("NOTE", notes))
+    register_type(LookupType("TASK_NOTE", notes))
 
-    records = await engine.preview(["note@bb", "TASK@AA", "NOTE@BB"], {})
+    records = await engine.preview(["task_note@bb", "TASK@AA", "TASK_NOTE@BB"], {})
 
-    assert [r.code for r in records] == ["NOTE@BB", "TASK@AA"]
+    assert [r.code for r in records] == ["TASK_NOTE@BB", "TASK@AA"]
     assert (records[1].title, records[1].description, records[1].link) == (
         "Task A",
         "about A",
@@ -91,7 +91,7 @@ async def test_the_handlers_verdicts_pass_through():
 
 
 @pytest.mark.parametrize(
-    "code", ["STAGE@AA", "TASK", "TASK@", "TASK@xyz", "@AA", "TASK@AA@BB", "_TASK@AA", "TA-SK@AA"]
+    "code", ["TASK_STAGE@AA", "TASK", "TASK@", "TASK@xyz", "@AA", "TASK@AA@BB", "_TASK@AA", "TA-SK@AA"]
 )
 async def test_an_unknown_prefix_or_a_malformed_code_is_not_found_without_asking(code):
     tasks = Recorder({"AA": Preview("A")})
@@ -128,23 +128,25 @@ async def test_a_raising_handler_fails_its_own_codes_only(log):
         raise RuntimeError("boom")
 
     register_type(LookupType("TASK", broken))
-    register_type(LookupType("NOTE", Recorder({"BB": Preview("B")})))
+    register_type(LookupType("TASK_NOTE", Recorder({"BB": Preview("B")})))
 
-    records = await engine.preview(["TASK@AA", "NOTE@BB"], {})
+    records = await engine.preview(["TASK@AA", "TASK_NOTE@BB"], {})
 
     assert [_error(r) for r in records] == ["failed", None]
     assert len(log.errors) == 2
 
 
-async def test_an_alias_is_answered_by_its_type_under_the_code_as_asked():
+async def test_a_type_answers_for_its_own_word_only():
+    """No aliases: a word the type once had is a word nobody registered."""
     groups = Recorder({"AA": Preview("Group")})
-    register_type(LookupType("TASKGROUP", groups, aliases=("GROUP",)))
+    register_type(LookupType("TASK_GROUP", groups))
 
     [record] = await engine.preview(["GROUP@AA"], {})
 
-    assert (record.code, record.title) == ("GROUP@AA", "Group")
-    assert type_for("GROUP") is type_for("TASKGROUP")
-    assert len(registered_types()) == 1
+    assert (record.code, _error(record)) == ("GROUP@AA", "not_found")
+    assert groups.calls == []
+    assert type_for("GROUP") is None
+    assert [kind.prefix for kind in registered_types()] == ["TASK_GROUP"]
 
 
 async def test_codes_come_back_canonical_and_spellings_of_one_code_fold_into_one_record():
@@ -157,16 +159,6 @@ async def test_codes_come_back_canonical_and_spellings_of_one_code_fold_into_one
 
     assert [r.code for r in records] == ["TASK@AA"]
     assert tasks.calls == [(["AA"], {})]
-
-
-async def test_an_alias_and_its_type_share_one_handler_call():
-    groups = Recorder({"AA": Preview("Group")})
-    register_type(LookupType("TASKGROUP", groups, aliases=("GROUP",)))
-
-    records = await engine.preview(["GROUP@AA", "TASKGROUP@AA"], {})
-
-    assert [(r.code, r.title) for r in records] == [("GROUP@AA", "Group"), ("TASKGROUP@AA", "Group")]
-    assert groups.calls == [(["AA"], {})]
 
 
 async def test_no_codes_ask_no_handler():
@@ -195,7 +187,4 @@ def test_a_repeated_registration_is_accepted_and_a_rival_is_refused():
 
     with pytest.raises(ValueError, match="TASK@ is already registered"):
         register_type(LookupType("TASK", Recorder({})))
-    register_type(LookupType("TASKGROUP", handler, aliases=("GROUP",)))
-    with pytest.raises(ValueError, match="GROUP@ is already registered"):
-        register_type(LookupType("OTHER", Recorder({}), aliases=("GROUP",)))
-    assert type_for("OTHER") is None
+    assert type_for("TASK").preview is handler

@@ -363,7 +363,7 @@ async def test_reorder_with_a_foreign_prefix_is_400(client):
     second = await workspace_crud.workspace_create(title="Личное")
 
     response = await client.post(
-        f"{BASE}/{first.code}/reorder", json={"after_code": f"TASKGROUP@{second.code}"}
+        f"{BASE}/{first.code}/reorder", json={"after_code": f"TASK_GROUP@{second.code}"}
     )
 
     assert response.status_code == 400

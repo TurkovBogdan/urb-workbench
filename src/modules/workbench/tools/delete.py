@@ -66,13 +66,13 @@ def register(mcp: "FastMCP") -> None:
         TASK@ — the task and the whole branch under it, reversibly: it goes to the bin, and a
         person can bring it back. You cannot: restoring is theirs, so say so rather than
         creating a replacement.
-        STAGE@ — removed outright, with the files attached at it: they leave the task, and their
-        codes in any text stop resolving. Attach a file to the task itself to keep it past the
-        stage. A plan has no hidden steps; a step you decided against is closed with
+        TASK_STAGE@ — removed outright, with the files attached at it: they leave the task, and
+        their codes in any text stop resolving. Attach a file to the task itself to keep it past
+        the stage. A plan has no hidden steps; a step you decided against is closed with
         stage_close(outcome="canceled"), which keeps why. Deleting leaves a gap in the
         numbering, and that is fine — numbers order the plan, they do not count it.
-        NOTE@ — the task note, reversibly: it leaves the task's list, and a person can bring it
-        back. Its files stay in the task.
+        TASK_NOTE@ — the task note, reversibly: it leaves the task's list, and a person can bring
+        it back. Its files stay in the task.
         HANDBOOK@ — a handbook page, reversibly, and only alone: one with child pages is refused
         with their list — delete those first. Only where the mount lets you write; deleting a
         handbook itself is the person's.
@@ -84,11 +84,11 @@ def register(mcp: "FastMCP") -> None:
         A journal entry is not deletable, and neither is a group or a workspace.
 
         Args:
-            code: The entity to delete — a TASK@, STAGE@, NOTE@, HANDBOOK@ (a page) or FILE@ code
-                (an IMAGE@ names the same file).
+            code: The entity to delete — a TASK@, TASK_STAGE@, TASK_NOTE@, HANDBOOK@ (a page) or
+                FILE@ code (an IMAGE@ names the same file).
             holder: FILE@ only — the place to take the file out of: a TASK@ or a HANDBOOK@ page.
-                A NOTE@ or STAGE@ names its task: the file leaves the whole task, wherever in it
-                it was brought in. There is no taking a file out of a note alone.
+                A TASK_NOTE@ or TASK_STAGE@ names its task: the file leaves the whole task,
+                wherever in it it was brought in. There is no taking a file out of a note alone.
         """
         code = as_file_code(code)
         prefix = code_prefix(code)
