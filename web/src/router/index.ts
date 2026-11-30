@@ -10,6 +10,7 @@ import { contentRepairRoutes } from '../features/content_repair/routes'
 import { coreConnectorsRoutes } from '../features/core_connectors/routes'
 import { coreMcpRoutes } from '../features/core_mcp/routes'
 import { coreMonitoringRoutes } from '../features/core_monitoring/routes'
+import { dataMigrationRoutes } from '../features/data_migration/routes'
 import { handbookRoutes } from '../features/handbook/routes'
 import { researchRoutes } from '../features/research/routes'
 import { settingsRoutes } from '../features/settings/routes'
@@ -47,6 +48,7 @@ const router = createRouter({
     ...settingsRoutes,
     ...coreConnectorsRoutes,
     ...setupRoutes,
+    ...dataMigrationRoutes,
     ...contentRepairRoutes,
     ...aboutRoutes,
     // Catch-all 404 — kept LAST so it can't shadow any route declared above it.

@@ -1,0 +1,68 @@
+{
+  "nav": "Migration",
+  "page": {
+    "title": "Migration",
+    "description": "Researches from a full urb-research export"
+  },
+  "panel": {
+    "title": "What the import does",
+    "text": "The import brings over from a urb-research export (.urbk) the groups, researches, areas, notes, area searches and sources, together with the web search runs and pages. Before the first write the archive is checked whole and a backup of the installation is taken. Texts land as they are, codes by their first ten characters. What the installation holds stays as it is: a row with the same code is skipped, a page with the same address is the existing one. Leaving the page stops the import after the current piece, a new start finishes it, and a finished import is not changed by another one."
+  },
+  "drop_lead": "a full urb-research export .urbk",
+  "archive": "Export of {at}, urb-research {version}, installation {install}",
+  "action": {
+    "start": "Import",
+    "resume": "Continue the import",
+    "retry": "Start again",
+    "stop": "Stop"
+  },
+  "counter": {
+    "added": "added: {n}",
+    "skipped": "already here: {n}",
+    "missing": "without a parent: {n}",
+    "dangling": "naming what the archive lacks: {n}",
+    "not_reached": "not imported"
+  },
+  "status": {
+    "starting": "Checking the archive and taking the backup…",
+    "running": "Processed {done} of {total} rows, added {added}",
+    "stopped": "The import stopped: processed {done} of {total} rows, added {added}. Start it again to finish it.",
+    "finished": "Done: added {added}, already here {skipped}, without a parent {missing}. The export file is removed from the server.",
+    "partial": "Before it stopped: processed {done} rows, added {added}."
+  },
+  "backup": "Backup:",
+  "table": {
+    "web_search_page": "Web pages",
+    "web_search_query": "Searches",
+    "web_search_query_result": "Search results",
+    "research_group": "Research groups",
+    "research_index": "Researches",
+    "research_area": "Areas",
+    "research_note": "Research notes",
+    "research_source_query": "Area searches",
+    "research_source_document": "Sources"
+  },
+  "error": {
+    "run": {
+      "not_found": "The import was interrupted: another one started, the server restarted or a piece was not written. Start the import again — it skips what is written."
+    },
+    "backup": {
+      "refused": "The backup was not taken, the import did not start: {reason}"
+    },
+    "archive": {
+      "not_snapshot": "This is not a urb-research export: the archive does not open with the type of a full export.",
+      "manifest_invalid": "The archive's inventory cannot be read or lacks what is needed: {field}.",
+      "foreign_format": "An archive of another format: {format}.",
+      "newer_format": "The export is of format {version}, and the installation reads format {supported}. Update the installation.",
+      "inventory_mismatch": "The entries of the archive are not its inventory: something is missing or extra.",
+      "entry_damaged": "Entry {path} is damaged: its size, checksum or encoding is not the inventory's.",
+      "text_invalid": "Entry {path} holds a NUL character, which no text of the installation keeps.",
+      "too_large": "The archive is larger than the import takes.",
+      "rows_mismatch": "Table {table} holds {rows} rows, and the inventory says {expected}.",
+      "row_unreadable": "Table {table}: line {line} of {chunk} cannot be read.",
+      "row_invalid": "Table {table}, row {row}: the value of {field} cannot be written into the installation.",
+      "reference_broken": "Table {table}, row {row}: {field} names {code}, which the archive does not hold.",
+      "code_collision": "Table {table}: two rows would land under one code, {code}."
+    }
+  }
+}

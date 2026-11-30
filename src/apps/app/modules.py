@@ -20,6 +20,7 @@ from src.modules.core_storage import CoreStorageModule
 from src.modules.core_storage_upload import CoreStorageUploadModule
 from src.modules.core_storage_view import CoreStorageViewModule
 from src.modules.core_transfer import CoreTransferModule
+from src.modules.data_migration import DataMigrationModule
 from src.modules.handbook import HandbookModule
 from src.modules.research import ResearchModule
 from src.modules.tasks import TasksModule
@@ -51,16 +52,19 @@ def build_modules() -> list[Module]:
     ``research`` — researches with areas, searches, reviewed sources and notes over the runs and
     pages of ``web_search``,
     ``workbench`` — the agent surface over all of them: the ``workbench`` and ``research`` MCP
-    servers, and
+    servers,
+    ``data_migration`` — the researches of a urb-research snapshot imported into ``research`` and
+    ``web_search``, and
     ``content_repair`` — the codes quoted in every module's texts brought to the current words.
     A new module — add an instance to the list.
 
     **The order is dependencies, not taste.** Level-1 modules (``workspace``, ``web_search``) come
     before the ones that reference them: the ``configure()`` of the modules above registers their
     counters in the workspace, and there is nothing to register into in a module not yet built.
-    ``workbench`` (level 3) serves every domain module below it, and ``content_repair`` (level 4)
-    is last: it walks the texts of all of them. Between other modules' migration branches the
-    order is set not by this list but by ``depends_on`` in the revisions themselves.
+    ``workbench`` and ``data_migration`` (level 3) stand on the domain modules below them, and
+    ``content_repair`` (level 4) is last: it walks the texts of all of them. Between other modules'
+    migration branches the order is set not by this list but by ``depends_on`` in the revisions
+    themselves.
     """
     return [
         CoreSetupModule(),
@@ -90,6 +94,7 @@ def build_modules() -> list[Module]:
         HandbookModule(),
         ResearchModule(),
         WorkbenchModule(),
+        DataMigrationModule(),
         ContentRepairModule(),
     ]
 
