@@ -1,0 +1,16 @@
+import{bV as d,e1 as p,bJ as a,eu as l,bI as s,bQ as n,dL as e,dE as i,br as r,dc as _,bq as m}from"./index-CFQEk4eT.js";import{P as h}from"./PageHeader-D_vTOMEO.js";import{C as c}from"./CopyChip-DQebrvqN.js";import{C as y}from"./CodeBlock-BMcPGGKG.js";import"./SectionHeader-C69ONf9a.js";import"./VSkeletonLoader-BYKTo1IS.js";import"./IconCopy-BozHrpUP.js";import"./useClipboard-zOzemFKC.js";const g={class:"ds-page"},u={class:"ds-section"},b={class:"mb-1"},v={class:"ds-note"},C={class:"ds-card ds-sample"},x={class:"ds-sample__title"},w={class:"ds-section"},f={class:"mb-3"},k={class:"ds-card"},A={class:"ds-row"},V={class:"ds-controls"},S={class:"ds-caption"},B={class:"ds-row"},I={class:"ds-controls"},N={class:"ds-caption"},O={class:"ds-row"},P={class:"ds-controls"},T={class:"ds-caption"},E={class:"ds-row"},F={class:"ds-controls"},K={class:"ds-caption"},X={class:"ds-section"},j={class:"mb-3"},G="/mnt/store-dev/agents/mcp/urb-workbench/runtime/prod/storage/private/exports/2026-09-24/tasks.json",H=`<script setup lang="ts">
+import CopyChip from '@/components/CopyChip.vue'
+<\/script>
+
+<template>
+  <!-- Entity code: the value is the label -->
+  <CopyChip :text="task.code" hint="Copy code" />
+
+  <!-- Show it short, copy it whole -->
+  <CopyChip :text="token" label="wmVd…A5OF0" />
+</template>
+
+<style scoped>
+/* Idle color sets where it's used */
+.muted-row { --copy-chip-color: var(--text-faint); }
+</style>`,L=d({__name:"CopyChipView",setup(R){const{t:o}=p();return(q,t)=>(_(),a(r,null,{default:l(()=>[s("div",g,[n(h,{title:e(o)("design-system.page.copy-chip.title"),description:e(o)("design-system.page.copy-chip.description"),"back-to":"/design-system"},null,8,["title","description"]),s("section",u,[s("h6",b,i(e(o)("design-system.section.copy-chip.in_context")),1),s("p",v,i(e(o)("design-system.section.copy-chip.in_context_note")),1),s("div",C,[s("p",x,i(e(o)("design-system.section.copy-chip.title_sample")),1),n(c,{text:"TASK@e9891c96d0",hint:e(o)("common.action.copy_code"),class:"ds-sample__code"},null,8,["hint"])])]),s("section",w,[s("h6",f,i(e(o)("design-system.section.copy-chip.variants")),1),s("div",k,[s("div",A,[t[0]||(t[0]=s("span",{class:"ds-tag"},"text",-1)),s("div",V,[n(c,{text:"TASK_GROUP@26be3ee9c2"}),s("span",S,i(e(o)("design-system.section.copy-chip.code")),1)]),t[1]||(t[1]=s("span",{class:"ds-spec"},":text",-1))]),s("div",B,[t[2]||(t[2]=s("span",{class:"ds-tag"},"label",-1)),s("div",I,[n(c,{text:"wmVdvA4AkjdySRX4irvwkIN4lX5n3EXB15NPi9A5OF0",label:"wmVd…A5OF0"}),s("span",N,i(e(o)("design-system.section.copy-chip.label")),1)]),t[3]||(t[3]=s("span",{class:"ds-spec"},":label",-1))]),s("div",O,[t[4]||(t[4]=s("span",{class:"ds-tag"},"long",-1)),s("div",P,[n(c,{text:G}),s("span",T,i(e(o)("design-system.section.copy-chip.long")),1)]),t[5]||(t[5]=s("span",{class:"ds-spec"},"max-width: 100%",-1))]),s("div",E,[t[6]||(t[6]=s("span",{class:"ds-tag"},"hint",-1)),s("div",F,[n(c,{text:"TASK@1eb0940a10",hint:e(o)("common.action.copy_code")},null,8,["hint"]),s("span",K,i(e(o)("design-system.section.copy-chip.hint")),1)]),t[7]||(t[7]=s("span",{class:"ds-spec"},":hint",-1))])])]),s("section",X,[s("h6",j,i(e(o)("design-system.section.copy-chip.usage")),1),n(y,{code:H,lang:"vue"})])])]),_:1}))}}),Y=m(L,[["__scopeId","data-v-927b0e44"]]);export{Y as default};
