@@ -23,9 +23,9 @@ from sqlalchemy import func, select
 
 from src.core.database import session_scope, write_scope
 from src.core.utils.text import control_character
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.tasks.codes import tagged
 from src.modules.tasks.constants import (
-    FILE_CODE_PREFIX,
     FILE_DESCRIPTION_MAX,
     FILE_TITLE_MAX,
     NOTE_CODE_PREFIX,

@@ -10,8 +10,9 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict
 
 from src.core.utils.date import DatetimeUTCStr
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.handbook.codes import prefixed
-from src.modules.handbook.constants import FILE_CODE_PREFIX, HANDBOOK_CODE_PREFIX, SORT_DEFAULT
+from src.modules.handbook.constants import HANDBOOK_CODE_PREFIX, SORT_DEFAULT
 from src.modules.handbook.crud.read import Branch
 from src.modules.workspace.constants import WORKSPACE_CODE_PREFIX
 

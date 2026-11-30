@@ -31,9 +31,9 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict
 
 from src.core.utils.date import DatetimeUTCStr
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.tasks.codes import prefixed
 from src.modules.tasks.constants import (
-    FILE_CODE_PREFIX,
     GROUP_CODE_PREFIX,
     JOURNAL_CODE_PREFIX,
     NOTE_CODE_PREFIX,

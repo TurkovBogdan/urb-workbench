@@ -50,6 +50,7 @@ from collections.abc import Awaitable
 from pathlib import PurePath
 from typing import TYPE_CHECKING, TypeVar
 
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_storage.errors import FileNotFound, StorageError
 from src.modules.core_storage.services.files import file_get as file_get_stored
 from src.modules.core_storage.services.files import file_path
@@ -59,7 +60,6 @@ from src.modules.core_storage_upload.errors import NotAFile, ServersOwnFile, Unr
 from src.modules.core_storage_upload.services.requests import open_upload_request
 from src.modules.core_storage_upload.services.server_path import server_file, take_server_file
 from src.modules.core_storage_view.services.links import app_url, public_file_path
-from src.modules.tasks.constants import FILE_CODE_PREFIX
 from src.modules.workbench.dto import AgentFile, AgentFileAttached, AgentFilePlace, AgentFileUpload
 from src.modules.workbench.entities.file import (
     bare_file_code,

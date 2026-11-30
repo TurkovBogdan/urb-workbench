@@ -42,13 +42,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_storage.dto import FileOwner, SpooledFile, StoredFile
 from src.modules.core_storage.errors import FileNotFound
 from src.modules.core_storage.services.files import file_get, file_get_many
 from src.modules.core_storage.services.ownership import file_attach, file_owners_many
 from src.modules.core_storage.services.registration import file_register_spooled
 from src.modules.tasks.codes import tagged
-from src.modules.tasks.constants import FILE_CODE_PREFIX, FILE_STORE
+from src.modules.tasks.constants import FILE_STORE
 from src.modules.tasks.crud import file as file_crud
 from src.modules.tasks.errors import FILE_FOREIGN_STORE, FILE_NOT_STORED, TaskRuleError
 from src.modules.tasks.file_owner import release_task_file, task_files_lock, task_owner

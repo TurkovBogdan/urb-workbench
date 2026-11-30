@@ -16,13 +16,14 @@ from ulid import ULID
 
 from src.core.utils.date import datetime_to_agent
 from src.core.version import app_version
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_storage.services.files import file_path
 from src.modules.core_transfer.container import ArchiveWriter
 from src.modules.core_transfer.install import install_id
 from src.modules.core_transfer.manifest import Manifest, ManifestRoot, ManifestSource
 from src.modules.core_transfer.naming import archive_file_name
 from src.modules.core_transfer.rows import row_to_json
-from src.modules.handbook.constants import FILE_CODE_PREFIX, HANDBOOK_CODE_PREFIX
+from src.modules.handbook.constants import HANDBOOK_CODE_PREFIX
 from src.modules.handbook.crud import handbook as handbook_crud
 from src.modules.handbook.crud import transfer as transfer_crud
 from src.modules.handbook.files import handbook_file_views
@@ -33,10 +34,10 @@ from src.modules.handbook.transfer.constants import (
     FILE_TEXTS,
     HANDBOOK_ARCHIVE,
     HANDBOOK_TEXTS,
-    OUTSIDE_REFERENCES,
     PAGE_TEXTS,
     file_entry,
     handbook_body_entry,
+    outside_references,
     page_body_entry,
     rows_entry,
 )
@@ -98,9 +99,10 @@ async def export_handbook(code: str, path: Path) -> ExportedArchive:
             HANDBOOK_CODE_PREFIX: {handbook.code, *(page.code for page in pages)},
             FILE_CODE_PREFIX: {view.stored.code for view in files},
         }
+        outside = outside_references()
         mentioned: set[tuple[str, str]] = set()
         for text in texts:
-            mentioned |= OUTSIDE_REFERENCES.collect(text)
+            mentioned |= outside.collect(text)
         manifest = archive.finish(
             archive_id=str(ULID()),
             source=ManifestSource(install_id=await install_id(), app_version=app_version()),

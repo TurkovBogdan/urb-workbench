@@ -27,6 +27,7 @@ from sqlalchemy import select
 
 from src.core.database import write_scope
 from src.core.utils.date import utc_now
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_storage.dto import Owner
 from src.modules.core_storage.services.ownership import file_owners
 from src.modules.core_transfer.constants import CHOICE_UPDATE
@@ -35,7 +36,6 @@ from src.modules.core_transfer.files import FILE_RECODE, FILE_REUSE, FileVerdict
 from src.modules.core_transfer.rows import clip_to_columns, json_to_values, moment
 from src.modules.tasks.codes import new_code
 from src.modules.tasks.constants import (
-    FILE_CODE_PREFIX,
     FILE_STORE,
     JOURNAL_CODE_PREFIX,
     NOTE_BODY_MAX,

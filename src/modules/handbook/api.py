@@ -21,13 +21,13 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from src.core.api import ApiError
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.handbook import files as handbook_files
 from src.modules.handbook.codes import bare_code
 from src.modules.handbook.constants import (
     BODY_MAX,
     COLOR_MAX,
     DESCRIPTION_MAX,
-    FILE_CODE_PREFIX,
     FILE_DESCRIPTION_MAX,
     FILE_TITLE_MAX,
     HANDBOOK_CODE_PREFIX,

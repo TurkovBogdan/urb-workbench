@@ -20,13 +20,13 @@ and a handbook page is written only through a mount that lets the agent write.
 
 from __future__ import annotations
 
+from src.modules.core_storage.constants import FILE_CODE_PREFIX, IMAGE_CODE_PREFIX
 from src.modules.core_storage.errors import FileNotFound
 from src.modules.core_storage.services.files import file_get
 from src.modules.core_storage_view.services.links import public_file_path
 from src.modules.tasks.codes import tagged
-from src.modules.tasks.constants import FILE_CODE_PREFIX
 from src.modules.workbench import session
-from src.modules.workbench.codes import IMAGE_CODE_PREFIX, bare_code, code_prefix
+from src.modules.workbench.codes import bare_code, code_prefix
 from src.modules.workbench.contracts import Detachable, Fence, Openable
 from src.modules.workbench.files.holders import holder_for
 from src.modules.workbench.files.places import Place, bound_anywhere, visible_places
@@ -149,7 +149,6 @@ class FilePage(FileFence, Openable):
 
 __all__ = [
     "FILE_RESOURCE",
-    "IMAGE_CODE_PREFIX",
     "IMAGE_TYPE",
     "FileDeletion",
     "FileFence",

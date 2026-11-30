@@ -34,10 +34,9 @@ from fastapi import FastAPI
 from src.core.config import Config
 from src.core.module import Module
 from src.modules.core_lookup import LookupType, register_type
+from src.modules.core_storage.constants import FILE_CODE_PREFIX, IMAGE_CODE_PREFIX
 from src.modules.core_storage_upload.services.requests import register_upload_answer
-from src.modules.tasks.constants import FILE_CODE_PREFIX
 from src.modules.workbench.auth import resolve_mcp_token
-from src.modules.workbench.entities.file import IMAGE_CODE_PREFIX
 from src.modules.workbench.files.answers import upload_answer
 from src.modules.workbench.lookup import file_preview
 from src.modules.workbench.research.server import research_mcp_server

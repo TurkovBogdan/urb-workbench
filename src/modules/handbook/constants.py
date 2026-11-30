@@ -39,9 +39,6 @@ ICON_MAX = 64
 SORT_DEFAULT = 500
 SORT_STEP = 5
 
-# A file of ``core_storage``, as it is written in a text and sent to the change feed; the storage
-# hands out bare codes and leaves the type word to its consumers.
-FILE_CODE_PREFIX = "FILE"
 # A file's title in the page (not its name — the name the file came under is the storage's) and
 # what is inside it; the same as a task file's.
 FILE_TITLE_MAX = 256
@@ -60,7 +57,6 @@ __all__ = [
     "CODE_LEN",
     "COLOR_MAX",
     "DESCRIPTION_MAX",
-    "FILE_CODE_PREFIX",
     "FILE_DESCRIPTION_MAX",
     "FILE_OWNER_GRACE",
     "FILE_STORE",

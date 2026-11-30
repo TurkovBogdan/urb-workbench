@@ -20,9 +20,10 @@ from datetime import timedelta
 
 # ── presentation code prefixes (the boundary, NOT storage — see tasks.codes) ──
 # The DB holds a bare hex code; the type word is put on at output and stripped at input.
-# There is no workspace prefix here: that entity belongs to the ``workspace`` module, and its type
-# word is taken from there (``workspace.constants.WORKSPACE_CODE_PREFIX``). A local copy would
-# drift from the original the very day the owner renames its word.
+# There is no workspace prefix here, nor a file's: those entities belong to the ``workspace`` and
+# ``core_storage`` modules, and their type words are taken from there
+# (``workspace.constants.WORKSPACE_CODE_PREFIX``, ``core_storage.constants.FILE_CODE_PREFIX``). A
+# local copy would drift from the original the very day the owner renames its word.
 # Every entity but the task itself carries the system's word in front of its own: an agent connected
 # to several MCP servers meets more than one kind of group, stage, journal and note, and a bare
 # ``GROUP`` or ``NOTE`` would be taken by the next system that grows one. A code that names its own
@@ -33,9 +34,6 @@ STAGE_CODE_PREFIX = "TASK_STAGE"
 JOURNAL_CODE_PREFIX = "TASK_JOURNAL"
 # A task note — a markdown document written at a task.
 NOTE_CODE_PREFIX = "TASK_NOTE"
-# A file of ``core_storage``, as it is written in a text and sent to the change feed. The storage
-# hands out bare codes and leaves the type word to its consumers.
-FILE_CODE_PREFIX = "FILE"
 
 # Entity code length in hex characters. The agent retypes the code into every call and pays for it
 # in tokens: 10 characters instead of 22 save ~6.8 tokens per reference. It cannot be shorter — at
@@ -244,7 +242,6 @@ __all__ = [
     "DESCRIPTION_MAX",
     "ENUM_VALUE_MAX",
     "EVIDENCE_MAX",
-    "FILE_CODE_PREFIX",
     "FILE_DESCRIPTION_MAX",
     "FILE_OWNER_GRACE",
     "FILE_STORE",
