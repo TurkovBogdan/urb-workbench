@@ -3,8 +3,9 @@
 The page (`web/src/features/content_repair/views/ContentRepairView.vue`) sends the pieces itself —
 the server has no runner for one-off work — so the order lives in `runner.ts`: the next piece only
 after the answer to the last, kind after kind, the counters after each answer; a stop between
-pieces (the page calls it on leaving) sends nothing more; a refused piece ends the run; and only
-the server's word says the run is finished.
+pieces (the page calls it on leaving) sends nothing more, and a stop made while the copy was being
+taken holds when the plan comes; a refused piece ends the run; and only the server's word says the
+run is finished.
 
 The scenarios live in `web_content_repair_run.mjs` and run under Node against the real file; each
 is its own process. Without Node the tests are skipped.

@@ -4,9 +4,10 @@
 // Entering starts nothing — the page reads how many rows each kind holds and shows them. The run
 // starts by the button: the server takes a copy of the installation and answers the plan, then the
 // page sends the pieces one by one (`runner.ts`) and the counters of fixes grow after each. Leaving
-// the page stops the run after the piece in flight: under the global KeepAlive the page is not
-// unmounted, so the stop rides `onDeactivated`. The outcome — the counters, the copy's path, the
-// texts left as they were — stays on the page until the next run.
+// the page stops the run after the piece in flight — or before its first one, if the copy is still
+// being taken: under the global KeepAlive the page is not unmounted, so the stop rides
+// `onDeactivated`. The outcome — the counters, the copy's path, the texts left as they were —
+// stays on the page until the next run.
 import { computed, onActivated, onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IconInfoCircle, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-vue'
@@ -17,7 +18,7 @@ import PageLayout from '@/layout/templates/PageLayout.vue'
 import { errorText } from '@/api/errorText'
 
 import { getOverview, sendPiece, startRun, type PieceResult, type SkippedText } from '../api'
-import { createPieceRunner } from '../runner'
+import { createPieceRunner, type PieceRunner } from '../runner'
 
 const { t } = useI18n()
 
@@ -46,8 +47,6 @@ const fixedTotal = computed(() => sum(fixed.value))
 const progress = computed(() =>
   totalRows.value ? Math.min(100, (processedRows.value / totalRows.value) * 100) : 0,
 )
-// Before the first piece of a run there is nothing to count: a dash, not a zero.
-const checked = computed(() => phase.value !== 'idle' && phase.value !== 'copying')
 
 function sum(counts: Map<string, number>): number {
   return [...counts.values()].reduce((total, n) => total + n, 0)
@@ -63,10 +62,12 @@ function remember(piece: PieceResult) {
   if (piece.skipped.length) skipped.value = [...skipped.value, ...piece.skipped]
 }
 
-const runner = createPieceRunner(
-  (kind, limit) => sendPiece(runCode.value, kind, limit, { report: false }),
-  remember,
-)
+// The runner of the run under way: a new one for every run, so a stop holds until the run is over.
+let runner: PieceRunner | null = null
+
+function stopRun() {
+  runner?.stop()
+}
 
 async function loadOverview() {
   loadError.value = null
@@ -83,10 +84,17 @@ async function loadOverview() {
 
 async function start() {
   runError.value = null
+  runCode.value = ''
   backup.value = null
   skipped.value = []
   fixed.value = new Map()
   processed.value = new Map()
+  // Made before the copy is asked for: leaving the page while it is taken stops this run too.
+  const current = createPieceRunner(
+    (kind, limit) => sendPiece(runCode.value, kind, limit, { report: false }),
+    remember,
+  )
+  runner = current
   phase.value = 'copying'
   try {
     const plan = await startRun({ report: false })
@@ -94,7 +102,7 @@ async function start() {
     backup.value = plan.backup
     kinds.value = plan.kinds
     phase.value = 'running'
-    phase.value = await runner.run(plan.kinds)
+    phase.value = await current.run(plan.kinds)
   } catch (e) {
     // A refused copy or piece ends the run as a whole: the run is gone or the server is down, and
     // the next piece would only repeat the refusal.
@@ -112,9 +120,9 @@ onActivated(() => {
 })
 onDeactivated(() => {
   onScreen = false
-  runner.stop()
+  stopRun()
 })
-onBeforeUnmount(runner.stop)
+onBeforeUnmount(stopRun)
 
 function kindLabel(kind: string): string {
   return t(`content_repair.kind.${kind}`)
@@ -132,7 +140,7 @@ function kindLabel(kind: string): string {
           v-if="phase === 'running'"
           variant="outlined"
           :prepend-icon="IconPlayerStop"
-          @click="runner.stop()"
+          @click="stopRun"
         >
           {{ t('content_repair.action.stop') }}
         </VBtn>
@@ -167,9 +175,11 @@ function kindLabel(kind: string): string {
         <div v-for="kind in kinds" :key="kind.kind" class="counter">
           <div class="counter__label">{{ kindLabel(kind.kind) }}</div>
           <div class="counter__total">{{ kind.total }}</div>
+          <!-- A kind is checked once a piece of it has come back: before that, and for the kinds a
+               stopped or refused run never reached, a dash rather than a zero. -->
           <div class="counter__fixed">
             {{
-              checked
+              processed.has(kind.kind)
                 ? t('content_repair.counter.fixed', { n: fixed.get(kind.kind) ?? 0 })
                 : t('content_repair.counter.not_checked')
             }}

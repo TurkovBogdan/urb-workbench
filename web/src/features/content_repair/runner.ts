@@ -3,6 +3,10 @@
 // runner of its own. Leaving the page calls `stop`: the piece in flight plays out on the server,
 // the next one is not sent.
 //
+// A runner leads one run, and a stop holds for good: the page makes the runner before it asks for
+// the copy, so leaving while the copy is taken stops the run before its first piece. The next run
+// gets a runner of its own.
+//
 // Kept apart from the page and from Vue so that its order — one piece at a time, a stop between
 // pieces, a refusal ending the run — is checked under Node
 // (`tests/apps/test_web_content_repair_run.py`).
@@ -15,7 +19,7 @@ export type RunEnd = 'finished' | 'stopped'
 export interface PieceRunner {
   /** Send the plan's pieces; a refused piece rejects, and nothing more is sent. */
   run: (plan: PlannedKind[]) => Promise<RunEnd>
-  /** Send no piece after the one in flight. */
+  /** Send no piece after the one in flight — for good, a later `run` included. */
   stop: () => void
 }
 
@@ -26,7 +30,6 @@ export function createPieceRunner(
   let stopped = false
 
   async function run(plan: PlannedKind[]): Promise<RunEnd> {
-    stopped = false
     for (const kind of plan) {
       let done = false
       while (!done) {

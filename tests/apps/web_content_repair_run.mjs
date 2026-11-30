@@ -134,16 +134,28 @@ const SCENARIOS = {
     assert.equal(await ended, 'stopped')
   },
 
-  async 'a-new-run-after-a-stop-goes'() {
+  // The page left while the copy was being taken: the plan comes to a stopped runner.
+  async 'a-stop-before-the-run-holds'() {
     const s = server()
     const runner = createPieceRunner(s.send, () => {})
     runner.stop()
-    const ended = runner.run(PLAN.slice(1))
+
+    assert.equal(await runner.run(PLAN), 'stopped')
+    await settle()
+    assert.equal(s.calls.length, 0)
+  },
+
+  async 'a-stopped-runner-stays-stopped'() {
+    const s = server()
+    const runner = createPieceRunner(s.send, () => {})
+    const first = runner.run(PLAN)
 
     await settle()
+    runner.stop()
+    s.calls[0].resolve(piece('tasks.task'))
+    assert.equal(await first, 'stopped')
+    assert.equal(await runner.run(PLAN), 'stopped')
     assert.equal(s.calls.length, 1)
-    s.calls[0].resolve(piece('tasks.note', { done: true, finished: true }))
-    assert.equal(await ended, 'finished')
   },
 }
 
