@@ -17,10 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import session_scope, write_scope
 from src.core.utils.date import utc_now
+from src.core.utils.hashing import text_hash
 from src.modules.web_search.constants import STATUS_DONE, STATUS_ERROR, STATUS_PENDING, TITLE_MAX
 from src.modules.web_search.crud.listing import codes_holding_text, rows_by_codes_in_order
 from src.modules.web_search.crud.writing import cut, free_code, insert_for, writing
 from src.modules.web_search.models.page import WebSearchPage
+from src.modules.web_search.models.page_body import WebSearchPageBody
 from src.modules.web_search.urls import canonical_url, host_of, page_type, url_hash
 
 # The columns a list may be sorted by — a whitelist: an unknown key falls back to ``created_at``.
@@ -125,6 +127,34 @@ async def page_close_waiting(codes: list[str]) -> int:
     return moved.rowcount
 
 
+async def page_texts_put(code: str, *, title: str | None = None, body: str | None = None) -> bool:
+    """Write a page's title and text as given — a deleted page too; ``False`` — no such page, or a
+    text for a page that has none (nothing is written then).
+
+    The content repair's write (``content_repair``): rewriting the codes a text quotes moves data.
+    A new text keeps the page whole the way a fetch does — its hash and size follow it, and
+    ``revision`` grows, since the text differs. A title longer than its column is refused:
+    PostgreSQL would refuse the row, SQLite would keep it silently.
+    """
+    if title is not None and len(title) > TITLE_MAX:
+        raise ValueError(
+            f"web_search_page.title takes {TITLE_MAX} characters, the text has {len(title)}."
+        )
+    async with write_scope() as s:
+        row = await s.get(WebSearchPage, code)
+        stored = await s.get(WebSearchPageBody, code) if body is not None else None
+        if row is None or (body is not None and stored is None):
+            return False
+        if title is not None:
+            row.title = title
+        if stored is not None and body != stored.body:
+            stored.body = body
+            row.body_hash = text_hash(body)
+            row.body_size = len(body)
+            row.revision = row.revision + 1
+    return True
+
+
 def _conditions(*, status: str | None, host: str | None) -> list[Any]:
     """The filters SQL applies: live pages, the status and the host asked."""
     conditions = [WebSearchPage.deleted_at.is_(None)]
@@ -185,6 +215,7 @@ __all__ = [
     "page_get",
     "page_list",
     "page_list_by_codes",
+    "page_texts_put",
     "page_upsert",
     "settled_status",
 ]

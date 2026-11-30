@@ -105,6 +105,20 @@ async def search_move(
         return (await s.execute(statement)).rowcount == 1
 
 
+async def search_query_put(code: str, query: str) -> bool:
+    """Write a run's query as given — a deleted run too; ``False`` — no such run.
+
+    The content repair's write (``content_repair``): a query is never changed once the run starts,
+    and rewriting the codes it quotes moves data rather than restarting anything.
+    """
+    async with write_scope() as s:
+        row = await s.get(WebSearch, code)
+        if row is None:
+            return False
+        row.query = query
+    return True
+
+
 async def search_count_busy_by_engine(search_engine: str, *, since: datetime) -> int:
     """How many runs of this engine hold a slot: ``processing`` set no earlier than ``since``.
 
@@ -203,5 +217,6 @@ __all__ = [
     "search_list",
     "search_list_by_codes",
     "search_move",
+    "search_query_put",
     "search_reap",
 ]

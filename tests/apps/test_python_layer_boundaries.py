@@ -6,7 +6,9 @@ touching its neighbours:
 - level 1 — ``workspace``, ``notes``, ``web_search``: the base entities, importing no
   application module;
 - level 2 — ``tasks``, ``handbook``, ``research``: domains on top of them;
-- level 3 — ``workbench``: the agent surface, built on every domain below it.
+- level 3 — ``workbench``: the agent surface, built on every domain below it;
+- level 4 — ``content_repair``: rewrites the codes quoted in every module's texts, and nothing may
+  depend on it — the research import included.
 
 A module of level N may import modules of levels below N only — not its own level, not above.
 The platform (``src/core`` and every ``core_*`` module) sits under all of them and imports none.
@@ -45,6 +47,7 @@ LEVELS = {
     "handbook": 2,
     "research": 2,
     "workbench": 3,
+    "content_repair": 4,
 }
 
 # What only the agent surface may hold.
@@ -171,6 +174,21 @@ def test_every_module_is_either_platform_or_has_a_level():
 
 def test_no_module_imports_its_own_level_or_above():
     assert level_violations(_MODULES, LEVELS) == []
+
+
+def test_no_module_depends_on_the_content_repair():
+    """The repair walks every module's texts and is called by none — the research import included:
+    the two run in any order, and a reference to what the import has not brought yet waits for the
+    next run. A module set above it some day would still be refused here."""
+    offenders = [
+        f"{path.relative_to(_MODULES)} imports content_repair"
+        for package in _packages()
+        if package != "content_repair"
+        for path in _python_files(_MODULES / package)
+        if "content_repair" in {_module_of(name) for name in _imported(path)}
+    ]
+
+    assert offenders == []
 
 
 def test_the_core_imports_no_application_module():

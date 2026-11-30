@@ -9,7 +9,7 @@ import { useLayoutStore } from '../store'
 import { useSettingsStore } from '@/stores/settings'
 import { useAppStore } from '@/stores/app'
 import { isGroup, isSection, type NavEntry, type NavLink, type NavSection, type NavSectionEntry } from '@/shared/nav'
-import { IconPalette, IconServerCog, IconClock, IconServerBolt, IconTypography, IconInfoCircle, IconChecklist, IconBook2, IconAdjustments, IconPlugConnected, IconSearch, IconWorldWww, IconCategory, IconTelescope, IconSettings } from '@tabler/icons-vue'
+import { IconPalette, IconServerCog, IconClock, IconServerBolt, IconTypography, IconInfoCircle, IconChecklist, IconBook2, IconAdjustments, IconPlugConnected, IconSearch, IconWorldWww, IconCategory, IconTelescope, IconSettings, IconTool } from '@tabler/icons-vue'
 
 const layout = useLayoutStore()
 const settings = useSettingsStore()
@@ -73,6 +73,7 @@ const navEntries: NavSectionEntry[] = [
       { path: '/settings/modules', label: 'Modules', labelKey: 'settings.nav_modules', icon: IconAdjustments },
       { path: '/monitoring', label: 'Job monitoring', labelKey: 'core_monitoring.nav', icon: IconClock },
       { path: '/settings/core', label: 'Server', labelKey: 'setup.nav', icon: IconServerCog },
+      { path: '/settings/content-repair', label: 'Error repair', labelKey: 'content_repair.nav', icon: IconTool },
     ],
   },
   { section: 'app', order: 30, path: '/about', label: 'Version and update', labelKey: 'about.nav', icon: IconInfoCircle },
