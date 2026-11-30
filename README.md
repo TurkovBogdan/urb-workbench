@@ -20,7 +20,7 @@ The agent may extend and refine the brief of any task, including one the person 
 
 A task of any type can also keep **notes** — documents written while working out how to do it: a data schema, a comparison of options, a concept with a diagram. A note belongs to its task alone.
 
-Every entity has its own prefixed code — `WORKSPACE@`, `TASKGROUP@`, `TASK@`, `STAGE@`, `JOURNAL@`, `NOTE@`. The code is both the page address and the argument to any tool.
+Every entity has its own prefixed code — `WORKSPACE@`, `TASK_GROUP@`, `TASK@`, `TASK_STAGE@`, `TASK_JOURNAL@`, `TASK_NOTE@`. The code is both the page address and the argument to any tool.
 
 ## What the agent can do
 
