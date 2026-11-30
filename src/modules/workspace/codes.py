@@ -8,7 +8,7 @@ module, and a generator shared by all would tie them together at the first diver
 
 On the way out a code carries the prefix only in JSON (``prefixed``); the internal
 ``model_dump()`` stays bare. On the way in ``bare_code`` checks the prefix is the right one: a
-code of a foreign type (``TASKGROUP@`` where a workspace is expected) is a mixed-up argument, not a
+code of a foreign type (``TASK_GROUP@`` where a workspace is expected) is a mixed-up argument, not a
 missing row, and the refusal names both types.
 
 **A code is upper case, whole.** It is generated, stored and returned that way, and every code

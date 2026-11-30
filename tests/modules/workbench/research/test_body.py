@@ -234,7 +234,7 @@ async def test_a_refused_add_writes_nothing(call, args, refusal):
         f"QUERY@{MISSING}",
         f"SOURCE@{MISSING}",
         f"RESEARCHGROUP@{MISSING}",
-        f"NOTE@{MISSING}",
+        f"TASK_NOTE@{MISSING}",
         f"WEB_SEARCH@{MISSING}",
         MISSING,
     ],

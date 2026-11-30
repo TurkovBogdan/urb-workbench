@@ -1,14 +1,14 @@
 """How a task's codes take a file — for the upload, which asks by code.
 
 A file is in a task once, as the task's owner: a note and a stage are spots inside the task, so
-``NOTE@`` and ``STAGE@`` read as the task they belong to.
+``TASK_NOTE@`` and ``TASK_STAGE@`` read as the task they belong to.
 
-- **Upload** (``core_storage_upload``): ``TASK@`` takes a file into the task as a whole, ``NOTE@``
-  and ``STAGE@`` into their task, marked as attached there; the upload's payload carries the
-  file's ``title`` and ``description``. The checks and the binding are this module's
-  (``files.py``, ``crud/file.py``). An upload by the agent of a workspace (an upload request, a
-  path on the server) goes only to a task of that workspace — asked when the request is opened
-  and again when the bytes come, since a request outlives minutes of changes. A
+- **Upload** (``core_storage_upload``): ``TASK@`` takes a file into the task as a whole,
+  ``TASK_NOTE@`` and ``TASK_STAGE@`` into their task, marked as attached there; the upload's
+  payload carries the file's ``title`` and ``description``. The checks and the binding are this
+  module's (``files.py``, ``crud/file.py``). An upload by the agent of a workspace (an upload
+  request, a path on the server) goes only to a task of that workspace — asked when the request is
+  opened and again when the bytes come, since a request outlives minutes of changes. A
   refusal goes out with its code and the kind of answer it is — a task, note or stage that is not
   there is ``MISSING``, a deleted task is ``CONFLICT``, the same bytes again are ``AlreadyHeld``
   (with the file, its name here and its type), a task of another workspace is ``FORBIDDEN``, the

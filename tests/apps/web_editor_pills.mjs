@@ -183,7 +183,7 @@ const SCENARIOS = {
   },
 
   'a-code-glued-before-is-separated-on-the-next-save'() {
-    // The body the paste left behind (JOURNAL@5CED8D5129).
+    // The body the paste left behind (TASK_JOURNAL@5CED8D5129).
     const once = throughTheEditor(`${B.slice(0, 6)}57BC79FAA6Текст со ссылкой`)
     assert.equal(once, 'IMAGE@57BC79FAA6 Текст со ссылкой')
     assert.equal(throughTheEditor(once), once)

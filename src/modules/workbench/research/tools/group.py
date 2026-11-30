@@ -11,9 +11,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.modules.research.codes import bare_code
 from src.modules.research.constants import GROUP_CODE_PREFIX
 from src.modules.research.crud import group as group_crud
+from src.modules.workbench.research.codes import bare_code
 from src.modules.workbench.research.dto import AgentGroupCreated, AgentGroupScan
 from src.modules.workbench.research.refusals import not_found
 

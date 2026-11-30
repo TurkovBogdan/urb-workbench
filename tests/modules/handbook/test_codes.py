@@ -22,8 +22,8 @@ def test_any_case_and_form_folds_to_the_stored_code(given):
 
 
 def test_a_foreign_type_is_refused_naming_both():
-    with pytest.raises(ValueError, match="NOTE@ reference, but a HANDBOOK@ code is expected"):
-        bare_code("NOTE@24AFDA32CA", HANDBOOK_CODE_PREFIX)
+    with pytest.raises(ValueError, match="TASK_NOTE@ reference, but a HANDBOOK@ code is expected"):
+        bare_code("TASK_NOTE@24AFDA32CA", HANDBOOK_CODE_PREFIX)
 
 
 def test_the_former_codex_word_is_a_foreign_type_too():

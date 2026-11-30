@@ -37,10 +37,12 @@ ROW_ENTITIES = (ENTITY_TASKS, ENTITY_LINKS, ENTITY_STAGES, ENTITY_JOURNAL, ENTIT
 
 _CODE = r"[0-9A-F]{10}"
 
+# Version 2 is the version of the code words: an archive of version 1 quotes the retired ones in its
+# texts, and the import refuses it rather than bring them in. The entries are those of version 1.
 TASK_ARCHIVE = ArchiveFormat(
     media_type="application/vnd.uroboros.task+zip",
     name="uroboros.task",
-    version=1,
+    version=2,
     extension=".utsk",
     entries=(
         re.compile(rf"rows/({'|'.join(ROW_ENTITIES)})\.jsonl"),
@@ -73,15 +75,15 @@ class ArchivedHalf:
         self.__tablename__ = table.name
 
 
-# Format 1 keeps a note as two halves, the way the tables stood when it was set: the task's link and
-# the document, whose text goes to ``bodies/notes/<CODE>.md``. The note is one row now, and the
-# archive stays as it was, so an archive of either version reads in the other. These are the
-# halves' columns with their defaults — the writer takes its keys from them, the plan checks by them.
-_FORMAT_1 = MetaData()
+# The archive keeps a note as two halves, the way the tables stood when format 1 was set: the task's
+# link and the document, whose text goes to ``bodies/notes/<CODE>.md``. The note is one row now, and
+# the archive stays as it was. These are the halves' columns with their defaults — the writer takes
+# its keys from them, the plan checks by them.
+_NOTE_HALVES = MetaData()
 NOTE_LINK = ArchivedHalf(
     Table(
         "tasks_note",
-        _FORMAT_1,
+        _NOTE_HALVES,
         Column("note_code", String(CODE_LEN), nullable=False),
         Column("task_code", String(CODE_LEN), nullable=False),
         Column("sort", Integer, nullable=False, default=SORT_DEFAULT),
@@ -91,7 +93,7 @@ NOTE_LINK = ArchivedHalf(
 NOTE_DOCUMENT = ArchivedHalf(
     Table(
         "notes",
-        _FORMAT_1,
+        _NOTE_HALVES,
         Column("code", String(CODE_LEN), nullable=False),
         Column("title", String(NOTE_TITLE_MAX), nullable=False),
         Column("description", String(NOTE_DESCRIPTION_MAX), nullable=False, default=""),
@@ -121,7 +123,7 @@ OUTSIDE_REFERENCES = ReferenceScheme(
         "HANDBOOK",
         "WORKSPACE",
     ],
-    aliases={IMAGE_WORD: FILE_CODE_PREFIX, "GROUP": GROUP_CODE_PREFIX},
+    aliases={IMAGE_WORD: FILE_CODE_PREFIX},
 )
 
 # The fields where a reference means a reference — what a person or the agent wrote.

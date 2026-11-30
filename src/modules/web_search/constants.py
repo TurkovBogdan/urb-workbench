@@ -17,9 +17,6 @@ LOG_CHANNEL = "web_search"
 # system and would be taken by the next one that searches or keeps pages.
 SEARCH_CODE_PREFIX = "WEB_SEARCH"
 PAGE_CODE_PREFIX = "WEB_PAGE"
-# Retired words read as their current ones on input and never given out: a code quoted before the
-# rename keeps resolving.
-LEGACY_CODE_PREFIXES = {"SEARCH": SEARCH_CODE_PREFIX, "PAGE": PAGE_CODE_PREFIX}
 # The width every entity code of the project has: a page code lands in the consumers' tables.
 CODE_LEN = 10
 # A fresh code is checked against the table, deleted rows included; a collision at 40 bits is
@@ -193,7 +190,6 @@ __all__ = [
     "FINAL_ERRORS",
     "HASH_LEN",
     "HOST_MAX",
-    "LEGACY_CODE_PREFIXES",
     "LOG_CHANNEL",
     "MAX_RESULTS_MAX",
     "NOT_FOUND",

@@ -4,8 +4,8 @@ The same technique as ``notes.codes``, in a copy of its own: a level-1 module de
 at its level. The stored code is a **bare hex hash** of length ``CODE_LEN`` in upper case;
 ``WEB_SEARCH@`` and ``WEB_PAGE@`` are added at the boundary and stripped on input, and every
 incoming code is folded to upper case before it reaches SQL. A code of a foreign type is a
-mixed-up argument, not a missing row, and the refusal names both types. A retired word
-(``SEARCH@``, ``PAGE@`` — ``LEGACY_CODE_PREFIXES``) is read as its current one.
+mixed-up argument, not a missing row, and the refusal names both types. A retired word is not
+read: an old code is as foreign here as any other word.
 
 A fresh code must be free in its table, deleted rows included — ``crud.code`` checks that;
 ``new_code`` here only draws one.
@@ -18,7 +18,7 @@ from typing import Annotated
 from pydantic import PlainSerializer
 
 from src.core.utils.hashing import random_hash
-from src.modules.web_search.constants import CODE_LEN, LEGACY_CODE_PREFIXES
+from src.modules.web_search.constants import CODE_LEN
 
 
 def new_code() -> str:
@@ -27,15 +27,10 @@ def new_code() -> str:
 
 
 def code_prefix(value: str) -> str:
-    """The type word of an input code (``WEB_PAGE`` from ``web_page@<hash>``); ``""`` — bare.
-
-    A retired word comes back as its current one (``PAGE`` → ``WEB_PAGE``): every check by type
-    goes through here, so an old code is accepted everywhere at once.
-    """
+    """The type word of an input code (``WEB_PAGE`` from ``web_page@<hash>``); ``""`` — bare."""
     if "@" not in value:
         return ""
-    word = value.split("@", 1)[0].upper()
-    return LEGACY_CODE_PREFIXES.get(word, word)
+    return value.split("@", 1)[0].upper()
 
 
 def strip_prefix(value: str | None) -> str | None:

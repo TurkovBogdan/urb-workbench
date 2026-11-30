@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// A task note — a PAGE at `/tasks/task/TASK@…/note/NOTE@…`, inside its task's.
+// A task note — a PAGE at `/tasks/task/TASK@…/note/TASK_NOTE@…`, inside its task's.
 //
 // A page rather than a dialog: a note is a document — sections, tables, diagrams, up to 64K — that
 // the person and the agent both edit, and it needs the room, an address the agent can open
-// (`interface_open(NOTE@)`), and to survive a reload. It sits inside the task's address because
+// (`interface_open(TASK_NOTE@)`), and to survive a reload. It sits inside the task's address because
 // only the task knows whose note it is: the way back leads there.
 //
 // Editing works as on the task page, and for the same reasons (see `TaskView.vue`, "Field draft"):

@@ -153,7 +153,7 @@ async def test_a_picture_is_inserted_as_an_image(call, task, shot):
 async def test_a_task_note_holds_it_in_its_task(call, task, source):
     note = await task_note_crud.task_note_add(task_code=task.code, title="Схема")
 
-    answer = await call("attach_file", code=f"NOTE@{note.code}", path=str(source))
+    answer = await call("attach_file", code=f"TASK_NOTE@{note.code}", path=str(source))
 
     row = await task_file_crud.task_file_get(task.code, answer["code"].removeprefix("FILE@"))
     assert (row.note_code, row.stage_code) == (note.code, None)
@@ -162,7 +162,7 @@ async def test_a_task_note_holds_it_in_its_task(call, task, source):
 async def test_a_stage_holds_it_in_its_task(call, task, shot):
     stage = await stage_crud.stage_create(task_code=task.code, title="Сборка")
 
-    answer = await call("attach_file", code=f"STAGE@{stage.code}", path=str(shot))
+    answer = await call("attach_file", code=f"TASK_STAGE@{stage.code}", path=str(shot))
 
     row = await task_file_crud.task_file_get(task.code, answer["code"].removeprefix("FILE@"))
     assert (row.note_code, row.stage_code) == (None, stage.code)
@@ -495,12 +495,14 @@ async def test_a_folder_is_refused(call, task, tmp_path, storage):
 @pytest.mark.parametrize(
     ("code", "refusal"),
     [
-        ("JOURNAL@0000000000", "cannot hold a file"),
+        ("TASK_JOURNAL@0000000000", "cannot hold a file"),
         ("WORKSPACE@0000000000", "cannot hold a file"),
         ("FILE@0000000000", "cannot hold a file"),
         ("python/test", "looks like a handbook path"),
-        ("CODEX@0000000000", "cannot hold a file"),
         ("TASK@0000000000", "TASK@0000000000 does not exist"),
+        ("NOTE@0000000000", r": NOTE@0000000000 does not exist\.$"),
+        ("STAGE@0000000000", r": STAGE@0000000000 does not exist\.$"),
+        ("CODEX@0000000000", r": CODEX@0000000000 does not exist\.$"),
     ],
 )
 async def test_a_code_that_holds_no_files_is_refused(call, here, source, storage, code, refusal):

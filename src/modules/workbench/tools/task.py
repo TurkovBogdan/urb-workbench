@@ -34,6 +34,7 @@ from src.modules.tasks.crud import link as link_crud
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import stage as stage_crud
 from src.modules.tasks.crud import task as task_crud
+from src.modules.workbench.codes import known_code
 from src.modules.workbench.dto import (
     AgentJournalRow,
     AgentStageRow,
@@ -69,7 +70,7 @@ _UNFINISHED = AGENT_STATUSES
 
 
 def _task_code(value: str) -> str:
-    return bare_code(value, TASK_CODE_PREFIX) or ""
+    return bare_code(known_code(value), TASK_CODE_PREFIX) or ""
 
 
 def _checked(value: str, allowed: tuple[str, ...], what: str) -> str:
@@ -123,8 +124,8 @@ def register(mcp: "FastMCP") -> None:
         Args:
             status: unfinished (default — everything not done or canceled) / any / backlog /
                 planned / in_progress / in_test / in_review / done / canceled.
-            group_code: A TASKGROUP@ code for one theme; an empty string for the tasks filed in no
-                group at all; omit to see every group.
+            group_code: A TASK_GROUP@ code for one theme; an empty string for the tasks filed in
+                no group at all; omit to see every group.
             query: Case-insensitive substring of the title or the goal. Omit to filter only.
         """
         active = await require_active()
@@ -139,7 +140,7 @@ def register(mcp: "FastMCP") -> None:
             status=exact,
             statuses=wanted,
             query=query,
-            group_code=bare_code(group_code, GROUP_CODE_PREFIX),
+            group_code=bare_code(known_code(group_code), GROUP_CODE_PREFIX),
         )
         return AgentTaskList(
             workspace=active.code,
@@ -269,7 +270,7 @@ def register(mcp: "FastMCP") -> None:
                 the plan broken into steps, each closed with its own evidence). Pick extended
                 when the work outlasts one sitting; a standard task refuses stages and says so.
             priority: burning / high / normal / low / frozen. Default normal.
-            group_code: A TASKGROUP@ code from groups_list; omit to leave it unfiled.
+            group_code: A TASK_GROUP@ code from groups_list; omit to leave it unfiled.
             parent_code: A TASK@ code of a top-level task to make this a subtask of it.
             deadline_at: Hard deadline, `YYYY-MM-DD HH:MM:SS` in UTC.
         """
@@ -277,10 +278,10 @@ def register(mcp: "FastMCP") -> None:
         _checked(type, TASK_TYPES, "type")
         if priority is not None:
             _checked(priority, TASK_PRIORITIES, "priority")
-        parent_bare = bare_code(parent_code, TASK_CODE_PREFIX)
+        parent_bare = bare_code(known_code(parent_code), TASK_CODE_PREFIX)
         if parent_bare:
             await require_scope(TASK_CODE_PREFIX, parent_bare)
-        group_bare = bare_code(group_code, GROUP_CODE_PREFIX)
+        group_bare = bare_code(known_code(group_code), GROUP_CODE_PREFIX)
         if group_bare:
             await require_scope(GROUP_CODE_PREFIX, group_bare)
         row = await task_crud.task_create(
@@ -342,7 +343,7 @@ def register(mcp: "FastMCP") -> None:
 
         Args:
             task_code: The task to change — a TASK@ code.
-            group_code: A TASKGROUP@ code, or an empty string to take it out of its group. With
+            group_code: A TASK_GROUP@ code, or an empty string to take it out of its group. With
                 parent_code="" it files the task as it leaves its branch — one call.
             parent_code: A TASK@ code of a live top-level task to move this under — an
                 unfinished one, unless this task is finished too — or an empty string to make
@@ -356,10 +357,10 @@ def register(mcp: "FastMCP") -> None:
         await require_scope(TASK_CODE_PREFIX, bare)
         if await task_crud.task_get(bare) is None:
             raise ValueError(f"Task {task_code} does not exist (or is deleted).")
-        group_bare = bare_code(group_code, GROUP_CODE_PREFIX)
+        group_bare = bare_code(known_code(group_code), GROUP_CODE_PREFIX)
         if group_bare:
             await require_scope(GROUP_CODE_PREFIX, group_bare)
-        parent_bare = bare_code(parent_code, TASK_CODE_PREFIX)
+        parent_bare = bare_code(known_code(parent_code), TASK_CODE_PREFIX)
         if parent_bare:
             await require_scope(TASK_CODE_PREFIX, parent_bare)
         row = await task_crud.task_update(

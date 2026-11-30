@@ -65,7 +65,7 @@ reads the result first.
 Some planning produces material rather than steps: a data schema, a comparison of three options,
 a concept with a diagram, a table you will come back to. Put that in a **task note** —
 `task_note_add(task_code, title, description, body)` — and point at it from the plan by its
-`NOTE@` code. The plan stays the approach and the files; the note is what the approach rests on,
+`TASK_NOTE@` code. The plan stays the approach and the files; the note is what the approach rests on,
 and the task page shows the notes right under the plan.
 
 A note is planning material, not a planning step: it is written whenever the work needs it — at
@@ -124,9 +124,9 @@ command does. A step marked finished with no trace makes every step after it rea
 nobody checked — and that failure is silent, which is what makes it expensive.
 
 When the proof is something seen — a page, a dialog, a chart — attach the screenshot to the
-stage with `attach_file(STAGE@…, path=…)` and put the `IMAGE@` it answers with into `evidence`:
-the person sees the picture there. A file attached at a stage leaves the task when the stage is
-deleted; attach it to the task itself if other texts rely on it.
+stage with `attach_file(TASK_STAGE@…, path=…)` and put the `IMAGE@` it answers with into
+`evidence`: the person sees the picture there. A file attached at a stage leaves the task when the
+stage is deleted; attach it to the task itself if other texts rely on it.
 
 A cancelled stage takes evidence too. Why it was abandoned is worth the same line.
 

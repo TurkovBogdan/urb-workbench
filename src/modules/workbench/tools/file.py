@@ -135,8 +135,8 @@ def register(mcp: "FastMCP") -> None:
         """Attach a file to a task, a task note, a stage or a handbook page — and get the code to
         put it into a text.
 
-        The holder: TASK@ — the task. NOTE@ or STAGE@ — the same task, with the file marked as
-        brought in there; it is not a second place. A file is in a task once, and its code
+        The holder: TASK@ — the task. TASK_NOTE@ or TASK_STAGE@ — the same task, with the file
+        marked as brought in there; it is not a second place. A file is in a task once, and its code
         serves every text of the task. A file the task already has is refused, whatever its
         name: the same bytes are the same file. To show it in a note or a stage, put its code
         into that text instead — task_get lists the task's files. HANDBOOK@ — a handbook page,
@@ -159,7 +159,7 @@ def register(mcp: "FastMCP") -> None:
         new file goes last among the holder's.
 
         Args:
-            code: What holds the file — a TASK@, NOTE@, STAGE@ or HANDBOOK@ (a page) code.
+            code: What holds the file — a TASK@, TASK_NOTE@, TASK_STAGE@ or HANDBOOK@ (a page) code.
             title: What the file is called at this holder, up to 256 characters; empty shows its
                 name.
             description: What is inside the file, up to 256 characters.

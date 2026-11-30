@@ -19,7 +19,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, TypeVar
 
-from src.modules.research.codes import code_prefix, strip_prefix, tagged
 from src.modules.research.errors import (
     AREA_DELETED,
     NOTE_DELETED,
@@ -27,6 +26,7 @@ from src.modules.research.errors import (
     ResearchRuleError,
 )
 from src.modules.research.services import body as body_service
+from src.modules.workbench.research.codes import code_prefix, strip_prefix, tagged
 from src.modules.workbench.research.dto import (
     AgentBodyAdded,
     AgentBodyReplaced,
@@ -44,14 +44,18 @@ _IN_THE_TRASH = (RESEARCH_DELETED, AREA_DELETED, NOTE_DELETED)
 
 
 async def _edit(code: str, edit: Callable[[str], tuple[str, Report]]) -> tuple[str, Report]:
-    """Apply ``edit`` to the body of ``code``; the canonical code of the entity and the report."""
+    """Apply ``edit`` to the body of ``code``; the canonical code of the entity and the report.
+
+    The type word is read first: a code under a word no module hands out is refused before the
+    editor reads anything."""
+    prefix = code_prefix(code)
     try:
         row, report = await body_service.apply_edit(code, edit)
     except ResearchRuleError as error:
         if error.code in _IN_THE_TRASH:
-            raise not_found(code_prefix(code), strip_prefix(code)) from error
+            raise not_found(prefix, strip_prefix(code)) from error
         raise
-    return tagged(code_prefix(code), row.code), report
+    return tagged(prefix, row.code), report
 
 
 def register(mcp: "FastMCP") -> None:

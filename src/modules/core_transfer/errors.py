@@ -1,8 +1,8 @@
 """Refusals of a transfer, each with a code the interface words in the person's language.
 
 An archive comes from outside, so every refusal names its cause: a broken zip, another format,
-an archive newer than the application. The codes have no module segment on purpose — the same
-refusal reads the same for a task and for a handbook, and its words live once, in the shared
+an archive newer or older than the application. The codes have no module segment on purpose — the
+same refusal reads the same for a task and for a handbook, and its words live once, in the shared
 dictionary (``common.errors.<code>``). The message stays English, for logs.
 """
 
@@ -14,6 +14,8 @@ FOREIGN_FORMAT = "transfer_foreign_format"
 """An archive of another kind — a handbook dropped where a task is awaited."""
 NEWER_FORMAT = "transfer_newer_format"
 """Made by a newer version of the format (``params.version``, ``params.supported``)."""
+OLDER_FORMAT = "transfer_older_format"
+"""Made by an older version of the format (``params.version``, ``params.supported``)."""
 MANIFEST_INVALID = "transfer_manifest_invalid"
 ENTRY_NOT_ALLOWED = "transfer_entry_not_allowed"
 """An entry this format never writes (``params.name``)."""
@@ -61,6 +63,7 @@ __all__ = [
     "MANIFEST_INVALID",
     "NEWER_FORMAT",
     "NOT_ARCHIVE",
+    "OLDER_FORMAT",
     "PLAN_CHANGED",
     "TransferError",
     "UPLOAD_NOT_FOUND",

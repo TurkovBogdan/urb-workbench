@@ -6,9 +6,9 @@ first»); the tools ask first, so the agent reads the one «not found» every to
 
 from __future__ import annotations
 
-from src.modules.research.codes import bare_code
 from src.modules.research.constants import RESEARCH_CODE_PREFIX
 from src.modules.research.crud import research as research_crud
+from src.modules.workbench.research.codes import bare_code
 from src.modules.workbench.research.refusals import not_found
 
 

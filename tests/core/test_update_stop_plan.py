@@ -3,7 +3,7 @@
 Every table here is synthetic and nothing is signalled: these are the rules that decide whether a
 whole process group may be killed at once, and the cost of getting them wrong is the operator's
 shell, a neighbouring install or the coding agent's own session. The shapes are the real ones
-observed on the developer machine (`RESEARCH@f4f6614217`, `NOTE@c8d020515d`).
+observed on the developer machine (`RESEARCH@f4f6614217`, `TASK_NOTE@c8d020515d`).
 """
 
 from __future__ import annotations

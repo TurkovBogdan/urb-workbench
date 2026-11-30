@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.modules.research.codes import bare_code, code_prefix, strip_prefix
 from src.modules.research.constants import (
     AREA_CODE_PREFIX,
     DOC_FILTERED,
@@ -34,6 +33,7 @@ from src.modules.research.crud import source_query as source_query_crud
 from src.modules.research.crud.source_document import SourceDocumentWithPage
 from src.modules.research.services.refetch import refetch_sources
 from src.modules.web_search import service as web_search
+from src.modules.workbench.research.codes import bare_code, code_prefix, names_nothing, strip_prefix
 from src.modules.workbench.research.dto import (
     AgentSkippedCode,
     AgentSourceDocumentDetail,
@@ -92,8 +92,10 @@ async def _sources_without_material(code: str) -> list[SourceDocumentWithPage] |
     the code gave nothing.
 
     A level code that is gone or in the trash is ``not_found``, told apart from a live level with
-    nothing to fix.
+    nothing to fix; so is a code under a word no module hands out — it names nothing.
     """
+    if names_nothing(code):
+        return SKIP_NOT_FOUND
     prefix = code_prefix(code)
     bare = strip_prefix(code) or ""
     if prefix == SOURCE_DOCUMENT_CODE_PREFIX:

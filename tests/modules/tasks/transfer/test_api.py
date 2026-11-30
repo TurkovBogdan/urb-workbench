@@ -70,7 +70,7 @@ async def test_the_whole_import_into_another_installation(client, rich, other_in
     upload = await _upload(client, payload, "Перенос задачи.utsk")
     plan = (await client.post(f"{BASE}/transfer/{upload}/analyze", json={"workspace": f"WORKSPACE@{workspace}"})).json()
     applied = await client.post(f"{BASE}/transfer/{upload}/apply", json={
-        "workspace": f"WORKSPACE@{workspace}", "group_code": f"TASKGROUP@{group}",
+        "workspace": f"WORKSPACE@{workspace}", "group_code": f"TASK_GROUP@{group}",
         "decisions": {}, "plan_token": plan["plan_token"],
     })
 
@@ -125,7 +125,9 @@ def _tampered(payload: bytes, tmp_path, *, replace: dict[str, bytes] | None = No
     return target.read_bytes()
 
 
-@pytest.mark.parametrize("case", ["not_zip", "mimetype", "extra_entry", "damaged", "newer", "handbook"])
+@pytest.mark.parametrize(
+    "case", ["not_zip", "mimetype", "extra_entry", "damaged", "newer", "older", "handbook"]
+)
 async def test_a_hostile_archive_is_refused_and_writes_nothing(client, rich, tmp_path, other_installation, case):
     payload = await _export(client, rich.root)
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:
@@ -137,6 +139,8 @@ async def test_a_hostile_archive_is_refused_and_writes_nothing(client, rich, tmp
         "damaged": (_tampered(payload, tmp_path, replace={"rows/tasks.jsonl": b"{}\n"}), "transfer_entry_damaged"),
         "newer": (_tampered(payload, tmp_path, replace={"manifest.json": json.dumps({**manifest, "format_version": 9}).encode()}),
                   "transfer_newer_format"),
+        "older": (_tampered(payload, tmp_path, replace={"manifest.json": json.dumps({**manifest, "format_version": 1}).encode()}),
+                  "transfer_older_format"),
         "handbook": (_tampered(payload, tmp_path, replace={"manifest.json": json.dumps({**manifest, "format": "uroboros.handbook"}).encode()}),
                      "transfer_foreign_format"),
     }

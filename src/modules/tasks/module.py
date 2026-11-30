@@ -62,7 +62,6 @@ from src.modules.tasks.constants import (
     FILE_CODE_PREFIX,
     GROUP_CODE_PREFIX,
     JOURNAL_CODE_PREFIX,
-    LEGACY_CODE_PREFIXES,
     NOTE_CODE_PREFIX,
     STAGE_CODE_PREFIX,
     TASK_CODE_PREFIX,
@@ -135,11 +134,7 @@ CHANGE_ENTITIES = (
 # it, the only module that reads the files of tasks and of handbooks both.
 LOOKUP_TYPES = (
     LookupType(TASK_CODE_PREFIX, lookup.task_preview),
-    LookupType(
-        GROUP_CODE_PREFIX,
-        lookup.group_preview,
-        aliases=tuple(old for old, new in LEGACY_CODE_PREFIXES.items() if new == GROUP_CODE_PREFIX),
-    ),
+    LookupType(GROUP_CODE_PREFIX, lookup.group_preview),
     LookupType(STAGE_CODE_PREFIX, lookup.stage_preview),
     LookupType(JOURNAL_CODE_PREFIX, lookup.journal_preview),
     LookupType(NOTE_CODE_PREFIX, lookup.note_preview),

@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.modules.research.codes import bare_code, code_prefix, strip_prefix
 from src.modules.research.constants import AREA_CODE_PREFIX, GROUP_CODE_PREFIX, RESEARCH_CODE_PREFIX
 from src.modules.research.crud import area as area_crud
 from src.modules.research.crud import group as group_crud
@@ -23,6 +22,7 @@ from src.modules.research.errors import AREA_DELETED, ResearchRuleError
 from src.modules.research.models import ResearchGroup
 from src.modules.research.services.search_run import run_area_search
 from src.modules.web_search import service as web_search
+from src.modules.workbench.research.codes import bare_code, code_prefix, strip_prefix
 from src.modules.workbench.research.dto import (
     AgentAreaScan,
     AgentNoteScan,

@@ -120,7 +120,7 @@ export const useTasksStore = defineStore('tasks-tasks', () => {
 
   // ── Collapsed groups ────────────────────────────────────────────────────────
   // A map of the person's EXPLICIT decisions for group cards and task branches — one for both,
-  // because group codes (`TASKGROUP@…`) and task codes (`TASK@…`) never collide. "No group" uses the
+  // because group codes (`TASK_GROUP@…`) and task codes (`TASK@…`) never collide. "No group" uses the
   // empty string — exactly as the group filter does. What is not in the map is decided by the
   // default: an empty group arrives collapsed, a task branch expanded.
   //

@@ -159,7 +159,7 @@ async def test_a_garbled_configured_workspace_does_not_break_the_server(mounted)
     """A typo in an OPTIONAL setting must not bring the server down — it yields a plain refusal."""
     await workspace_create(title="Работа")
 
-    headers = {MCP_SESSION_HEADER: "garbled", MCP_WORKSPACE_HEADER: "TASKGROUP@0000000000"}
+    headers = {MCP_SESSION_HEADER: "garbled", MCP_WORKSPACE_HEADER: "TASK_GROUP@0000000000"}
     async with _session(mounted, **headers) as client:
         answer = await client.call_tool("workspaces_list", {})
         assert [row["active"] for row in answer.structured_content["result"]] == [False]

@@ -164,11 +164,13 @@ async def make_rich_task(workspace_title: str = "Работа") -> RichTask:
     await task_file_attach_bytes(child, b"shared bytes", filename="c.txt", title="Общий")
 
     refs = (
-        f"Смотри NOTE@{schema.code}, ![картинка](IMAGE@{task_file.file_code}), FILE@{note_file.file_code}, "
-        f"STAGE@{first.code}, JOURNAL@{decision.code}, TASK@{child} и чужую TASK@{outside}"
+        f"Смотри TASK_NOTE@{schema.code}, ![картинка](IMAGE@{task_file.file_code}), FILE@{note_file.file_code}, "
+        f"TASK_STAGE@{first.code}, TASK_JOURNAL@{decision.code}, TASK@{child} и чужую TASK@{outside}"
     )
-    await task_crud.task_update(root, context=refs, plan=f"План: NOTE@{second_note.code}")
-    await note_crud.task_note_update(schema.code, body=f"Тело заметки со ссылкой на STAGE@{second.code} и TASK@{root}")
+    await task_crud.task_update(root, context=refs, plan=f"План: TASK_NOTE@{second_note.code}")
+    await note_crud.task_note_update(
+        schema.code, body=f"Тело заметки со ссылкой на TASK_STAGE@{second.code} и TASK@{root}"
+    )
 
     return RichTask(
         workspace=workspace, group=group, root=root, child=child, deleted_child=deleted_child, outside=outside,

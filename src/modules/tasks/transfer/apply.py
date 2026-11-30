@@ -352,7 +352,7 @@ async def _write_rows(s, plan: ImportPlan, report: ImportReport, refs, reader: A
                 report.truncated.append({"entity": "note", "code": f"{NOTE_CODE_PREFIX}@{final}", "field": name})
         existed = await s.get(TasksNote, final) is not None
         # The note's time of creation is the document's; an archive without one falls back to its
-        # link's, as the two halves of format 1 carry one each.
+        # link's, as the two halves of the archived note carry one each.
         created_at = moment(row["note"].get("created_at")) or moment(row["link"].get("created_at")) or now
         await task_note_put(final, task_code=task_code[row["link"]["task_code"]], sort=row["link"]["sort"],
                             title=values["title"], description=values["description"], body=values["body"],

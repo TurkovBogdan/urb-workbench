@@ -57,13 +57,13 @@ OUTSIDE_REFERENCES = ReferenceScheme(
         HANDBOOK_CODE_PREFIX,
         FILE_CODE_PREFIX,
         "TASK",
-        "STAGE",
-        "JOURNAL",
-        "NOTE",
-        "TASKGROUP",
+        "TASK_STAGE",
+        "TASK_JOURNAL",
+        "TASK_NOTE",
+        "TASK_GROUP",
         "WORKSPACE",
     ],
-    aliases={IMAGE_WORD: FILE_CODE_PREFIX, "GROUP": "TASKGROUP"},
+    aliases={IMAGE_WORD: FILE_CODE_PREFIX},
 )
 
 HANDBOOK_TEXTS = ("title", "description")

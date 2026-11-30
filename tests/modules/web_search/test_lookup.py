@@ -1,5 +1,5 @@
 """``WEB_SEARCH@`` and ``WEB_PAGE@`` in the lookup: a preview, ``deleted`` or ``not_found`` for
-every code; the retired words reach the same previews."""
+every code; the retired words are ``not_found``."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def lookup_types(monkeypatch):
 
 
 @pytest.mark.db
-async def test_a_retired_word_finds_the_same_entity_and_is_answered_under_the_word_asked(db, lookup_types):
+async def test_a_retired_word_is_not_found_though_the_entity_lives(db, lookup_types):
     run = await search_crud.search_create(
         search_engine="tavily", fetch_route=None, query="old word", params=None
     )
@@ -72,6 +72,6 @@ async def test_a_retired_word_finds_the_same_entity_and_is_answered_under_the_wo
     )
 
     by_code = {record.code: record for record in records}
-    assert by_code[f"SEARCH@{run.code}"].title == "old word"
-    assert by_code[f"PAGE@{page.code}"].title == "Old word"
+    for old in (f"SEARCH@{run.code}", f"PAGE@{page.code}"):
+        assert (by_code[old].title, by_code[old].error.code) == ("", "not_found")
     assert by_code[f"WEB_SEARCH@{run.code}"].link == f"/web-search/searches/WEB_SEARCH@{run.code}"

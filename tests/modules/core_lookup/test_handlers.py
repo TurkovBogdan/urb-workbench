@@ -145,10 +145,10 @@ def test_the_assembled_app_registers_every_prefix(registered):
     assert words == {
         "WORKSPACE",
         "TASK",
-        "TASKGROUP",
-        "STAGE",
-        "JOURNAL",
-        "NOTE",
+        "TASK_GROUP",
+        "TASK_STAGE",
+        "TASK_JOURNAL",
+        "TASK_NOTE",
         "HANDBOOK",
         "FILE",
         "IMAGE",
@@ -169,11 +169,11 @@ async def test_every_type_answers_with_its_title_description_and_page(db, regist
     got = await _preview(
         [
             "WORKSPACE@AAAAAAAAAA",
-            "TASKGROUP@0000000001",
+            "TASK_GROUP@0000000001",
             "TASK@0000000002",
-            "STAGE@0000000006",
-            "JOURNAL@0000000008",
-            "NOTE@0000000009",
+            "TASK_STAGE@0000000006",
+            "TASK_JOURNAL@0000000008",
+            "TASK_NOTE@0000000009",
             "HANDBOOK@000000000B",
             "HANDBOOK@000000000E",
         ]
@@ -181,11 +181,15 @@ async def test_every_type_answers_with_its_title_description_and_page(db, regist
 
     assert {code: (r["title"], r["description"], r["link"]) for code, r in got.items()} == {
         "WORKSPACE@AAAAAAAAAA": ("Here", "the working one", "/workspaces"),
-        "TASKGROUP@0000000001": ("Group", "g", "/tasks/groups"),
+        "TASK_GROUP@0000000001": ("Group", "g", "/tasks/groups"),
         "TASK@0000000002": ("Task", "t", "/tasks/task/TASK@0000000002"),
-        "STAGE@0000000006": ("Stage", "s", "/tasks/task/TASK@0000000002"),
-        "JOURNAL@0000000008": ("Entry", "", "/tasks/task/TASK@0000000002"),
-        "NOTE@0000000009": ("Note", "n", "/tasks/task/TASK@0000000002/note/NOTE@0000000009"),
+        "TASK_STAGE@0000000006": ("Stage", "s", "/tasks/task/TASK@0000000002"),
+        "TASK_JOURNAL@0000000008": ("Entry", "", "/tasks/task/TASK@0000000002"),
+        "TASK_NOTE@0000000009": (
+            "Note",
+            "n",
+            "/tasks/task/TASK@0000000002/note/TASK_NOTE@0000000009",
+        ),
         "HANDBOOK@000000000B": ("Python", "rules", "/handbook/materials/HANDBOOK@000000000B"),
         "HANDBOOK@000000000E": ("Tests", "", "/handbook/materials/HANDBOOK@000000000E"),
     }
@@ -196,27 +200,27 @@ async def test_every_type_answers_with_its_title_description_and_page(db, regist
     ("code", "reason"),
     [
         ("TASK@00000000FF", "not_found"),
-        ("STAGE@00000000FF", "not_found"),
-        ("JOURNAL@00000000FF", "not_found"),
+        ("TASK_STAGE@00000000FF", "not_found"),
+        ("TASK_JOURNAL@00000000FF", "not_found"),
         ("HANDBOOK@00000000FF", "not_found"),
         ("WORKSPACE@00000000FF", "not_found"),
         # Every type bound to a workspace refuses the other one — each by its own route to it.
         ("TASK@0000000003", "foreign_scope"),
-        ("TASKGROUP@0000000010", "foreign_scope"),
-        ("STAGE@0000000011", "foreign_scope"),
-        ("JOURNAL@0000000012", "foreign_scope"),
-        ("NOTE@0000000013", "foreign_scope"),
+        ("TASK_GROUP@0000000010", "foreign_scope"),
+        ("TASK_STAGE@0000000011", "foreign_scope"),
+        ("TASK_JOURNAL@0000000012", "foreign_scope"),
+        ("TASK_NOTE@0000000013", "foreign_scope"),
         ("HANDBOOK@000000000F", "foreign_scope"),
         # Deleted elsewhere: the deletion is not told across the boundary.
         ("TASK@0000000005", "foreign_scope"),
         ("TASK@0000000004", "deleted"),
-        ("TASKGROUP@0000000014", "deleted"),
+        ("TASK_GROUP@0000000014", "deleted"),
         # A stage and an entry are deleted only through their task.
-        ("STAGE@0000000007", "deleted"),
-        ("JOURNAL@0000000015", "deleted"),
+        ("TASK_STAGE@0000000007", "deleted"),
+        ("TASK_JOURNAL@0000000015", "deleted"),
         # A note is deleted by itself or with the task that holds it.
-        ("NOTE@0000000016", "deleted"),
-        ("NOTE@0000000017", "deleted"),
+        ("TASK_NOTE@0000000016", "deleted"),
+        ("TASK_NOTE@0000000017", "deleted"),
         ("WORKSPACE@CCCCCCCCCC", "deleted"),
         # A handbook is visible through a live, switched-on mount only — and so are its pages.
         ("HANDBOOK@000000000C", "foreign_scope"),
@@ -251,10 +255,10 @@ async def test_the_foreign_ones_are_seen_from_their_own_workspace(db, registered
     got = await _preview(
         [
             "TASK@0000000003",
-            "TASKGROUP@0000000010",
-            "STAGE@0000000011",
-            "JOURNAL@0000000012",
-            "NOTE@0000000013",
+            "TASK_GROUP@0000000010",
+            "TASK_STAGE@0000000011",
+            "TASK_JOURNAL@0000000012",
+            "TASK_NOTE@0000000013",
             "HANDBOOK@000000000F",
         ],
         workspace=THERE,
@@ -262,10 +266,10 @@ async def test_the_foreign_ones_are_seen_from_their_own_workspace(db, registered
 
     assert {code: (r["title"], _error(r)) for code, r in got.items()} == {
         "TASK@0000000003": ("Foreign task", None),
-        "TASKGROUP@0000000010": ("Foreign group", None),
-        "STAGE@0000000011": ("Foreign stage", None),
-        "JOURNAL@0000000012": ("Foreign entry", None),
-        "NOTE@0000000013": ("Foreign note", None),
+        "TASK_GROUP@0000000010": ("Foreign group", None),
+        "TASK_STAGE@0000000011": ("Foreign stage", None),
+        "TASK_JOURNAL@0000000012": ("Foreign entry", None),
+        "TASK_NOTE@0000000013": ("Foreign note", None),
         "HANDBOOK@000000000F": ("Theirs", None),
     }
 
@@ -298,12 +302,28 @@ async def test_a_deleted_handbook_takes_its_pages_along(db, registered):
     assert [_error(r) for r in got.values()] == ["deleted", "deleted"]
 
 
-async def test_the_retired_group_word_still_resolves(db, registered):
+@pytest.mark.parametrize(
+    "code",
+    [
+        "TASKGROUP@0000000001",
+        "GROUP@0000000001",
+        "STAGE@0000000006",
+        "JOURNAL@0000000008",
+        "NOTE@0000000009",
+        "NOTE@0000000008",
+        "SEARCH@0000000002",
+        "PAGE@0000000002",
+        "CODEX@000000000B",
+        "CODEX@000000000E",
+    ],
+)
+async def test_a_retired_word_is_not_found_though_its_hash_is_live(db, registered, code):
+    """The switch to new words is whole: an old code is not read under its current word."""
     await _world()
 
-    [record] = (await _preview(["GROUP@0000000001"])).values()
+    [record] = (await _preview([code])).values()
 
-    assert (record["code"], record["title"]) == ("GROUP@0000000001", "Group")
+    assert (record["code"], _error(record), record["title"]) == (code, "not_found", "")
 
 
 SCALED = 25
@@ -333,7 +353,13 @@ async def _scaled_world() -> dict[str, list[str]]:
             for n in n_range
         ),
     )
-    bases = {"TASK": 0x100, "STAGE": 0x200, "JOURNAL": 0x300, "TASKGROUP": 0x400, "NOTE": 0x500}
+    bases = {
+        "TASK": 0x100,
+        "TASK_STAGE": 0x200,
+        "TASK_JOURNAL": 0x300,
+        "TASK_GROUP": 0x400,
+        "TASK_NOTE": 0x500,
+    }
     bases |= {"WORKSPACE": 0x600, "HANDBOOK": 0x700}
     return {word: [f"{word}@{_code(base + n)}" for n in n_range] for word, base in bases.items()}
 

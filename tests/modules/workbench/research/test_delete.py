@@ -112,8 +112,8 @@ async def test_every_tool_meets_the_trash_as_not_found_and_writes_nothing(call, 
 
 
 async def test_a_refused_delete_of_a_real_code_deletes_nothing(call, engines):
-    """A source, a run and a page are refused by their type word — the retired words of a run and a
-    page included — before anything is read, so a real row behind the code changes nothing."""
+    """A source, a run and a page are refused by their type word before anything is read, and the
+    retired words of a run and a page name nothing — a real row behind the code changes nothing."""
     world = await _world(call, engines)
     search = await source_query_crud.source_query_get(_bare(world["query"]))
     source, _ = await source_document_crud.source_document_get(_bare(world["source"]))
@@ -123,10 +123,11 @@ async def test_a_refused_delete_of_a_real_code_deletes_nothing(call, engines):
         world["source"],
         f"WEB_SEARCH@{search.search_code}",
         f"WEB_PAGE@{source.page_code}",
-        f"SEARCH@{search.search_code}",
-        f"PAGE@{source.page_code}",
     ):
         with pytest.raises(ToolError, match="RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@"):
+            await call("delete", code=code)
+    for code in (f"SEARCH@{search.search_code}", f"PAGE@{source.page_code}"):
+        with pytest.raises(ToolError, match=rf": {code} does not exist\.$"):
             await call("delete", code=code)
 
     assert await _state(world) == before
@@ -140,24 +141,12 @@ async def test_a_refused_delete_of_a_real_code_deletes_nothing(call, engines):
         f"SOURCE@{MISSING}",
         f"WEB_SEARCH@{MISSING}",
         f"WEB_PAGE@{MISSING}",
-        f"SEARCH@{MISSING}",
-        f"PAGE@{MISSING}",
-        f"GROUP@{MISSING}",
-        f"NOTE@{MISSING}",
+        f"TASK_GROUP@{MISSING}",
+        f"TASK_NOTE@{MISSING}",
         f"TASK@{MISSING}",
         MISSING,
     ],
-    ids=[
-        "source",
-        "search",
-        "page",
-        "retired-search-word",
-        "retired-page-word",
-        "task-group-word",
-        "task-note-word",
-        "task",
-        "bare",
-    ],
+    ids=["source", "search", "page", "task-group-word", "task-note-word", "task", "bare"],
 )
 async def test_a_code_that_deletes_nothing_is_refused_naming_what_does(call, code):
     with pytest.raises(ToolError, match=r"RESEARCH@ / AREA@ / QUERY@ / RESEARCHNOTE@ / RESEARCHGROUP@"):

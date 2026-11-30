@@ -1,7 +1,7 @@
 """research server: notes — the typed working memory of a research, under the word RESEARCHNOTE@.
 
 The kind is checked before anything is read or written, and an unknown one is refused naming the
-six; a note of this server is not a task note, and a NOTE@ is refused as a foreign type.
+six; a note of this server is not a task note, and a TASK_NOTE@ is refused as a foreign type.
 """
 
 from __future__ import annotations
@@ -92,12 +92,12 @@ async def test_a_missing_note_is_not_found(call, tool, args):
 
 
 async def test_a_task_note_s_word_is_a_foreign_type(call):
-    """NOTE@ is a task note of this app: a research tool refuses it naming both words, instead of
-    looking a research note up by its hash."""
+    """TASK_NOTE@ is a task note of this app: a research tool refuses it naming both words,
+    instead of looking a research note up by its hash."""
     note = await _note(call, await _research(call))
 
-    with pytest.raises(ToolError, match="names NOTE@, while this argument takes RESEARCHNOTE@"):
-        await call("note_get", note_code=note.replace("RESEARCHNOTE@", "NOTE@"))
+    with pytest.raises(ToolError, match="names TASK_NOTE@, while this argument takes RESEARCHNOTE@"):
+        await call("note_get", note_code=note.replace("RESEARCHNOTE@", "TASK_NOTE@"))
 
 
 async def test_an_overlong_note_field_is_refused_and_nothing_is_written(call):

@@ -22,6 +22,7 @@ from src.modules.tasks.constants import (
     TASK_CODE_PREFIX,
 )
 from src.modules.tasks.crud import journal as journal_crud
+from src.modules.workbench.codes import known_code
 from src.modules.workbench.dto import AgentJournalCreated, AgentJournalList, AgentJournalRow
 from src.modules.workbench.scope import require_scope
 
@@ -62,9 +63,10 @@ def register(mcp: "FastMCP") -> None:
             type: decision / finding / fact.
             title: The point in one line.
             body: The detail — options weighed, what you saw, where.
-            stage_code: The STAGE@ this came up in, if it was one step and not the whole task.
+            stage_code: The TASK_STAGE@ this came up in, if it was one step and not the whole
+                task.
         """
-        bare = bare_code(task_code, TASK_CODE_PREFIX) or ""
+        bare = bare_code(known_code(task_code), TASK_CODE_PREFIX) or ""
         active = await require_scope(TASK_CODE_PREFIX, bare)
         if type == JOURNAL_REMARK:
             raise ValueError(
@@ -82,7 +84,7 @@ def register(mcp: "FastMCP") -> None:
             type=type,
             title=title,
             body=body,
-            stage_code=bare_code(stage_code, STAGE_CODE_PREFIX),
+            stage_code=bare_code(known_code(stage_code), STAGE_CODE_PREFIX),
         )
         return AgentJournalCreated(
             workspace=active.code, workspace_title=active.title, code=row.code
@@ -100,11 +102,11 @@ def register(mcp: "FastMCP") -> None:
         with the pointer to it. A remark is settled by how you took it into account.
 
         Args:
-            journal_code: The entry to close — a JOURNAL@ code.
+            journal_code: The entry to close — a TASK_JOURNAL@ code.
             resolution: What was decided, how it was taken into account, or what the answer
                 turned out to be.
         """
-        bare = await journal_crud.journal_code_of(journal_code)
+        bare = bare_code(known_code(journal_code), JOURNAL_CODE_PREFIX) or ""
         await require_scope(JOURNAL_CODE_PREFIX, bare)
         row = await journal_crud.journal_resolve(bare, resolution)
         if row is None:
@@ -125,7 +127,7 @@ def register(mcp: "FastMCP") -> None:
             type: decision / remark / finding / fact, to see one kind only.
             open_only: Only the entries nothing has settled yet.
         """
-        bare = bare_code(task_code, TASK_CODE_PREFIX) or ""
+        bare = bare_code(known_code(task_code), TASK_CODE_PREFIX) or ""
         active = await require_scope(TASK_CODE_PREFIX, bare)
         if type is not None and type not in JOURNAL_TYPES:
             raise ValueError(

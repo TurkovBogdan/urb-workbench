@@ -25,7 +25,7 @@ value.
 **A code is accepted on input in both forms** — ``WORKSPACE@<hash>`` and the bare hash: a human
 copies the first from the interface, modules pass the second to each other internally. The code
 prefix is named after the entity, and renaming the module does not affect it. A foreign prefix
-(``TASKGROUP@``) is not "not found" but a mixed-up argument, so we answer it with 400, not a 404
+(``TASK_GROUP@``) is not "not found" but a mixed-up argument, so we answer it with 400, not a 404
 that would lead to thinking the record was deleted.
 
 The ``internal`` zone in the bare core is open (``allow_all``); no guard needed.

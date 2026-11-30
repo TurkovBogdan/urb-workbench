@@ -44,7 +44,7 @@ async def test_patch_keeps_group_and_deadline_unless_named(client):
     body = (await client.patch(f"{TASKS}/{task.code}", json={"priority": "high"})).json()
 
     assert body["priority"] == "high"
-    assert body["group_code"] == f"TASKGROUP@{group.code}"
+    assert body["group_code"] == f"TASK_GROUP@{group.code}"
     assert body["deadline_at"] is not None
 
 

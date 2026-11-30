@@ -42,7 +42,7 @@ def _task_conflict():
 
 
 def _note_conflict():
-    return both_ways("NOTE@BBBBBBBBBB", "note", "N", {}, here=SIDE, archive=SIDE,
+    return both_ways("TASK_NOTE@BBBBBBBBBB", "note", "N", {}, here=SIDE, archive=SIDE,
                      requires=("TASK@AAAAAAAAAA", "update"))
 
 
@@ -57,11 +57,11 @@ def test_every_conflict_needs_a_choice():
 
 @pytest.mark.pure
 def test_a_single_option_is_chosen_by_itself():
-    conflict = only_replace("NOTE@CCCCCCCCCC", "note", "N", {}, here=SIDE, archive=SIDE, reason="foreign_task")
+    conflict = only_replace("TASK_NOTE@CCCCCCCCCC", "note", "N", {}, here=SIDE, archive=SIDE, reason="foreign_task")
 
-    assert resolve_choices([conflict], {}) == {"NOTE@CCCCCCCCCC": "replace"}
+    assert resolve_choices([conflict], {}) == {"TASK_NOTE@CCCCCCCCCC": "replace"}
     with pytest.raises(TransferError):
-        resolve_choices([conflict], {"NOTE@CCCCCCCCCC": "update"})
+        resolve_choices([conflict], {"TASK_NOTE@CCCCCCCCCC": "update"})
 
 
 @pytest.mark.pure
@@ -69,12 +69,12 @@ def test_an_update_needs_what_it_requires():
     conflicts = [_task_conflict(), _note_conflict()]
 
     with pytest.raises(TransferError):
-        resolve_choices(conflicts, {"TASK@AAAAAAAAAA": "replace", "NOTE@BBBBBBBBBB": "update"})
+        resolve_choices(conflicts, {"TASK@AAAAAAAAAA": "replace", "TASK_NOTE@BBBBBBBBBB": "update"})
 
-    assert resolve_choices(conflicts, {"TASK@AAAAAAAAAA": "update", "NOTE@BBBBBBBBBB": "update"}) == {
-        "TASK@AAAAAAAAAA": "update", "NOTE@BBBBBBBBBB": "update",
+    assert resolve_choices(conflicts, {"TASK@AAAAAAAAAA": "update", "TASK_NOTE@BBBBBBBBBB": "update"}) == {
+        "TASK@AAAAAAAAAA": "update", "TASK_NOTE@BBBBBBBBBB": "update",
     }
-    assert resolve_choices(conflicts, {"TASK@AAAAAAAAAA": "replace", "NOTE@BBBBBBBBBB": "replace"})
+    assert resolve_choices(conflicts, {"TASK@AAAAAAAAAA": "replace", "TASK_NOTE@BBBBBBBBBB": "replace"})
 
 
 @pytest.mark.pure
@@ -85,7 +85,7 @@ def test_the_token_follows_the_options_not_the_dates():
 
     assert plan_token([later]) == one
     assert plan_token([narrowed]) != one
-    assert plan_token([_task_conflict()], ["recode:STAGE@1"]) != one
+    assert plan_token([_task_conflict()], ["recode:TASK_STAGE@1"]) != one
 
 
 @pytest.mark.pure

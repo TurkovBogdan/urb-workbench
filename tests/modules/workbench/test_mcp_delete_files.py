@@ -47,7 +47,7 @@ async def test_deleting_a_stage_releases_the_files_attached_there(call, task):
     )
     on_task = await task_file_attach_bytes(task.code, b"spec", filename="spec.md")
 
-    assert (await call("delete", code=f"STAGE@{stage.code}"))["result"] is True
+    assert (await call("delete", code=f"TASK_STAGE@{stage.code}"))["result"] is True
 
     assert [row.file_code for row in await file_crud.task_file_list(task.code)] == [on_task.file_code]
     assert await _owners(on_stage.file_code) == []
@@ -71,7 +71,7 @@ async def test_deleting_a_task_note_keeps_its_files(call, task):
         task.code, b"schema", filename="schema.svg", place=FilePlace(note_code=note.code)
     )
 
-    assert (await call("delete", code=f"NOTE@{note.code}"))["result"] is True
+    assert (await call("delete", code=f"TASK_NOTE@{note.code}"))["result"] is True
 
     assert await _owners(bound.file_code) == [Owner("TASK", task.code)]
     assert (await file_crud.task_file_get(task.code, bound.file_code)).note_code == note.code

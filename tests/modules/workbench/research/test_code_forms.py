@@ -32,9 +32,8 @@ async def test_a_typed_read_takes_the_code_bare_and_in_lower_case(call):
     [
         ("research_get", {"research_code": f"AREA@{MISSING}"}, "AREA", "RESEARCH"),
         ("area_get", {"area_code": f"RESEARCH@{MISSING}"}, "RESEARCH", "AREA"),
-        ("note_get", {"note_code": f"NOTE@{MISSING}"}, "NOTE", "RESEARCHNOTE"),
-        ("group_get", {"group_code": f"GROUP@{MISSING}"}, "GROUP", "RESEARCHGROUP"),
-        ("group_get", {"group_code": f"TASKGROUP@{MISSING}"}, "TASKGROUP", "RESEARCHGROUP"),
+        ("note_get", {"note_code": f"TASK_NOTE@{MISSING}"}, "TASK_NOTE", "RESEARCHNOTE"),
+        ("group_get", {"group_code": f"TASK_GROUP@{MISSING}"}, "TASK_GROUP", "RESEARCHGROUP"),
         ("source_get", {"source_code": f"WEB_PAGE@{MISSING}"}, "WEB_PAGE", "SOURCE"),
         ("query_search_run", {"area_code": f"QUERY@{MISSING}", "query": "q"}, "QUERY", "AREA"),
         ("research_list", {"group_code": f"RESEARCH@{MISSING}"}, "RESEARCH", "RESEARCHGROUP"),
@@ -64,7 +63,7 @@ async def test_a_refusal_puts_no_article_before_a_type_word(call, args, words):
 async def test_a_foreign_group_code_files_nothing(call):
     """The refusal comes before the write: the research is not made under a mixed-up group."""
     with pytest.raises(ToolError, match="this argument takes RESEARCHGROUP@"):
-        await call("research_create", title="R", group_code=f"TASKGROUP@{MISSING}")
+        await call("research_create", title="R", group_code=f"TASK_GROUP@{MISSING}")
 
     assert (await call("research_list"))["result"] == []
 
@@ -73,7 +72,9 @@ async def test_a_foreign_group_code_writes_none_of_the_fields_sent_with_it(call)
     code = (await call("research_create", title="Было", body="тело"))["code"]
 
     with pytest.raises(ToolError, match="this argument takes RESEARCHGROUP@"):
-        await call("research_update", research_code=code, title="Стало", body="новое", group_code=f"TASKGROUP@{MISSING}")
+        await call(
+            "research_update", research_code=code, title="Стало", body="новое", group_code=f"TASK_GROUP@{MISSING}"
+        )
 
     view = await call("research_get", research_code=code)
     assert (view["title"], view["body"], view["group_code"]) == ("Было", "тело", None)

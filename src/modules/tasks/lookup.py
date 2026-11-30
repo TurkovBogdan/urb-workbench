@@ -1,4 +1,5 @@
-"""The ``tasks`` codes in the lookup: ``TASK@``, ``TASKGROUP@``, ``STAGE@``, ``JOURNAL@``, ``NOTE@``.
+"""The ``tasks`` codes in the lookup: ``TASK@``, ``TASK_GROUP@``, ``TASK_STAGE@``,
+``TASK_JOURNAL@``, ``TASK_NOTE@``.
 
 Every handler reads its codes in one query and settles each one the same way, in this order:
 no row — ``not_found``; outside the workspace filter — ``foreign_scope``; deleted — ``deleted``.

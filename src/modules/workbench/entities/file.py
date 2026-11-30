@@ -26,14 +26,12 @@ from src.modules.core_storage_view.services.links import public_file_path
 from src.modules.tasks.codes import tagged
 from src.modules.tasks.constants import FILE_CODE_PREFIX
 from src.modules.workbench import session
-from src.modules.workbench.codes import bare_code, code_prefix
+from src.modules.workbench.codes import IMAGE_CODE_PREFIX, bare_code, code_prefix
 from src.modules.workbench.contracts import Detachable, Fence, Openable
 from src.modules.workbench.files.holders import holder_for
 from src.modules.workbench.files.places import Place, bound_anywhere, visible_places
 from src.modules.workspace.models.workspace import Workspace
 
-# The form a file takes in a text to be shown as a picture; the code is the file's own.
-IMAGE_CODE_PREFIX = "IMAGE"
 IMAGE_TYPE = "image"
 
 # The MCP resource a file is read through (``resources.py``) — the model sees it, not a link to it.
@@ -113,8 +111,8 @@ class FileDeletion(FileFence, Detachable):
             raise ValueError(
                 f"{file_code(bare)} is held in {len(places)} places here: {_listed(places)}. "
                 "Nothing was taken out. Say which place to take it out of — "
-                f"delete({file_code(bare)!r}, holder=<one of those codes>); a NOTE@ or a STAGE@ "
-                "of the task names its task too."
+                f"delete({file_code(bare)!r}, holder=<one of those codes>); a TASK_NOTE@ or a "
+                "TASK_STAGE@ of the task names its task too."
             )
         await places[0].require_detachable(active)
         return await places[0].detach()

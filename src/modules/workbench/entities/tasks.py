@@ -1,5 +1,5 @@
-"""The ``tasks`` types on the agent surface: ``TASKGROUP@``, ``TASK@``, ``STAGE@``, ``JOURNAL@``,
-``NOTE@`` (a task note — a document written at a task).
+"""The ``tasks`` types on the agent surface: ``TASK_GROUP@``, ``TASK@``, ``TASK_STAGE@``,
+``TASK_JOURNAL@``, ``TASK_NOTE@`` (a task note — a document written at a task).
 
 **Fences.** A group and a task carry their workspace in their own row; a stage, a journal entry
 and a task note reach it through their task. The owner is looked up through the CRUD of the
@@ -81,16 +81,9 @@ class NoteFence(OwnedFence):
     prefix = NOTE_CODE_PREFIX
 
     async def owner(self, bare: str) -> str | None:
-        """A task note's workspace is its task's. A ``NOTE@`` that is an old journal code is
-        refused here, with the code it has now — every tool taking a ``NOTE@`` passes this fence
-        first."""
+        """A task note's workspace is its task's."""
         task_code = await note_crud.task_note_task(bare)
-        if task_code is not None:
-            return await TaskFence().owner(task_code)
-        refusal = await journal_crud.retired_note_refusal(bare)
-        if refusal is not None:
-            raise ValueError(refusal)
-        return None
+        return await TaskFence().owner(task_code) if task_code else None
 
 
 # ── delete ────────────────────────────────────────────────────────────────────

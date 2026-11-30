@@ -1,5 +1,5 @@
 """The module settings: the defaults before the store arrives, the store read at the moment of use,
-and the schema's defaults as decided (JOURNAL@3D507AEB17 in TASK@774E2622B9)."""
+and the schema's defaults as decided (TASK_JOURNAL@3D507AEB17 in TASK@774E2622B9)."""
 
 from __future__ import annotations
 

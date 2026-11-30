@@ -220,7 +220,7 @@ async def test_the_repeat_with_the_note_it_was_attached_at_takes_it_out_of_the_t
     page = await _handbook_page(here.code)
     await _also_on_page(page.code, code)
 
-    assert (await call("delete", code=f"FILE@{code}", holder=f"NOTE@{note.code}"))["result"]
+    assert (await call("delete", code=f"FILE@{code}", holder=f"TASK_NOTE@{note.code}"))["result"]
 
     kept = Owner("HANDBOOK", page.code)
     assert await _state(code) == (set(), {page.code}, {kept}, False)
@@ -233,7 +233,7 @@ async def test_the_repeat_with_the_stage_it_was_attached_at_takes_it_out_of_the_
     code = await _on_task(task.code, place=FilePlace(stage_code=stage.code))
     await _also_on_task(other_task.code, code)
 
-    assert (await call("delete", code=f"FILE@{code}", holder=f"STAGE@{stage.code}"))["result"]
+    assert (await call("delete", code=f"FILE@{code}", holder=f"TASK_STAGE@{stage.code}"))["result"]
 
     assert await _state(code) == ({other_task.code}, set(), {Owner("TASK", other_task.code)}, False)
     assert await stage_crud.stage_get(stage.code) is not None
@@ -245,7 +245,7 @@ async def test_any_note_of_the_task_names_the_task(call, task, other_task):
     code = await _on_task(task.code)
     await _also_on_task(other_task.code, code)
 
-    assert (await call("delete", code=f"FILE@{code}", holder=f"NOTE@{note.code}"))["result"]
+    assert (await call("delete", code=f"FILE@{code}", holder=f"TASK_NOTE@{note.code}"))["result"]
 
     assert await _task_holders(code) == {other_task.code}
 
@@ -312,14 +312,13 @@ async def test_a_handbook_itself_as_the_holder_is_refused(call, task, here):
 @pytest.mark.parametrize(
     ("holder", "refusal"),
     [
-        ("JOURNAL@0000000000", "cannot hold a file"),
+        ("TASK_JOURNAL@0000000000", "cannot hold a file"),
         ("WORKSPACE@0000000000", "cannot hold a file"),
-        ("CODEX@0000000000", "cannot hold a file"),
         ("python/test", "looks like a handbook path"),
         ("TASK@", "is not a TASK@ code"),
         ("TASK@0000000000", "TASK@0000000000 does not exist"),
-        ("STAGE@0000000000", "STAGE@0000000000 does not exist"),
-        ("NOTE@0000000000", "NOTE@0000000000 does not exist"),
+        ("TASK_STAGE@0000000000", "TASK_STAGE@0000000000 does not exist"),
+        ("TASK_NOTE@0000000000", "TASK_NOTE@0000000000 does not exist"),
         ("HANDBOOK@0000000000", "HANDBOOK@0000000000 does not exist"),
     ],
 )
@@ -332,6 +331,40 @@ async def test_a_holder_of_no_place_is_refused_and_nothing_changes(
 
     with pytest.raises(ToolError, match=refusal):
         await call("delete", code=f"FILE@{code}", holder=holder)
+
+    assert await _state(code) == before
+
+
+@pytest.mark.parametrize("retired", ["NOTE", "STAGE"])
+async def test_a_holder_under_a_retired_word_does_not_exist_and_nothing_changes(
+    call, task, other_task, retired
+):
+    """The note or stage the file came through is live, but its old word names nothing."""
+    note = await task_note_crud.task_note_add(task_code=task.code, title="Схема")
+    stage = await stage_crud.stage_create(task_code=task.code, title="Сборка")
+    place = FilePlace(note_code=note.code) if retired == "NOTE" else FilePlace(stage_code=stage.code)
+    code = await _on_task(task.code, place=place)
+    await _also_on_task(other_task.code, code)
+    before = await _state(code)
+    old = f"{retired}@{note.code if retired == 'NOTE' else stage.code}"
+
+    with pytest.raises(ToolError, match=rf": {old} does not exist\.$"):
+        await call("delete", code=f"FILE@{code}", holder=old)
+
+    assert await _state(code) == before
+
+
+async def test_a_page_under_the_codex_word_does_not_exist_and_nothing_changes(call, task, here):
+    """The page holds the file, but ``CODEX@`` — the handbook's word before its rename — names
+    nothing."""
+    code = await _on_task(task.code)
+    page = await _handbook_page(here.code)
+    await _also_on_page(page.code, code)
+    before = await _state(code)
+    old = f"CODEX@{page.code}"
+
+    with pytest.raises(ToolError, match=rf": {old} does not exist\.$"):
+        await call("delete", code=f"FILE@{code}", holder=old)
 
     assert await _state(code) == before
 

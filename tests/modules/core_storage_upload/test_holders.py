@@ -27,10 +27,10 @@ def _holder() -> UploadHolder:
 
 def test_a_code_is_read_by_its_prefix_in_any_case_and_its_bare_code_upper(holder):
     registered = _holder()
-    register_upload_holder("note", registered)
+    register_upload_holder("task_note", registered)
 
-    assert upload_holder(" note@ab12cd34ef ") == (registered, "AB12CD34EF")
-    assert upload_holder("NOTE@ab12cd34ef")[0] is registered
+    assert upload_holder(" task_note@ab12cd34ef ") == (registered, "AB12CD34EF")
+    assert upload_holder("TASK_NOTE@ab12cd34ef")[0] is registered
 
 
 @pytest.mark.parametrize("prefix", ["", "  ", "TASK@", "a@b"])
@@ -41,19 +41,19 @@ def test_a_prefix_is_one_word_before_the_at_sign(prefix):
 
 @pytest.mark.parametrize("code", ["NOPE@1", "TEST@", "TEST", "", "@1"])
 def test_a_code_no_holder_reads_is_refused_naming_the_prefixes_there_are(holder, code):
-    register_upload_holder("NOTE", _holder())
+    register_upload_holder("TASK_NOTE", _holder())
 
     with pytest.raises(UnknownHolder) as refused:
         upload_holder(code)
 
-    assert "TEST@ / NOTE@" in str(refused.value)
+    assert "TEST@ / TASK_NOTE@" in str(refused.value)
     assert refused.value.holder == code
 
 
 def test_a_second_registration_of_a_prefix_replaces_the_first(holder):
     first, second = _holder(), _holder()
-    register_upload_holder("NOTE", first)
-    register_upload_holder("note", second)
+    register_upload_holder("TASK_NOTE", first)
+    register_upload_holder("task_note", second)
 
-    assert upload_holder("NOTE@1")[0] is second
-    assert list(holders._holders) == ["TEST", "NOTE"]
+    assert upload_holder("TASK_NOTE@1")[0] is second
+    assert list(holders._holders) == ["TEST", "TASK_NOTE"]

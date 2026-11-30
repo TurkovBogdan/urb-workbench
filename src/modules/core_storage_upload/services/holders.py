@@ -2,10 +2,10 @@
 
 The codes are the consumers', and this module sits under them and knows none. So each consumer
 registers how its codes take a file (``register_upload_holder``): ``TASK`` — the task;
-``NOTE`` / ``STAGE`` — the task they are in, the file marked as attached there; ``HANDBOOK`` — a
-handbook page. A holder answers three things (``UploadHolder``): whether it would take a file at
-all, asked before the body arrives; taking a spooled file under its own lock; and the file as its
-list shows it, for the person's page.
+``TASK_NOTE`` / ``TASK_STAGE`` — the task they are in, the file marked as attached there;
+``HANDBOOK`` — a handbook page. A holder answers three things (``UploadHolder``): whether it would
+take a file at all, asked before the body arrives; taking a spooled file under its own lock; and the
+file as its list shows it, for the person's page.
 """
 
 from __future__ import annotations

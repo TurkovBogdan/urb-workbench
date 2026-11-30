@@ -47,7 +47,7 @@ class Side:
 class Conflict:
     """An entity of the archive whose code is taken here.
 
-    ``id`` — the archive's entity with its prefix (``NOTE@…``), unique within a plan. ``local`` —
+    ``id`` — the archive's entity with its prefix (``TASK_NOTE@…``), unique within a plan. ``local`` —
     what holds the code here, as the person reads it: the kind, its code and title, its holder.
     """
 

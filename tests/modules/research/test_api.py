@@ -136,11 +136,11 @@ async def test_a_missing_group_is_404_by_code_on_every_verb(client):
 
 async def test_a_code_of_another_type_is_400_without_a_code(client):
     for response in (
-        await client.get(f"{BASE}/groups/GROUP@{MISSING}"),
+        await client.get(f"{BASE}/groups/TASK_GROUP@{MISSING}"),
         await client.get(f"{BASE}/researches/AREA@{MISSING}"),
-        await client.get(f"{BASE}/notes/NOTE@{MISSING}"),
+        await client.get(f"{BASE}/notes/TASK_NOTE@{MISSING}"),
         await client.get(f"{BASE}/source-documents/WEB_PAGE@{MISSING}"),
-        await client.get(f"{BASE}/researches", params={"group_code": f"TASKGROUP@{MISSING}"}),
+        await client.get(f"{BASE}/researches", params={"group_code": f"TASK_GROUP@{MISSING}"}),
     ):
         assert (response.status_code, response.json()["code"]) == (400, None)
         assert "while this argument takes" in response.json()["error"]

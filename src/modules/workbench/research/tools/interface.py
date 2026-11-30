@@ -7,9 +7,8 @@ address is built from ``server_host`` / ``server_port`` — the base url the std
 The page is picked by the type word, and the paths are the ones the code's own module gives its
 previews (``research.lookup``, ``web_search.service``) — a pill in a body and this tool lead to
 the same place. The code goes into the path canonical, with its type word: a group's page and a
-research's share a segment, and only the word tells them apart. A retired word of web_search
-(``SEARCH@``, ``PAGE@``) is read as its current one. No row is read: the page itself tells the
-person when there is nothing to show.
+research's share a segment, and only the word tells them apart. No row is read: the page itself
+tells the person when there is nothing to show.
 """
 
 from __future__ import annotations
@@ -20,7 +19,6 @@ from typing import TYPE_CHECKING
 
 from src.core.config import get_config
 from src.modules.research import lookup as research_lookup
-from src.modules.research.codes import code_prefix, strip_prefix
 from src.modules.research.constants import (
     AREA_CODE_PREFIX,
     GROUP_CODE_PREFIX,
@@ -30,6 +28,7 @@ from src.modules.research.constants import (
     SOURCE_QUERY_CODE_PREFIX,
 )
 from src.modules.web_search import service as web_search
+from src.modules.workbench.research.codes import code_prefix, strip_prefix
 
 if TYPE_CHECKING:  # fastmcp fork — backend only (via research_mcp_server(ctx))
     from fastmcp import FastMCP
@@ -49,8 +48,7 @@ _PAGE_OF = {
 
 def _page_path(code: str) -> str:
     """A code → the path of its page; a type without one is a refusal."""
-    word = code_prefix(code)
-    page_of = _PAGE_OF.get(web_search.LEGACY_CODE_PREFIXES.get(word, word))
+    page_of = _PAGE_OF.get(code_prefix(code))
     if page_of is None:
         raise ValueError(f"code must be a {' / '.join(f'{prefix}@' for prefix in _PAGE_OF)} code.")
     return page_of(strip_prefix(code) or "")

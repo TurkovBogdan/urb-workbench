@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.modules.research.codes import code_prefix, strip_prefix
 from src.modules.research.constants import (
     AREA_CODE_PREFIX,
     GROUP_CODE_PREFIX,
@@ -28,6 +27,7 @@ from src.modules.research.crud import group as group_crud
 from src.modules.research.crud import note as note_crud
 from src.modules.research.crud import research as research_crud
 from src.modules.research.crud import source_query as source_query_crud
+from src.modules.workbench.research.codes import code_prefix, strip_prefix
 
 if TYPE_CHECKING:  # fastmcp fork — backend only (via research_mcp_server(ctx))
     from fastmcp import FastMCP

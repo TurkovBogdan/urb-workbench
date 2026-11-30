@@ -151,15 +151,15 @@ async def test_unknown_codes_and_engines_are_refused_by_code(client, engines):
 
 
 @pytest.mark.db
-async def test_a_retired_word_of_a_code_finds_the_same_run_and_page(client):
+async def test_a_retired_word_of_a_code_finds_nothing(client):
+    """The switch to ``WEB_SEARCH@`` and ``WEB_PAGE@`` is whole: an old word is a foreign one."""
     run = await search_crud.search_create(search_engine="tavily", fetch_route=None, query="q", params=None)
     page = await page_crud.page_upsert("https://a.example/")
 
     by_old_search = await client.get(f"{BASE}/searches/SEARCH@{run.code}")
     by_old_page = await client.get(f"{BASE}/pages/page@{page.code.lower()}")
 
-    assert (by_old_search.status_code, by_old_search.json()["code"]) == (200, f"WEB_SEARCH@{run.code}")
-    assert (by_old_page.status_code, by_old_page.json()["code"]) == (200, f"WEB_PAGE@{page.code}")
+    assert (by_old_search.status_code, by_old_page.status_code) == (400, 400)
 
 
 @pytest.mark.db
