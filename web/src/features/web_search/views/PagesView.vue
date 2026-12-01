@@ -14,6 +14,7 @@ import { fmtDateTime, fmtRelative } from '@/shared/utils/date'
 
 import { usePagesStore } from '../stores/pages.store'
 import { STATUSES, STATUS_COLOR, useFetchErrorLabels } from '../labels'
+import { pagePath } from '../paths'
 import type { PageRow, RunStatus } from '../api'
 
 const { t } = useI18n()
@@ -73,7 +74,7 @@ function onUpdateSortBy(value: SortItem[]) {
 const tableSortBy = computed(() => [{ key: store.sortBy, order: store.sortDir }])
 
 function openPage(_: unknown, row: { item: PageRow }) {
-  router.push(`/web-search/pages/${encodeURIComponent(row.item.code)}`)
+  router.push(pagePath(row.item.code))
 }
 
 // A page another run is fetching right now is that run's: the backend would refuse it as busy.

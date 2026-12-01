@@ -27,6 +27,8 @@ WEB_SRC = Path(__file__).parents[2] / "web" / "src"
 
 # A code as a dictionary quotes it: vue-i18n reads a bare `@` as a linked message, so it is escaped.
 _QUOTED_CODE = re.compile(r"\b([A-Z][A-Z_]*)\{'@'\}[0-9A-Fa-f]{10}(?![0-9A-Za-z])")
+# An address of a web search run or page built in a template literal, and what stands for its code.
+_WEB_SEARCH_ADDRESS = re.compile(r"`/web-search/(?:searches|pages)/\$\{([^}]*)\}")
 
 
 def _vocabulary() -> set[str]:
@@ -90,3 +92,20 @@ def test_a_code_a_dictionary_quotes_is_one_the_editor_makes_a_pill_of():
 
     assert quoted
     assert not [(path, word) for path, word in quoted if word not in vocabulary]
+
+
+def test_a_web_search_address_carries_the_code_as_it_is():
+    """The backend builds the address of a run and of a page with the code as it is (``search_path``
+    and ``page_path``), and so do the pills (``REF_PATH``). A view that encodes the code opens the
+    same page under a second address, with ``%40`` in place of the ``@``."""
+    built = [
+        (path.relative_to(WEB_SRC).as_posix(), code)
+        for path in sorted(WEB_SRC.rglob("*"))
+        if path.suffix in (".vue", ".ts")
+        for code in _WEB_SEARCH_ADDRESS.findall(path.read_text(encoding="utf-8"))
+    ]
+
+    assert not [(path, code) for path, code in built if "encodeURIComponent" in code]
+    assert {"components/markdown/shared/contracts.ts", "features/web_search/paths.ts"} <= {
+        path for path, _ in built
+    }

@@ -15,6 +15,7 @@ import { fmtDateTime, fmtRelative } from '@/shared/utils/date'
 
 import { useSearchesStore } from '../stores/searches.store'
 import { STATUSES, STATUS_COLOR } from '../labels'
+import { searchPath } from '../paths'
 import type { EngineOption, RunStatus, SearchRow } from '../api'
 
 const { t } = useI18n()
@@ -142,7 +143,7 @@ async function submitCreate() {
 }
 
 function openSearch(_: unknown, row: { item: SearchRow }) {
-  router.push(`/web-search/searches/${encodeURIComponent(row.item.code)}`)
+  router.push(searchPath(row.item.code))
 }
 
 function onPageChange(p: number) {

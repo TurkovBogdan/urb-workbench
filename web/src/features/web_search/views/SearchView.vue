@@ -15,9 +15,10 @@ import PagesRefetchDialog from '../components/PagesRefetchDialog.vue'
 import { useSearchDetailStore } from '../stores/search-detail.store'
 import { useSearchesStore } from '../stores/searches.store'
 import { STATUS_COLOR, useFetchErrorLabels } from '../labels'
+import { pagePath } from '../paths'
 import type { ResultRow } from '../api'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { fetchErrorText } = useFetchErrorLabels()
 const route = useRoute()
 const router = useRouter()
@@ -53,13 +54,19 @@ function resultTitle(result: ResultRow): string {
   return result.page_title || result.page_url
 }
 
+// Every score keeps two places, so the scores down the results line up; the separator is the
+// interface language's.
+function scoreText(score: number): string {
+  return score.toLocaleString(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 const paramsText = computed(() => {
   const params = store.search?.params
   return params && Object.keys(params).length ? JSON.stringify(params, null, 2) : null
 })
 
 function openPage(code: string) {
-  router.push(`/web-search/pages/${encodeURIComponent(code)}`)
+  router.push(pagePath(code))
 }
 
 /** Our own route name: it tells OUR parameter from another route's (see the watch below). */
@@ -167,7 +174,7 @@ watch(
                   <StatusBadge :color="STATUS_COLOR[result.page_status]">
                     {{ t(`web_search.status.${result.page_status}`) }}
                   </StatusBadge>
-                  <span v-if="result.score != null" class="score">{{ result.score.toFixed(2) }}</span>
+                  <span v-if="result.score != null" class="score">{{ scoreText(result.score) }}</span>
                 </div>
               </template>
             </VListItem>
