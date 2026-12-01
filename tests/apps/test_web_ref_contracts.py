@@ -68,22 +68,14 @@ def test_scenario(scenario: str):
     assert result.stdout.strip() == "ok"
 
 
-def test_the_vocabulary_matches_the_backend_lookup(config):
+def test_the_vocabulary_matches_the_backend_lookup(code_words):
     """The pill vocabulary and the registered lookup prefixes are one set."""
-    from fastapi import FastAPI
-
-    from src.apps.app.modules import build_modules
     from src.modules.core_lookup.registry import registered_types
 
-    app = FastAPI()
-    for module in build_modules():
-        module.configure(app, config)
     backend = {kind.prefix for kind in registered_types()}
 
     assert len(backend) == 17
-    source = (Path(__file__).parents[2] / "web/src/components/markdown/shared/contracts.ts").read_text()
-    vocabulary = source.split("export const REF_TYPES = [", 1)[1].split("]", 1)[0]
-    assert {word.strip(" '") for word in vocabulary.split(",")} == backend
+    assert _vocabulary() == backend
 
 
 def test_a_code_a_dictionary_quotes_is_one_the_editor_makes_a_pill_of():

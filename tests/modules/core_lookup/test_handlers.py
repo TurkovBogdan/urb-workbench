@@ -11,7 +11,6 @@ from __future__ import annotations
 from datetime import datetime
 
 import pytest
-from fastapi import FastAPI
 from sqlalchemy import event
 
 from src.core.config import Config
@@ -48,13 +47,9 @@ async def db(config: Config):
 
 
 @pytest.fixture
-def registered(config: Config) -> None:
-    """The lookup types exactly as the assembled app registers them."""
-    from src.apps.app.modules import build_modules
-
-    app = FastAPI()
-    for module in build_modules():
-        module.configure(app, config)
+def registered(code_words) -> None:
+    """The lookup types exactly as the assembled app registers them — the build's file storage in
+    the test's folder (``code_words``)."""
 
 
 async def _add(*rows) -> None:

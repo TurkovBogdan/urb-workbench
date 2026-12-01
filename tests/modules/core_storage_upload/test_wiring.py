@@ -38,8 +38,8 @@ def test_the_module_comes_after_the_storage_and_before_the_serving_and_the_data_
     assert names.index("core_storage_upload") < names.index("tasks")
 
 
-def test_the_assembled_app_takes_uploads_at_one_address_and_nowhere_else():
-    app = create_app(modules=build_modules(), config=Config())
+def test_the_assembled_app_takes_uploads_at_one_address_and_nowhere_else(assembly_config: Config):
+    app = create_app(modules=build_modules(), config=assembly_config)
 
     routes = {
         (route.path, method) for route in iter_route_contexts(app.routes) for method in route.methods or ()
