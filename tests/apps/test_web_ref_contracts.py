@@ -13,6 +13,7 @@ its own process. Without Node the tests are skipped.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -22,6 +23,24 @@ import pytest
 pytestmark = pytest.mark.pure
 
 HARNESS = Path(__file__).with_name("web_ref_contracts.mjs")
+WEB_SRC = Path(__file__).parents[2] / "web" / "src"
+
+# A code as a dictionary quotes it: vue-i18n reads a bare `@` as a linked message, so it is escaped.
+_QUOTED_CODE = re.compile(r"\b([A-Z][A-Z_]*)\{'@'\}[0-9A-Fa-f]{10}(?![0-9A-Za-z])")
+# An address of a web search run or page built in a template literal, and what stands for its code.
+_WEB_SEARCH_ADDRESS = re.compile(r"`/web-search/(?:searches|pages)/\$\{([^}]*)\}")
+
+
+def _vocabulary() -> set[str]:
+    source = (WEB_SRC / "components/markdown/shared/contracts.ts").read_text(encoding="utf-8")
+    listed = source.split("export const REF_TYPES = [", 1)[1].split("]", 1)[0]
+    return {word.strip(" '") for word in listed.split(",")}
+
+
+def _dictionaries() -> list[Path]:
+    """Every dictionary ``plugins/i18n.ts`` loads: the shared ones and each module's."""
+    patterns = ("locales/**/*.json", "features/*/locales/*.json", "modules/*/locales/*.json")
+    return [path for pattern in patterns for path in sorted(WEB_SRC.glob(pattern))]
 
 
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -51,19 +70,42 @@ def test_scenario(scenario: str):
     assert result.stdout.strip() == "ok"
 
 
-def test_the_vocabulary_matches_the_backend_lookup(config):
+def test_the_vocabulary_matches_the_backend_lookup(code_words):
     """The pill vocabulary and the registered lookup prefixes are one set."""
-    from fastapi import FastAPI
-
-    from src.apps.app.modules import build_modules
     from src.modules.core_lookup.registry import registered_types
 
-    app = FastAPI()
-    for module in build_modules():
-        module.configure(app, config)
     backend = {kind.prefix for kind in registered_types()}
 
     assert len(backend) == 17
-    source = (Path(__file__).parents[2] / "web/src/components/markdown/shared/contracts.ts").read_text()
-    vocabulary = source.split("export const REF_TYPES = [", 1)[1].split("]", 1)[0]
-    assert {word.strip(" '") for word in vocabulary.split(",")} == backend
+    assert _vocabulary() == backend
+
+
+def test_a_code_a_dictionary_quotes_is_one_the_editor_makes_a_pill_of():
+    """A hint that promises a pill for a code shows a word of the vocabulary: a retired word stays
+    plain text in the very editor the hint stands under."""
+    quoted = [
+        (path.relative_to(WEB_SRC).as_posix(), word)
+        for path in _dictionaries()
+        for word in _QUOTED_CODE.findall(path.read_text(encoding="utf-8"))
+    ]
+    vocabulary = _vocabulary()
+
+    assert quoted
+    assert not [(path, word) for path, word in quoted if word not in vocabulary]
+
+
+def test_a_web_search_address_carries_the_code_as_it_is():
+    """The backend builds the address of a run and of a page with the code as it is (``search_path``
+    and ``page_path``), and so do the pills (``REF_PATH``). A view that encodes the code opens the
+    same page under a second address, with ``%40`` in place of the ``@``."""
+    built = [
+        (path.relative_to(WEB_SRC).as_posix(), code)
+        for path in sorted(WEB_SRC.rglob("*"))
+        if path.suffix in (".vue", ".ts")
+        for code in _WEB_SEARCH_ADDRESS.findall(path.read_text(encoding="utf-8"))
+    ]
+
+    assert not [(path, code) for path, code in built if "encodeURIComponent" in code]
+    assert {"components/markdown/shared/contracts.ts", "features/web_search/paths.ts"} <= {
+        path for path, _ in built
+    }

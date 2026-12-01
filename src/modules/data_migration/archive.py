@@ -18,6 +18,7 @@ import codecs
 import hashlib
 import json
 import re
+import struct
 import zipfile
 import zlib
 from collections import Counter
@@ -38,6 +39,7 @@ from src.modules.data_migration.constants import (
     SNAPSHOT_MEDIA_TYPE,
 )
 from src.modules.data_migration.errors import (
+    ARCHIVE_DAMAGED,
     ARCHIVE_ENTRY_DAMAGED,
     ARCHIVE_FOREIGN_FORMAT,
     ARCHIVE_INVENTORY_MISMATCH,
@@ -66,6 +68,11 @@ _UNREADABLE = (
 # PostgreSQL stores no U+0000 in a text, SQLite does: a text holding one would land on one provider
 # and stop the import half-way on the other.
 _NUL = b"\x00"
+# The local header every zip entry starts with (APPNOTE 4.3.7): signature, version needed, flags,
+# compression method, time, date, CRC-32, compressed and uncompressed size, name and extra lengths.
+_LOCAL_HEADER = struct.Struct("<4sHHHHHIIIHH")
+_LOCAL_SIGNATURE = b"PK\x03\x04"
+_ENCRYPTED_FLAG = 0x1
 
 
 class ArchiveRefused(Exception):
@@ -177,11 +184,12 @@ def _row(line: str, *, table: str, chunk: str, number: int) -> dict[str, Any]:
 
 
 def _opened(path: Path) -> zipfile.ZipFile:
-    """The zip, if its first entry is the stored media type of a snapshot."""
+    """The zip, if its first entry is the stored media type of a snapshot. A file that opens as a
+    snapshot and does not read as a zip is a snapshot cut short or damaged, not a foreign file."""
     try:
         archive = zipfile.ZipFile(path)
     except _UNREADABLE as error:
-        raise ArchiveRefused(ARCHIVE_NOT_SNAPSHOT, f"Not a zip archive: {error}") from error
+        raise _unreadable(path, f"the zip does not read ({error})") from error
     entries = archive.infolist()
     first = entries[0] if entries else None
     stored_mimetype = (
@@ -195,8 +203,9 @@ def _opened(path: Path) -> zipfile.ZipFile:
             stored_mimetype
             and _read_whole(archive, MIMETYPE_ENTRY, len(media_type)) == media_type
         )
-    except _UNREADABLE:
-        is_snapshot = False
+    except _UNREADABLE as error:
+        archive.close()
+        raise _unreadable(path, f"its first entry does not read ({error})") from error
     if not is_snapshot:
         archive.close()
         raise ArchiveRefused(
@@ -204,6 +213,39 @@ def _opened(path: Path) -> zipfile.ZipFile:
             f"The first entry is not a stored {MIMETYPE_ENTRY} of {SNAPSHOT_MEDIA_TYPE}",
         )
     return archive
+
+
+def _unreadable(path: Path, reason: str) -> ArchiveRefused:
+    if _opens_as_snapshot(path):
+        return ArchiveRefused(ARCHIVE_DAMAGED, f"The snapshot is damaged or incomplete: {reason}")
+    return ArchiveRefused(ARCHIVE_NOT_SNAPSHOT, f"Not a snapshot: {reason}")
+
+
+def _opens_as_snapshot(path: Path) -> bool:
+    """The file starts with a snapshot's first entry — exactly its media type, stored, neither
+    compressed nor encrypted. Read from the entry's own header, which a file cut short keeps;
+    ``zipfile`` reads the directory, which lies at the end."""
+    name = MIMETYPE_ENTRY.encode("ascii")
+    media_type = SNAPSHOT_MEDIA_TYPE.encode("ascii")
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(_LOCAL_HEADER.size)
+            if len(header) < _LOCAL_HEADER.size:
+                return False
+            (signature, _, flags, method, _, _, _, compressed, size, name_length, extra_length) = (
+                _LOCAL_HEADER.unpack(header)
+            )
+            rest = stream.read(name_length + extra_length + len(media_type))
+    except OSError:
+        return False
+    return (
+        signature == _LOCAL_SIGNATURE
+        and method == zipfile.ZIP_STORED
+        and not flags & _ENCRYPTED_FLAG
+        and compressed == size == len(media_type)
+        and rest[:name_length] == name
+        and rest[name_length + extra_length :] == media_type
+    )
 
 
 def _read_whole(archive: zipfile.ZipFile, name: str, limit: int) -> bytes | None:

@@ -59,7 +59,7 @@ English · [Русский](docs/changelog/ru.md)
 
 - A new "Migration" page under "Settings", above "Server", imports a full urb-research export (`.urbk`): research groups, researches, areas, notes, area searches and sources, together with the web search runs, their results and pages.
 - The file goes up with a progress bar into a temporary folder of the module, past the file storage, and is removed once the import is over.
-- Before the first write the archive is checked whole — its type, format and version, the list of its entries, the size and checksum of each, every row — and a backup of the installation is taken. A foreign or damaged archive is refused with its reason and writes nothing.
+- Before the first write the archive is checked whole — its type, format and version, the list of its entries, the size and checksum of each, every row — and a backup of the installation is taken. A foreign archive is refused as foreign, a damaged or incomplete one — a download or a copy that broke off — as damaged; neither writes anything.
 - Texts land as they are; the codes of rows and the references to them land by their first ten characters, upper case. The old words and long codes quoted in the texts are left to "Error repair".
 - What the installation holds stays: a row with the same code is skipped, a page with the same address is the existing one, and a repeated import changes nothing.
 - A page without material lands as failed for good, with the reason of its last attempt, and an unfinished search lands closed: the background jobs of web search fetch nothing after the import.
@@ -84,6 +84,7 @@ English · [Русский](docs/changelog/ru.md)
 ### Fixed
 
 - `./run.sh stop` stops a `./run.sh dev` session whole — the backend, its `uv` wrapper and Vite — without `--stop-unregistered`.
+- The range and the total under a list group their digits the way the interface language does: `1–100 of 58,348` instead of `1–100 of 58348`.
 
 ## [0.10.16] — 2026-10-28
 

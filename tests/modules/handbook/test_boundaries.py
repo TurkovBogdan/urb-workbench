@@ -1,8 +1,10 @@
 """``handbook`` stands on ``workspace`` alone and carries no agent surface.
 
 The level test (``tests/apps/test_python_layer_boundaries.py``) would let a level-2 module import
-any level-1 one; the handbook is narrower on purpose — it does not use ``notes``, and an import
-from there would be the first step to a handbook page that is a ``notes`` document after all.
+any level-1 one, ``web_search`` included; this one holds the handbook to ``workspace``, so a new
+footing is a decision made here, not a side effect of an import. Task notes — the documents a
+handbook page is not to become — live in ``tasks``, on the handbook's own level, where the level
+test keeps them out by itself.
 """
 
 from __future__ import annotations

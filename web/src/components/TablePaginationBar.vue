@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 
 import { PAGE_SIZES } from '@/constants/pagination'
@@ -28,13 +29,21 @@ const emit = defineEmits<{
 }>()
 
 const { smAndDown } = useDisplay()
+const { locale } = useI18n()
+
+// A long list runs to five figures and more: grouped by the interface language, the range and the
+// total read at a glance — «1–100 из 58 348», «1–100 of 58,348».
+function num(value: number): string {
+  return value.toLocaleString(locale.value)
+}
 
 // "1–50" (or "0" when empty) — the start–end span of the current page.
-const rangeLabel = computed(() =>
-  props.total === 0
-    ? '0'
-    : `${(props.page - 1) * props.pageSize + 1}–${Math.min(props.page * props.pageSize, props.total)}`,
-)
+const rangeLabel = computed(() => {
+  if (props.total === 0) return '0'
+  const first = (props.page - 1) * props.pageSize + 1
+  const last = Math.min(props.page * props.pageSize, props.total)
+  return `${num(first)}–${num(last)}`
+})
 </script>
 
 <template>
@@ -44,7 +53,7 @@ const rangeLabel = computed(() =>
     <VDivider v-if="divider" />
     <div class="pagination-bar">
     <span class="mono pagination-bar__count">
-      {{ rangeLabel }} {{ $t('common.pagination.of') }} {{ total }}
+      {{ rangeLabel }} {{ $t('common.pagination.of') }} {{ num(total) }}
     </span>
     <VSelect
       :model-value="pageSize"

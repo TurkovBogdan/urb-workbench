@@ -17,7 +17,7 @@ import { useSearchesStore } from '../stores/searches.store'
 import { STATUS_COLOR, useFetchErrorLabels } from '../labels'
 import type { PageFetchRow } from '../api'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { fetchErrorText } = useFetchErrorLabels()
 const route = useRoute()
 const store = usePageDetailStore()
@@ -112,7 +112,7 @@ watch(
               {{ t('web_search.page.field.fetched_at') }}: {{ fmtDateTime(store.page.fetched_at) }}
             </span>
             <span v-if="store.page.body_size !== null" class="meta-item">
-              {{ t('web_search.page.field.size', { n: store.page.body_size.toLocaleString() }) }}
+              {{ t('web_search.page.field.size', { n: store.page.body_size.toLocaleString(locale) }) }}
             </span>
             <span v-if="store.page.revision > 1" class="meta-item">
               {{ t('web_search.page.field.revision', { n: store.page.revision }) }}

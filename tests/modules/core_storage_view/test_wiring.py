@@ -34,8 +34,10 @@ def test_the_module_comes_after_the_storage_and_its_upload_and_before_the_data_m
     assert names.index("core_storage_view") < names.index("workspace")
 
 
-def test_the_assembled_app_serves_the_route_under_the_storage_zone_and_takes_nothing_in():
-    app = create_app(modules=build_modules(), config=Config())
+def test_the_assembled_app_serves_the_route_under_the_storage_zone_and_takes_nothing_in(
+    assembly_config: Config,
+):
+    app = create_app(modules=build_modules(), config=assembly_config)
 
     view = [
         (route.path, method)

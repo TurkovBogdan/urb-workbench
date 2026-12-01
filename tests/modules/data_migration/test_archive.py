@@ -17,6 +17,7 @@ import pytest
 from src.modules.data_migration import archive as archive_module
 from src.modules.data_migration import errors
 from src.modules.data_migration.archive import ArchiveRefused, SnapshotReader
+from src.modules.data_migration.constants import SNAPSHOT_MEDIA_TYPE
 from src.modules.data_migration.runs import checked_snapshot
 from src.modules.data_migration.tables import TABLES
 
@@ -40,6 +41,18 @@ def _written(tmp_path: Path, change: Callable[[Build], Any] | None = None, **opt
 
 def _row(build: Build, table: str, index: int = 0) -> dict[str, Any]:
     return build.rows[table][index]
+
+
+def _cut(path: Path, keep: int) -> Path:
+    """The first ``keep`` bytes of the archive, as a broken-off download or copy leaves it."""
+    cut = path.with_name(f"cut-{path.name}")
+    cut.write_bytes(path.read_bytes()[:keep])
+    return cut
+
+
+def _second_entry(path: Path) -> int:
+    """Where the entry after the type entry begins: the type entry ends right before it."""
+    return path.read_bytes().find(b"PK\x03\x04", 1)
 
 
 def test_the_world_passes_and_its_rows_read_back_whole(tmp_path):
@@ -77,6 +90,68 @@ def test_a_row_is_cut_on_a_line_feed_alone(tmp_path):
 def test_a_file_that_is_no_zip_is_refused(tmp_path):
     path = tmp_path / "snapshot.urbk"
     path.write_bytes(b"PK\x03\x04 not really a zip")
+
+    assert _refusal(path).code == errors.ARCHIVE_NOT_SNAPSHOT
+
+
+@pytest.mark.parametrize(
+    "keep",
+    [_second_entry, lambda path: path.stat().st_size // 2, lambda path: path.stat().st_size - 1],
+    ids=["right-after-the-type-entry", "half-way", "one-byte-short"],
+)
+def test_a_snapshot_cut_short_is_refused_as_damaged_not_foreign(tmp_path, keep):
+    """A broken-off download keeps the snapshot's first entry and loses the zip's directory at the
+    end: the file is a snapshot, damaged or incomplete, not one of another kind."""
+    path = _written(tmp_path)
+
+    refusal = _refusal(_cut(path, keep(path)))
+
+    assert (refusal.code, refusal.params) == (errors.ARCHIVE_DAMAGED, {})
+
+
+def test_a_file_cut_inside_its_type_entry_is_not_told_from_a_foreign_one(tmp_path):
+    """Short of the whole type entry, nothing tells a snapshot's beginning from another file's."""
+    path = _written(tmp_path)
+
+    assert _refusal(_cut(path, _second_entry(path) - 1)).code == errors.ARCHIVE_NOT_SNAPSHOT
+
+
+def test_an_archive_of_another_kind_cut_short_stays_foreign(tmp_path):
+    path = tmp_path / "task.urbk"
+    with zipfile.ZipFile(path, "w") as other:
+        other.writestr(zipfile.ZipInfo("mimetype"), b"application/vnd.uroboros.task+zip")
+        other.writestr("manifest.json", json.dumps({"format": "uroboros.task", "pad": "x" * 4096}))
+
+    assert _refusal(_cut(path, path.stat().st_size // 2)).code == errors.ARCHIVE_NOT_SNAPSHOT
+
+
+def test_a_type_that_only_begins_like_the_snapshot_s_cut_short_stays_foreign(tmp_path):
+    path = _written(tmp_path, breakage=Breakage(media_type=f"{SNAPSHOT_MEDIA_TYPE};version=2"))
+
+    assert _refusal(_cut(path, path.stat().st_size // 2)).code == errors.ARCHIVE_NOT_SNAPSHOT
+
+
+def _with_the_type_entry_crc_broken(data: bytes) -> bytes:
+    """The archive with the CRC-32 its directory keeps for the type entry flipped: ``zipfile``
+    checks a read against the directory, so the entry no longer reads."""
+    broken = bytearray(data)
+    broken[broken.find(b"PK\x01\x02") + 16] ^= 0xFF
+    return bytes(broken)
+
+
+def test_a_snapshot_whose_type_entry_does_not_read_is_refused_as_damaged(tmp_path):
+    path = _written(tmp_path)
+    path.write_bytes(_with_the_type_entry_crc_broken(path.read_bytes()))
+
+    assert _refusal(path).code == errors.ARCHIVE_DAMAGED
+
+
+def test_a_snapshot_behind_a_preamble_is_told_by_its_first_bytes(tmp_path):
+    """``zipfile`` finds a zip behind bytes put before it, while a file that does not read is told
+    by its first bytes: a snapshot behind a preamble whose type entry does not read is refused as
+    foreign. urb-research writes no preamble."""
+    path = _written(tmp_path)
+    path.write_bytes(_with_the_type_entry_crc_broken(b"preamble" + path.read_bytes()))
 
     assert _refusal(path).code == errors.ARCHIVE_NOT_SNAPSHOT
 
@@ -140,10 +215,11 @@ def test_an_encrypted_entry_is_refused_as_damaged(tmp_path):
 
 
 def test_a_name_flagged_utf8_that_is_not_is_refused_not_failed(tmp_path):
+    """The zip's directory does not read, and the file opens as a snapshot: damaged, not foreign."""
     path = _written(tmp_path, breakage=Breakage(extra_entries={"pages/é.md": b"planted"}))
     path.write_bytes(path.read_bytes().replace("pages/é.md".encode(), b"pages/\xff\xfe.md"))
 
-    assert _refusal(path).code == errors.ARCHIVE_NOT_SNAPSHOT
+    assert _refusal(path).code == errors.ARCHIVE_DAMAGED
 
 
 def test_an_entry_written_twice_is_refused(tmp_path):

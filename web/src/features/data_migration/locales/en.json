@@ -51,6 +51,7 @@
     },
     "archive": {
       "not_snapshot": "This is not a urb-research export: the archive does not open with the type of a full export.",
+      "damaged": "The urb-research export is damaged or incomplete: the archive does not read to its end. Copy or download the file again.",
       "manifest_invalid": "The archive's inventory cannot be read or lacks what is needed: {field}.",
       "foreign_format": "An archive of another format: {format}.",
       "newer_format": "The export is of format {version}, and the installation reads format {supported}. Update the installation.",

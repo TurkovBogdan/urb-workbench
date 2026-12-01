@@ -191,6 +191,43 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(skip_pg)
 
 
+# ── The file storage: no test leaves it pointed into the checkout ────────────
+# Building the app points the process-wide storage layout at the config's folder, and the
+# checkout's ``.env`` names the stand's own (``runtime/dev/storage``): a layout left there sends the
+# files of a later test of the process into the stand. The test that set it is the one named: the
+# layout it found is kept, and its own is judged once every fixture is torn down — a
+# ``monkeypatch`` puts the layout back only then. The one found is put back before the error, so
+# the tests after it do not write into the stand either.
+
+_LAYOUT_FOUND = pytest.StashKey[object]()
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item):
+    from src.modules.core_storage import layout
+
+    item.stash[_LAYOUT_FOUND] = layout._layout
+    return (yield)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_teardown(item, nextitem):
+    result = yield
+    from src.modules.core_storage import layout
+
+    found = item.stash.get(_LAYOUT_FOUND, None)
+    left = layout._layout
+    set_here = left is not found
+    in_the_checkout = left is not None and left.root.resolve().is_relative_to(_PROJECT_ROOT)
+    if set_here and in_the_checkout:
+        layout._layout = found
+        raise AssertionError(
+            f"the test left the file storage layout on {left.root}: build the app with the "
+            "`assembly_config` fixture, or patch `layout._layout` with `monkeypatch`"
+        )
+    return result
+
+
 # ── Heavy tier isolation: one database per test ──────────────────────────────
 
 _DISPOSABLE_DATABASE_PREFIX = "urb_test_"
@@ -310,22 +347,35 @@ def config() -> Config:
 
 
 @pytest.fixture
-def code_words(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def assembly_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Config:
+    """A config to build the whole app with: what the build sets process-wide is the test's own and
+    comes back after it.
+
+    ``configure()`` of ``core_storage`` points the file storage at the config's folder, and the
+    checkout's ``.env`` names the stand's own: this config keeps it inside the test's folder, and
+    the layout the test found is put back. The build registers every code word in ``core_lookup``,
+    whose registry is process-wide too: the test gets a registry of its own.
+    """
+    from src.modules.core_lookup import registry
+    from src.modules.core_storage import layout
+
+    monkeypatch.setattr(registry, "_BY_WORD", {})
+    monkeypatch.setattr(layout, "_layout", layout._layout)
+    return Config(storage_path=str(tmp_path / "configured-storage"))
+
+
+@pytest.fixture
+def code_words(assembly_config: Config) -> None:
     """Every code word of the installation in ``core_lookup``, registered the way the app does it —
-    by each module's ``configure()`` — into a registry of the test's own.
+    by each module's ``configure()`` — into a registry of the test's own (``assembly_config``).
 
     The agent surface and the transfer archives read a code's word in the lookup, and its registry
-    is process-wide: a type one test registers would reach the next. ``configure()`` also points
-    the file storage at the config's folder, and the checkout's ``.env`` names the stand's own; the
-    config here keeps it inside the test's folder.
+    is process-wide: a type one test registers would reach the next.
     """
     from fastapi import FastAPI
 
     from src.apps.app.modules import build_modules
-    from src.modules.core_lookup import registry
 
-    monkeypatch.setattr(registry, "_BY_WORD", {})
-    configured = Config(storage_path=str(tmp_path / "configured-storage"))
     app = FastAPI()
     for module in build_modules():
-        module.configure(app, configured)
+        module.configure(app, assembly_config)

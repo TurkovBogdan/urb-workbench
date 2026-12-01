@@ -1,10 +1,11 @@
 """The ``workbench`` module — everything the agent sees, and nothing the data needs.
 
 **Level 3.** Two surfaces sit on one set of data, and they are split by level: a domain module
-(``workspace``, ``notes``, ``tasks``) owns its rows, its rules — what may and may not happen to
-them (``rules.py``) — and the person's HTTP API; this module owns what the agent sees: tool names
-and arguments, answers, refusal texts, the server instructions, the skills. It imports the
-modules below, they never import it — ``tests/apps/test_python_layer_boundaries.py`` holds that.
+(``workspace``, ``web_search``, ``tasks``, ``handbook``, ``research``) owns its rows, its rules —
+what may and may not happen to them (``rules.py``) — and the person's HTTP API; this module owns
+what the agent sees: tool names and arguments, answers, refusal texts, the server instructions,
+the skills. It imports the modules below, they never import it —
+``tests/apps/test_python_layer_boundaries.py`` holds that.
 
 A new domain arrives here with its own tools and its own handlers for the shared methods
 (``content_*``, ``delete``, ``interface_open``, the workspace fence) — registered by code prefix,
