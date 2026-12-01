@@ -12,9 +12,8 @@
 // When the import is over, the server removes the file.
 import { computed, onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { IconInfoCircle, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-vue'
+import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-vue'
 
-import Callout from '@/components/Callout.vue'
 import TransferDropZone from '@/components/transfer/TransferDropZone.vue'
 import { sizeText } from '@/components/transfer/types'
 import PageHeader from '@/layout/components/PageHeader.vue'
@@ -55,7 +54,6 @@ const uploading = ref<{ name: string; size: number; percent: number } | null>(nu
 const uploadError = ref<string | null>(null)
 const runError = ref<string | null>(null)
 const runCode = ref('')
-const backup = ref<string | null>(null)
 const archive = ref<ArchiveInfo | null>(null)
 const plan = ref<PlannedTable[]>([])
 const counts = ref(new Map<string, TableCount>())
@@ -139,7 +137,6 @@ async function chooseAnother() {
 
 function resetRun() {
   runCode.value = ''
-  backup.value = null
   archive.value = null
   plan.value = []
   counts.value = new Map()
@@ -156,7 +153,6 @@ async function start() {
   try {
     const answer = await startRun(upload.value.upload_id, { report: false })
     runCode.value = answer.code
-    backup.value = answer.backup
     archive.value = answer.archive
     plan.value = answer.tables
     phase.value = 'running'
@@ -194,124 +190,131 @@ const startLabel = computed(() => {
 
 <template>
   <PageLayout>
-    <PageHeader :title="t('data_migration.page.title')" :description="t('data_migration.page.description')">
-      <template #actions>
-        <VBtn v-if="phase === 'running'" variant="outlined" :prepend-icon="IconPlayerStop" @click="stopRun">
-          {{ t('data_migration.action.stop') }}
-        </VBtn>
-        <VBtn
-          color="primary"
-          variant="flat"
-          :prepend-icon="IconPlayerPlay"
-          :loading="busy"
-          :disabled="!canStart"
-          @click="start"
-        >
-          {{ startLabel }}
-        </VBtn>
-      </template>
-    </PageHeader>
+    <PageHeader :title="t('data_migration.page.title')" :description="t('data_migration.page.description')" />
 
-    <div class="migration">
-      <Callout :icon="IconInfoCircle" :title="t('data_migration.panel.title')">
-        {{ t('data_migration.panel.text') }}
-      </Callout>
-
-      <template v-if="!upload && !busy">
-        <div v-if="uploading" class="migration__upload">
-          <div class="migration__file">{{ uploading.name }} · {{ sizeText(uploading.size, locale) }}</div>
-          <VProgressLinear :model-value="uploading.percent" color="primary" height="6" rounded />
-          <div class="migration__note">{{ t('common.transfer.step.upload', { percent: uploading.percent }) }}</div>
-        </div>
-        <TransferDropZone
-          v-else
-          :extension="EXTENSION"
-          :lead="t('data_migration.drop_lead')"
-          @file="onFile"
-        />
-        <VAlert v-if="uploadError" type="error" variant="tonal" density="compact">{{ uploadError }}</VAlert>
-      </template>
-
-      <div v-if="upload" class="migration__passport">
-        <div class="migration__file">{{ upload.file_name }} · {{ sizeText(upload.size, locale) }}</div>
-        <VBtn variant="text" size="small" :disabled="busy" @click="chooseAnother">
-          {{ t('common.transfer.another_file') }}
-        </VBtn>
-      </div>
-
-      <div v-if="archive" class="migration__archive">
-        {{
-          t('data_migration.archive', {
-            at: fmtDateTime(archive.created_at),
-            version: archive.app_version,
-            install: archive.install_id,
-          })
-        }}
-      </div>
-
-      <div v-if="tables.length" class="migration__counters">
-        <div v-for="row in tables" :key="row.table" class="counter">
-          <div class="counter__label">{{ tableLabel(row.table) }}</div>
-          <div class="counter__total">{{ num(row.total) }}</div>
-          <!-- A table is counted once a piece of it has come back: before that, and for the tables
-               a stopped or refused import never reached, a word rather than a zero. -->
-          <div v-if="row.count" class="counter__done">
-            <span>{{ t('data_migration.counter.added', { n: num(row.count.added) }) }}</span>
-            <span v-if="row.count.skipped">
-              {{ t('data_migration.counter.skipped', { n: num(row.count.skipped) }) }}
-            </span>
-            <span v-if="row.count.missing" class="counter__missing">
-              {{ t('data_migration.counter.missing', { n: num(row.count.missing) }) }}
-            </span>
-            <span v-if="row.count.dangling" class="counter__missing">
-              {{ t('data_migration.counter.dangling', { n: num(row.count.dangling) }) }}
-            </span>
+    <VCard variant="outlined" rounded="lg" class="migration">
+      <VCardTitle class="text-h6">{{ t('data_migration.import.title') }}</VCardTitle>
+      <p class="migration__description">{{ t('data_migration.import.description') }}</p>
+      <VDivider />
+      <VCardText class="migration__body">
+        <template v-if="!upload && !busy">
+          <div v-if="uploading" class="migration__upload">
+            <div class="migration__file">{{ uploading.name }} · {{ sizeText(uploading.size, locale) }}</div>
+            <VProgressLinear :model-value="uploading.percent" color="primary" height="6" rounded />
+            <div class="migration__note">{{ t('common.transfer.step.upload', { percent: uploading.percent }) }}</div>
           </div>
-          <div v-else class="counter__done">{{ t('data_migration.counter.not_reached') }}</div>
-        </div>
-      </div>
+          <TransferDropZone
+            v-else
+            :extension="EXTENSION"
+            :lead="t('data_migration.drop_lead')"
+            @file="onFile"
+          />
+          <VAlert v-if="uploadError" type="error" variant="tonal" density="compact">{{ uploadError }}</VAlert>
+        </template>
 
-      <div v-if="phase !== 'idle' && phase !== 'uploading' && phase !== 'ready'" class="migration__run">
-        <VProgressLinear
-          v-if="busy"
-          :model-value="progress"
-          :indeterminate="phase === 'starting'"
-          color="primary"
-          height="6"
-          rounded
-        />
-        <div class="migration__status" :class="`migration__status--${phase}`">
-          <template v-if="phase === 'starting'">{{ t('data_migration.status.starting') }}</template>
-          <template v-else-if="phase === 'failed'">{{ runError }}</template>
-          <template v-else>
-            {{
-              t(`data_migration.status.${phase}`, {
-                done: num(processedRows),
-                total: num(totalRows),
-                added: num(total('added')),
-                skipped: num(total('skipped')),
-                missing: num(total('missing')),
-              })
-            }}
-          </template>
+        <div v-if="upload" class="migration__passport">
+          <div class="migration__file">{{ upload.file_name }} · {{ sizeText(upload.size, locale) }}</div>
+          <div class="migration__actions">
+            <VBtn
+              color="primary"
+              variant="flat"
+              :prepend-icon="IconPlayerPlay"
+              :loading="busy"
+              :disabled="!canStart"
+              @click="start"
+            >
+              {{ startLabel }}
+            </VBtn>
+            <VBtn v-if="phase === 'running'" variant="outlined" :prepend-icon="IconPlayerStop" @click="stopRun">
+              {{ t('data_migration.action.stop') }}
+            </VBtn>
+            <VBtn variant="outlined" :disabled="busy" @click="chooseAnother">
+              {{ t('common.transfer.another_file') }}
+            </VBtn>
+          </div>
         </div>
-        <div v-if="phase === 'failed' && processedRows" class="migration__note">
-          {{ t('data_migration.status.partial', { done: num(processedRows), added: num(total('added')) }) }}
+
+        <div v-if="archive" class="migration__archive">
+          {{
+            t('data_migration.archive', {
+              at: fmtDateTime(archive.created_at),
+              version: archive.app_version,
+            })
+          }}
         </div>
-        <div v-if="backup" class="migration__note">
-          {{ t('data_migration.backup') }} <span class="migration__mono">{{ backup }}</span>
+
+        <div v-if="tables.length" class="migration__counters">
+          <div v-for="row in tables" :key="row.table" class="counter">
+            <div class="counter__label">{{ tableLabel(row.table) }}</div>
+            <div class="counter__total">{{ num(row.total) }}</div>
+            <!-- A table is counted once a piece of it has come back: before that, and for the tables
+                 a stopped or refused import never reached, a word rather than a zero. -->
+            <div v-if="row.count" class="counter__done">
+              <span>{{ t('data_migration.counter.added', { n: num(row.count.added) }) }}</span>
+              <span v-if="row.count.skipped">
+                {{ t('data_migration.counter.skipped', { n: num(row.count.skipped) }) }}
+              </span>
+              <span v-if="row.count.missing" class="counter__missing">
+                {{ t('data_migration.counter.missing', { n: num(row.count.missing) }) }}
+              </span>
+              <span v-if="row.count.dangling" class="counter__missing">
+                {{ t('data_migration.counter.dangling', { n: num(row.count.dangling) }) }}
+              </span>
+            </div>
+            <div v-else class="counter__done">{{ t('data_migration.counter.not_reached') }}</div>
+          </div>
         </div>
-      </div>
-    </div>
+
+        <div v-if="phase !== 'idle' && phase !== 'uploading' && phase !== 'ready'" class="migration__run">
+          <VProgressLinear
+            v-if="busy"
+            :model-value="progress"
+            :indeterminate="phase === 'starting'"
+            color="primary"
+            height="6"
+            rounded
+          />
+          <div class="migration__status" :class="`migration__status--${phase}`">
+            <template v-if="phase === 'starting'">{{ t('data_migration.status.starting') }}</template>
+            <template v-else-if="phase === 'failed'">{{ runError }}</template>
+            <template v-else>
+              {{
+                t(`data_migration.status.${phase}`, {
+                  done: num(processedRows),
+                  total: num(totalRows),
+                  added: num(total('added')),
+                  skipped: num(total('skipped')),
+                  missing: num(total('missing')),
+                })
+              }}
+            </template>
+          </div>
+          <div v-if="phase === 'failed' && processedRows" class="migration__note">
+            {{ t('data_migration.status.partial', { done: num(processedRows), added: num(total('added')) }) }}
+          </div>
+        </div>
+      </VCardText>
+    </VCard>
   </PageLayout>
 </template>
 
 <style scoped>
 .migration {
+  max-width: 1100px;
+}
+
+.migration__description {
+  margin: 0;
+  padding: 0 16px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.migration__body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 1100px;
 }
 
 .migration__upload,
@@ -323,14 +326,19 @@ const startLabel = computed(() => {
 
 .migration__passport {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.migration__actions {
+  display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 8px;
 }
 
 .migration__file {
   font-size: 14px;
-  font-weight: 600;
   color: var(--text);
   word-break: break-all;
 }
@@ -393,13 +401,5 @@ const startLabel = computed(() => {
 .migration__note {
   font-size: 12px;
   color: var(--text-muted);
-}
-
-/* A path reads as an identifier, without the accent the document's `code` carries. */
-.migration__mono {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text);
-  word-break: break-all;
 }
 </style>
