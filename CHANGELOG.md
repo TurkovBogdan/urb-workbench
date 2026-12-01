@@ -74,7 +74,7 @@ English · [Русский](docs/changelog/ru.md)
 
 - The menu is regrouped. "Tasks", "Handbook", "Research" and "Web search" come first; then "Application", the former "About": "MCP servers", the settings pages gathered into a "Settings" group that opens like a spoiler, and "Version and update". The tasks' "Groups" is now "Task groups", with the same icon as "Research groups".
 - The home page shows a card for every group of the product — tasks, handbooks, research, web search and the application — with a short description and links to its pages.
-- The bridge `--mcp-stdio` without a server code still opens `workbench`, so existing client entries keep working; the research server takes `--mcp-stdio=research`. The "MCP servers" page suggests `urb-workbench-research` for it and pins the code in both entries.
+- The bridge `--mcp-stdio` without a server code still opens `workbench`, so existing client entries keep working; the research server takes `--mcp-stdio=research`. The "MCP servers" page suggests `urb-research` for it — the name the research registry had before it moved into the workbench — and pins the code in both entries.
 - An agent connected through the bridge `--mcp-stdio` now receives the server's instructions — the research pipeline, the rules of reviewing and citing sources, the workspace binding — and the application's version instead of the MCP library's.
 - Dependencies are updated to their latest versions: fastmcp 4 on the MCP Python SDK 2 (the `2026-07-28` protocol; clients of earlier versions keep working), FastAPI 0.165, Starlette 1.10, Uvicorn 0.54, websockets 17, SQLAlchemy 2.1, Alembic 1.20, pydantic 2.14, cryptography 50 and the rest. MCP clients connected before the update reconnect: their bridges keep running the old code.
 - The codex module is now `handbook`, and its codes are `HANDBOOK@` instead of `CODEX@`: the tables, the addresses (`/handbook/…` in the interface), the settings and the change feed carry the new name. The update moves every handbook, page, mount and file binding into the new tables and drops the old ones. The interface calls the section "Handbook" instead of "Knowledge base".
@@ -91,6 +91,7 @@ English · [Русский](docs/changelog/ru.md)
 - The range and the total under a list group their digits the way the interface language does: `1–100 of 58,348` instead of `1–100 of 58348`.
 - Counters over a thousand group their digits the same way — the counters of page sections, such as the sources of a research or an area, the columns of the researches registry, the counts in the dialogs that delete a research or fetch its sources again, "Items found" of a search in a page, the total of the handbook filter and the counters of list rows: `2,614` instead of `2614`.
 - A task, its note and a handbook page open from the lists under the address a pill leads to, with `@` in the code: a list used to open the same page under a second address, with `%40` (`/tasks/task/TASK%40…`).
+- "Check" on the "Version and update" page reaches an origin recorded under a `~/.ssh/config` alias: when SSH refuses, the HTTPS retry asks the host the alias stands for (`ssh -G`), and GitHub's and GitLab's SSH-over-443 hosts are asked on their bare domain. It used to ask `https://<alias>/…` and answer "Could not ask the remote".
 
 ## [0.10.16] — 2026-10-28
 
