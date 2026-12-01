@@ -49,21 +49,23 @@ English · [Русский](docs/changelog/ru.md)
 
 #### Error repair
 
-- A new "Error repair" page under "Settings" brings the entity codes quoted in the texts of every section — tasks, stages, journal entries, notes, handbooks, researches, searches and pages, the trash included — from the old code words to the current ones: `NOTE@` becomes `TASK_NOTE@` or `TASK_JOURNAL@`, `CODEX@` becomes `HANDBOOK@`, `AREA@` becomes `RESEARCH_AREA@`, and so on. Which entity an old word names is decided by where its code lies; a code the installation does not hold stays as it is.
+- A new "Error repair" page under "Settings", right below "Migration", brings the entity codes quoted in the texts of every section — tasks, stages, journal entries, notes, handbooks, researches, searches and pages, the trash included — from the old code words to the current ones: `NOTE@` becomes `TASK_NOTE@` or `TASK_JOURNAL@`, `CODEX@` becomes `HANDBOOK@`, `AREA@` becomes `RESEARCH_AREA@`, and so on. Which entity an old word names is decided by where its code lies; a code the installation does not hold stays as it is.
 - A 22-character code of urb-research is shortened to its first ten under any word, `RESEARCH@` included, when the installation holds them. Text stuck to a code is left as it is.
 - The check starts only by the button and takes a backup of the installation first. The page walks the texts piece by piece with counters of rows and repaired references, and leaving the page stops it after the current piece. A repeated check changes nothing it has repaired.
 - A text that would not fit its field after the repair is left as it is and listed on the page.
+- The page is one card: a one-sentence description, the "Check and repair" button, the counters under it. It shows neither the content version nor the backup's path.
 - The new `content_repair` module keeps the installation's content version: 1, and 2 after a finished check.
 
 #### Migration
 
-- A new "Migration" page under "Settings", above "Server", imports a full urb-research export (`.urbk`): research groups, researches, areas, notes, area searches and sources, together with the web search runs, their results and pages.
+- A new "Migration" page under "Settings", above "Server", imports a full Uroboros.Research export (`.urbk`): research groups, researches, areas, notes, area searches and sources, together with the web search runs, their results and pages.
 - The file goes up with a progress bar into a temporary folder of the module, past the file storage, and is removed once the import is over.
 - Before the first write the archive is checked whole — its type, format and version, the list of its entries, the size and checksum of each, every row — and a backup of the installation is taken. A foreign archive is refused as foreign, a damaged or incomplete one — a download or a copy that broke off — as damaged; neither writes anything.
 - Texts land as they are; the codes of rows and the references to them land by their first ten characters, upper case. The old words and long codes quoted in the texts are left to "Error repair".
 - What the installation holds stays: a row with the same code is skipped, a page with the same address is the existing one, and a repeated import changes nothing.
 - A page without material lands as failed for good, with the reason of its last attempt, and an unfinished search lands closed: the background jobs of web search fetch nothing after the import.
 - The page sends the tables piece by piece with counters of rows added and already there; leaving the page stops the import after the current piece, and starting it again finishes it.
+- The page is one card: a one-sentence description and the drop zone; "Import" and "Choose another file" sit under the chosen file. The line about the export gives its date and the Uroboros.Research version; the backup's path is not shown.
 - The new `data_migration` module does the import; it is called by no other module.
 
 #### Tasks
