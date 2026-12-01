@@ -85,6 +85,8 @@ English · [Русский](docs/changelog/ru.md)
 
 - `./run.sh stop` stops a `./run.sh dev` session whole — the backend, its `uv` wrapper and Vite — without `--stop-unregistered`.
 - The range and the total under a list group their digits the way the interface language does: `1–100 of 58,348` instead of `1–100 of 58348`.
+- Counters over a thousand group their digits the same way — the counters of page sections, such as the sources of a research or an area, the columns of the researches registry, the counts in the dialogs that delete a research or fetch its sources again, "Items found" of a search in a page, the total of the handbook filter and the counters of list rows: `2,614` instead of `2614`.
+- A task, its note and a handbook page open from the lists under the address a pill leads to, with `@` in the code: a list used to open the same page under a second address, with `%40` (`/tasks/task/TASK%40…`).
 
 ## [0.10.16] — 2026-10-28
 

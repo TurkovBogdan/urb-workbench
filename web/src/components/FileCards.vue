@@ -31,6 +31,7 @@ export interface FileCardItem {
  *   Use in tight spaces like a sidebar.
  */
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { IconPaperclip, IconDownload } from '@tabler/icons-vue'
 import { fileIcon, humanSize } from '@/shared/utils/file-icon'
 import { mimeToName } from '@/shared/utils/mime-to-name'
@@ -47,6 +48,11 @@ const props = withDefaults(
 const iconSize = computed(() => (props.variant === 'list' ? 18 : 22))
 
 const items = computed(() => props.files ?? [])
+
+const { locale } = useI18n()
+
+// The header's count, grouped by the interface language as every count of the interface is.
+const countText = computed(() => items.value.length.toLocaleString(locale.value))
 
 type SafetyState = 'safe' | 'warning' | 'untrusted'
 
@@ -72,7 +78,7 @@ function isDownloadable(file: FileCardItem): boolean {
     <div v-if="title" class="fc-head">
       <VIcon :icon="IconPaperclip" size="16" />
       <span>{{ title }}</span>
-      <span class="fc-count">{{ items.length }}</span>
+      <span class="fc-count">{{ countText }}</span>
     </div>
 
     <div class="fc-grid">

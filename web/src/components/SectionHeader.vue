@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import HelpHint from './HelpHint.vue'
 
@@ -34,6 +35,12 @@ const props = withDefaults(defineProps<{
 })
 
 const tag = computed(() => `h${props.level}` as const)
+
+const { locale } = useI18n()
+
+// A section can hold thousands — a research's sources: grouped by the interface language, the
+// count reads at a glance — «2 614», «2,614».
+const countText = computed(() => props.count?.toLocaleString(locale.value))
 </script>
 
 <template>
@@ -51,7 +58,7 @@ const tag = computed(() => `h${props.level}` as const)
         <slot name="title">
           <component :is="tag" class="section-header__title">
             {{ title }}
-            <span v-if="count !== undefined" class="section-header__count">{{ count }}</span>
+            <span v-if="count !== undefined" class="section-header__count">{{ countText }}</span>
             <HelpHint v-if="hint" :text="hint" :tabbable="hintTabbable" />
           </component>
         </slot>

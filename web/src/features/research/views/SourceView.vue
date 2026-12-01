@@ -21,7 +21,7 @@ import { useLiveReload } from '../composables/useLiveReload'
 import { useSourceDetailStore } from '../stores/source-detail.store'
 import { SOURCE_STATUS_COLOR, useFetchErrorLabels } from '../labels'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { fetchErrorText } = useFetchErrorLabels()
 const store = useSourceDetailStore()
 const { reload } = useDetailReload(store.load)
@@ -124,7 +124,7 @@ useDetailRail(() => ({
         value: store.search,
         update: (query: string) => { store.search = query },
         summary: store.searching
-          ? t('research.source.detail.found', { n: store.matchCount })
+          ? t('research.source.detail.found', { n: store.matchCount.toLocaleString(locale.value) })
           : '',
       }
     : undefined,

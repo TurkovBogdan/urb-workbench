@@ -15,6 +15,11 @@ function scan(text) {
   return [...text.matchAll(REF_CODE)].map((match) => [match[1].toUpperCase(), match[2]])
 }
 
+/** A feature's module, imported by the scenario that reads it: one gone fails that scenario alone. */
+function feature(path) {
+  return import(new URL(`../../web/src/features/${path}`, import.meta.url).href)
+}
+
 const scenarios = {
   every_backend_type_is_in_the_vocabulary() {
     assert.deepEqual(
@@ -142,6 +147,23 @@ const scenarios = {
     for (const type of ['TASK_STAGE', 'TASK_JOURNAL', 'TASK_NOTE', 'FILE', 'IMAGE']) {
       assert.equal(refPath(`${type}@${HASH}`), null, `${type} waits for its preview`)
     }
+  },
+
+  // A list and a pill open one page under one address: an encoded `@` would be a second one, with
+  // `%40` in the address bar. A task's note is led to by its preview, which the backend builds.
+  async a_list_leads_where_a_pill_leads() {
+    const { taskPath, taskNotePath } = await feature('tasks/paths.ts')
+    const { handbookNodePath } = await feature('handbook/paths.ts')
+    const { searchPath, pagePath } = await feature('web_search/paths.ts')
+
+    assert.equal(taskPath(`TASK@${HASH}`), refPath(`TASK@${HASH}`))
+    assert.equal(handbookNodePath(`HANDBOOK@${HASH}`), refPath(`HANDBOOK@${HASH}`))
+    assert.equal(searchPath(`WEB_SEARCH@${HASH}`), refPath(`WEB_SEARCH@${HASH}`))
+    assert.equal(pagePath(`WEB_PAGE@${HASH}`), refPath(`WEB_PAGE@${HASH}`))
+    assert.equal(
+      taskNotePath(`TASK@${HASH}`, `TASK_NOTE@${HASH}`),
+      `/tasks/task/TASK@${HASH}/note/TASK_NOTE@${HASH}`,
+    )
   },
 
   only_a_file_opens_outside_the_app() {

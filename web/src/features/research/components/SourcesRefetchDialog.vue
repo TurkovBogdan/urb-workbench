@@ -26,7 +26,7 @@ const props = defineProps<{ level: SourcesLevel; code: string }>()
 /** Material came — the section should read its sources again. */
 const emit = defineEmits<{ done: [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { fetchErrorText } = useFetchErrorLabels()
 
 const plan = ref<UnfetchedPlan | null>(null)
@@ -125,17 +125,20 @@ watch(open, (isOpen) => {
     <template v-else>
       <p class="bulk__summary">
         {{ t('research.doc.bulk.summary', {
-          pages: pages.length,
-          sources: plan?.sources_total ?? 0,
+          pages: pages.length.toLocaleString(locale),
+          sources: (plan?.sources_total ?? 0).toLocaleString(locale),
         }) }}
       </p>
 
       <div v-if="settled || running" class="bulk__progress">
         <VProgressLinear :model-value="progress" color="primary" height="6" rounded />
         <div class="bulk__counters">
-          <span>{{ t('research.doc.bulk.progress', { done: settled, total: pages.length }) }}</span>
-          <span class="bulk__counter--ok">{{ t('research.doc.bulk.fetched', { n: fetched }) }}</span>
-          <span class="bulk__counter--bad">{{ t('research.doc.bulk.failed', { n: failed }) }}</span>
+          <span>{{ t('research.doc.bulk.progress', {
+            done: settled.toLocaleString(locale),
+            total: pages.length.toLocaleString(locale),
+          }) }}</span>
+          <span class="bulk__counter--ok">{{ t('research.doc.bulk.fetched', { n: fetched.toLocaleString(locale) }) }}</span>
+          <span class="bulk__counter--bad">{{ t('research.doc.bulk.failed', { n: failed.toLocaleString(locale) }) }}</span>
         </div>
       </div>
 
@@ -151,7 +154,7 @@ watch(open, (isOpen) => {
           <template #append>
             <div class="bulk__mark">
               <span v-if="page.sources > 1" class="bulk__shared">
-                {{ t('research.doc.bulk.shared', { n: page.sources }) }}
+                {{ t('research.doc.bulk.shared', { n: page.sources.toLocaleString(locale) }) }}
               </span>
               <IconCheck
                 v-if="outcomes.get(page.code) === 'fetched'"

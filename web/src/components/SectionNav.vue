@@ -13,6 +13,7 @@ import {
   ref,
   type ComponentPublicInstance,
 } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 export interface NavSection {
   /** The `id` of the section element on the page. */
@@ -25,6 +26,13 @@ export interface NavSection {
 }
 
 const props = defineProps<{ sections: NavSection[] }>()
+
+const { locale } = useI18n()
+
+/** A count as the section's heading writes it: grouped by the interface language. */
+function countText(count: number): string {
+  return count.toLocaleString(locale.value)
+}
 
 // The list is a `TransitionGroup`, so the ref points at a component, while its root node is what's needed.
 const root = ref<ComponentPublicInstance | null>(null)
@@ -122,7 +130,7 @@ onBeforeUnmount(unlisten)
         @click="goTo(section.id)"
       >
         <span class="section-nav__label">{{ section.label }}</span>
-        <span v-if="section.count !== undefined" class="section-nav__count">{{ section.count }}</span>
+        <span v-if="section.count !== undefined" class="section-nav__count">{{ countText(section.count) }}</span>
       </button>
     </TransitionGroup>
   </VCard>
