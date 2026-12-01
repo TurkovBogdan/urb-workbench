@@ -1,4 +1,5 @@
-"""HTTP API of task notes: what the task page does with them — add, open, edit, delete, reorder.
+"""HTTP API of task notes: what the task page does with them — add, open, edit, delete, reorder,
+and take back out of the bin.
 
 Every refusal is checked by the state after it: the page shows what the database holds, and a
 refusal that half-wrote would show a change the person was told did not happen.
@@ -10,7 +11,9 @@ import pytest
 
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import task as task_crud
+from src.modules.tasks.files import FilePlace
 from src.modules.workspace.crud import workspace as workspace_crud
+from tests.modules.tasks.file_support import task_file_attach_bytes
 
 pytestmark = pytest.mark.db
 
@@ -152,3 +155,140 @@ async def test_a_deleted_note_keeps_its_place_below_a_reorder(client, task):
     await note_crud.task_note_restore(gone.code)
 
     assert await _order(task.code) == [b.code, a.code, gone.code]
+
+
+# ── the bin and restore ───────────────────────────────────────────────────────
+
+
+def _codes(*notes) -> list[str]:
+    return [f"TASK_NOTE@{note.code}" for note in notes]
+
+
+async def test_a_restored_note_comes_back_whole_at_its_place_with_its_files(client, storage, task):
+    first = await note_crud.task_note_add(task_code=task.code, title="Первая")
+    note = await note_crud.task_note_add(
+        task_code=task.code, title="Схема", description="Когда открывать", body="# Схема\n\nтекст"
+    )
+    last = await note_crud.task_note_add(task_code=task.code, title="Последняя")
+    attached = await task_file_attach_bytes(
+        task.code, b"schema", filename="schema.txt", place=FilePlace(note_code=note.code)
+    )
+    await client.delete(f"{TASKS}/{task.code}/notes/{note.code}")
+
+    response = await client.post(
+        f"{TASKS}/task@{task.code.lower()}/notes/task_note@{note.code.lower()}/restore"
+    )
+
+    assert response.status_code == 200, response.text
+    restored = response.json()
+    assert (restored["code"], restored["title"], restored["description"], restored["body"]) == (
+        f"TASK_NOTE@{note.code}", "Схема", "Когда открывать", "# Схема\n\nтекст",
+    )
+    assert restored["deleted_at"] is None
+    detail = (await client.get(f"{TASKS}/{task.code}")).json()
+    assert [row["code"] for row in detail["notes"]] == _codes(first, note, last)
+    assert detail["deleted_notes"] == []
+    files = (await client.get(f"{TASKS}/{task.code}/files")).json()
+    assert [(row["code"], row["note_code"]) for row in files] == [
+        (f"FILE@{attached.file_code}", f"TASK_NOTE@{note.code}")
+    ]
+
+
+async def test_the_task_carries_its_bin_in_the_list_s_order(client, task):
+    a, b, c, d = [await note_crud.task_note_add(task_code=task.code, title=t) for t in "АБВГ"]
+    for gone in (d, b):
+        await client.delete(f"{TASKS}/{task.code}/notes/{gone.code}")
+    purged = await note_crud.task_note_add(task_code=task.code, title="Навсегда")
+    await note_crud.task_note_delete(purged.code)
+    await note_crud.task_note_purge(purged.code)
+
+    detail = (await client.get(f"{TASKS}/{task.code}")).json()
+
+    assert [row["code"] for row in detail["notes"]] == _codes(a, c)
+    assert [row["deleted_at"] for row in detail["notes"]] == [None, None]
+    in_bin = detail["deleted_notes"]
+    assert [row["code"] for row in in_bin] == _codes(b, d)
+    assert [row["sort"] for row in in_bin] == [b.sort, d.sort]
+    assert all(row["deleted_at"] for row in in_bin)
+    assert "body" not in in_bin[0]
+
+
+async def test_a_deleted_task_s_note_waits_for_its_task(client, task):
+    note = await note_crud.task_note_add(task_code=task.code, title="Схема", body="текст")
+    await client.delete(f"{TASKS}/{task.code}/notes/{note.code}")
+    await client.delete(f"{TASKS}/{task.code}")
+
+    refused = await client.post(f"{TASKS}/{task.code}/notes/{note.code}/restore")
+
+    assert (refused.status_code, refused.json()["code"]) == (409, "tasks.task.deleted")
+    assert (await note_crud.task_note_get(note.code, include_deleted=True)).deleted_at is not None
+    shown = (await client.get(f"{TASKS}/{task.code}")).json()["deleted_notes"]
+    assert [row["code"] for row in shown] == _codes(note)
+    # The task's restore brings back what left with the task; the note left before it, on its own.
+    assert (await client.post(f"{TASKS}/{task.code}/restore")).status_code == 200
+    assert await _order(task.code) == []
+    restored = await client.post(f"{TASKS}/{task.code}/notes/{note.code}/restore")
+    assert restored.status_code == 200, restored.text
+    assert await _order(task.code) == [note.code]
+
+
+async def test_a_task_deleted_under_a_restore_stops_it(client, task, monkeypatch):
+    """The route checks the task first; a task deleted after that check is caught by the write."""
+    note = await note_crud.task_note_add(task_code=task.code, title="Схема")
+    await note_crud.task_note_delete(note.code)
+    read_note = note_crud.task_note_get
+
+    async def read_then_lose_the_task(code, **options):
+        found = await read_note(code, **options)
+        await task_crud.task_delete(task.code)
+        return found
+
+    monkeypatch.setattr(note_crud, "task_note_get", read_then_lose_the_task)
+
+    response = await client.post(f"{TASKS}/{task.code}/notes/{note.code}/restore")
+
+    assert (response.status_code, response.json()["code"]) == (409, "tasks.task.deleted")
+    assert (await read_note(note.code, include_deleted=True)).deleted_at is not None
+
+
+async def test_a_live_note_is_not_restored(client, task):
+    note = await note_crud.task_note_add(task_code=task.code, title="Схема")
+
+    response = await client.post(f"{TASKS}/{task.code}/notes/{note.code}/restore")
+
+    assert (response.status_code, response.json()["code"]) == (409, "tasks.note.not_deleted")
+    stored = await note_crud.task_note_get(note.code)
+    assert (stored.deleted_at, stored.updated_at) == (None, note.updated_at)
+
+
+async def test_restore_finds_only_a_deleted_note_of_this_task(client, task):
+    other = await task_crud.task_create(workspace_code=task.workspace_code, title="Другая")
+    foreign = await note_crud.task_note_add(task_code=other.code, title="Чужая")
+    await note_crud.task_note_delete(foreign.code)
+    path = f"{TASKS}/{task.code}/notes"
+
+    for response in (
+        await client.post(f"{path}/{foreign.code}/restore"),
+        await client.post(f"{path}/0000000000/restore"),
+    ):
+        assert (response.status_code, response.json()["code"]) == (404, "tasks.note.not_found")
+    missing_task = await client.post(f"{TASKS}/0000000000/notes/{foreign.code}/restore")
+    assert (missing_task.status_code, missing_task.json()["code"]) == (404, "tasks.task.not_found")
+    mixed_up = await client.post(f"{path}/TASK@{foreign.code}/restore")
+    assert mixed_up.status_code == 400
+    assert (await note_crud.task_note_get(foreign.code, include_deleted=True)).deleted_at is not None
+
+
+async def test_a_note_deleted_mid_list_comes_back_below_a_reorder_made_meanwhile(client, task):
+    """Its place is its ``sort``: a reorder of the live notes puts the bin below them, and the bin
+    shows it there — where the restore brings it back."""
+    a, gone, c = [await note_crud.task_note_add(task_code=task.code, title=t) for t in "АБВ"]
+    await client.delete(f"{TASKS}/{task.code}/notes/{gone.code}")
+    await client.put(f"{TASKS}/{task.code}/notes/order", json={"codes": [c.code, a.code]})
+
+    detail = (await client.get(f"{TASKS}/{task.code}")).json()
+    [shown] = detail["deleted_notes"]
+    assert shown["sort"] < min(row["sort"] for row in detail["notes"])
+    await client.post(f"{TASKS}/{task.code}/notes/{gone.code}/restore")
+
+    assert await _order(task.code) == [c.code, a.code, gone.code]

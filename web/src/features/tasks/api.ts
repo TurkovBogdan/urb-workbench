@@ -260,6 +260,8 @@ export interface TaskDetail extends TaskListRow {
   journal: JournalRow[]
   /** The task's notes top to bottom, without their text — the cards under the plan. */
   notes: TaskNoteRow[]
+  /** The task's notes in the bin, in the same order — shown on request, restored from there. */
+  deleted_notes: TaskNoteRow[]
 }
 
 /** A task note in the task's list: what it is, never its text. */
@@ -267,8 +269,12 @@ export interface TaskNoteRow {
   code: string
   title: string
   description: string
+  /** Its place among the task's notes, higher — higher up; a restore brings it back here. */
+  sort: number
   created_at: string
   updated_at: string
+  /** Not null — the note is in the bin. */
+  deleted_at: string | null
 }
 
 /** A task note whole — its page. */
@@ -568,8 +574,14 @@ export async function patchTaskNote(
   return internalApi.patch<TaskNoteDetail>(`${BASE}/tasks/${seg(task)}/notes/${seg(note)}`, body, opts)
 }
 
+/** Soft delete — the note goes to the task's bin; `restoreTaskNote` brings it back. */
 export async function deleteTaskNote(task: string, note: string, opts?: RequestOptions): Promise<void> {
   await internalApi.del<void>(`${BASE}/tasks/${seg(task)}/notes/${seg(note)}`, undefined, opts)
+}
+
+/** Out of the bin, back at its place with its text and files; a deleted task's note waits for it (409). */
+export async function restoreTaskNote(task: string, note: string, opts?: RequestOptions): Promise<TaskNoteDetail> {
+  return internalApi.post<TaskNoteDetail>(`${BASE}/tasks/${seg(task)}/notes/${seg(note)}/restore`, undefined, opts)
 }
 
 /** The whole order, top to bottom: a card in a grid has no single neighbour to name. */

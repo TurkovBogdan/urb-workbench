@@ -4,7 +4,8 @@ A note is the task's own row: its title, description and text, the task it belon
 place among the task's notes. A task of any type keeps notes — a plan is a ``standard`` thing, a
 schema next to a short job is not.
 
-Reads hide logically deleted notes unless ``include_deleted`` is passed.
+Reads hide logically deleted notes unless ``include_deleted`` is passed; a task's bin is read by
+``task_note_list_deleted``, and only a person takes a note out of it (``task_note_restore``).
 
 Over a limit is refused with the numbers, never cut (``text.fit``): the end of a document is where
 its point or its file list sits, and a silent cut takes exactly that. Writes go through the ORM,
@@ -32,9 +33,11 @@ from src.modules.tasks.constants import (
     TASK_CODE_PREFIX,
 )
 from src.modules.tasks.crud.file import task_files_take
+from src.modules.tasks.errors import TASK_DELETED, TaskRuleError
 from src.modules.tasks.file_owner import release_task_files, task_files_lock
 from src.modules.tasks.models.note import TasksNote
 from src.modules.tasks.models.task import TasksTask
+from src.modules.tasks.rules import task_accepts_edits
 from src.modules.tasks.text import fit
 
 
@@ -125,20 +128,35 @@ async def task_note_get(code: str, *, include_deleted: bool = False) -> TasksNot
         return (await s.execute(stmt)).scalar_one_or_none()
 
 
-async def task_note_list(task_code: str) -> list[TasksNote]:
-    """The task's live notes, top to bottom, without ``body`` — the list a task shows.
+async def _notes_in_order(task_code: str, *, in_bin: bool) -> list[TasksNote]:
+    """The task's notes on one side of the bin, top to bottom, without ``body``.
 
     The body stays unloaded and raises on access: a list that quietly pulled every 64K text would
     cost exactly what a list exists to avoid.
     """
+    on_that_side = TasksNote.deleted_at.is_not(None) if in_bin else TasksNote.deleted_at.is_(None)
     stmt = (
         select(TasksNote)
-        .where(TasksNote.task_code == task_code, TasksNote.deleted_at.is_(None))
+        .where(TasksNote.task_code == task_code, on_that_side)
         .order_by(TasksNote.sort.desc(), TasksNote.created_at.asc(), TasksNote.code.asc())
         .options(defer(TasksNote.body, raiseload=True))
     )
     async with session_scope() as s:
         return list((await s.execute(stmt)).scalars().all())
+
+
+async def task_note_list(task_code: str) -> list[TasksNote]:
+    """The task's live notes, top to bottom, without ``body`` — the list a task shows."""
+    return await _notes_in_order(task_code, in_bin=False)
+
+
+async def task_note_list_deleted(task_code: str) -> list[TasksNote]:
+    """The task's notes in the bin, in the list's order and without ``body``.
+
+    The order is the one they come back in: a restore keeps a note's ``sort``, so each one shows
+    where it stood among the live notes.
+    """
+    return await _notes_in_order(task_code, in_bin=True)
 
 
 async def task_note_update(
@@ -187,11 +205,23 @@ async def task_note_delete(code: str) -> bool:
 
 
 async def task_note_restore(code: str) -> bool:
-    """Take a note out of the bin; ``True`` — it was deleted and has been brought back."""
+    """Take a note out of the bin; ``True`` — it was deleted and has been brought back.
+
+    It comes back as it left: its text, its place (``sort``) and its files, which never left the
+    task. A deleted task's note waits for the task — ``TaskRuleError`` ``TASK_DELETED``. The task is
+    read in this transaction: one deleted between a caller's check and this write is caught here.
+    """
     async with write_scope() as s:
         row = await s.get(TasksNote, code)
         if row is None or row.deleted_at is None:
             return False
+        task = await s.get(TasksTask, row.task_code)
+        if task is None or not task_accepts_edits(task):
+            raise TaskRuleError(
+                TASK_DELETED,
+                f"Task {tagged(TASK_CODE_PREFIX, row.task_code)} is deleted — restore it first; "
+                "its note comes back after it.",
+            )
         row.deleted_at = None
     return True
 
@@ -257,6 +287,7 @@ __all__ = [
     "task_note_delete",
     "task_note_get",
     "task_note_list",
+    "task_note_list_deleted",
     "task_note_purge",
     "task_note_put",
     "task_note_reorder",
