@@ -38,6 +38,7 @@ import {
   type TaskDetail,
   type TaskListRow,
 } from '../api'
+import { taskPath } from '../paths'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -91,10 +92,6 @@ useChangeSubscription({
 })
 
 // ── Navigating to a task ──────────────────────────────────────────────────────
-
-function taskPath(code: string): string {
-  return `/tasks/task/${encodeURIComponent(code)}`
-}
 
 // Where the person went from the list. The list sits in KeepAlive and comes back exactly as it was
 // left — the mark on the row tells where the person came back from.
