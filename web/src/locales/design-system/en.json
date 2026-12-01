@@ -1392,7 +1392,7 @@
     },
     "markdown-editor": {
       "editor": "Editing zone",
-      "editorHint": "Type \"/\" for the block menu. An entity code like AREA{'@'}0123456789 becomes a pill as you type or paste it. To the left of a block is the drag handle.",
+      "editorHint": "Type \"/\" for the block menu. An entity code like TASK{'@'}0123456789 becomes a pill as you type or paste it. To the left of a block is the drag handle.",
       "simple": "Simple mode and length limit",
       "simpleHint": "Only paragraph, bold and italic live here: no slash menu, no drag handles, no block constructs — their nodes aren't in the schema. Paste a heading or a list from the clipboard: the text is kept, the formatting is dropped. The counter below counts the stored markdown and turns red past the limit.",
       "table": "Table",
