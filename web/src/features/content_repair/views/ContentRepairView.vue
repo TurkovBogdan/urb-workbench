@@ -8,18 +8,24 @@
 // being taken: under the global KeepAlive the page is not unmounted, so the stop rides
 // `onDeactivated`. The outcome — the counters and the texts left as they were — stays on the page
 // until the next run.
+//
+// The header's button copies the instruction for an agent (`agent-instruction.md`): the same old
+// codes sit in the agent's own files — instructions, memory, skills — and no run reaches them.
 import { computed, onActivated, onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-vue'
+import { IconCheck, IconCopy, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-vue'
 
 import PageHeader from '@/layout/components/PageHeader.vue'
 import PageLayout from '@/layout/templates/PageLayout.vue'
 import { errorText } from '@/api/errorText'
+import { useClipboard } from '@/composables/useClipboard'
 
+import AGENT_INSTRUCTION from '../agent-instruction.md?raw'
 import { getOverview, sendPiece, startRun, type PieceResult, type SkippedText } from '../api'
 import { createPieceRunner, type PieceRunner } from '../runner'
 
 const { t } = useI18n()
+const { copy, isCopied } = useClipboard()
 
 type Phase = 'idle' | 'copying' | 'running' | 'stopped' | 'finished' | 'failed'
 
@@ -128,7 +134,17 @@ function kindLabel(kind: string): string {
     <PageHeader
       :title="t('content_repair.page.title')"
       :description="t('content_repair.page.description')"
-    />
+    >
+      <template #actions>
+        <VBtn variant="text" @click="copy(AGENT_INSTRUCTION)">
+          <template #prepend>
+            <IconCheck v-if="isCopied(AGENT_INSTRUCTION)" :size="16" />
+            <IconCopy v-else :size="16" />
+          </template>
+          {{ t('content_repair.action.agent_instruction') }}
+        </VBtn>
+      </template>
+    </PageHeader>
 
     <VCard variant="outlined" rounded="lg" class="repair">
       <VCardTitle class="text-h6">{{ t('content_repair.check.title') }}</VCardTitle>
