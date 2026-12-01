@@ -1,6 +1,6 @@
 {
   "name": "urb-workbench-web",
-  "version": "0.10.16",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "scripts": {

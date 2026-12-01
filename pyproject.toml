@@ -1,6 +1,6 @@
 [project]
 name = "urb_workbench"
-version = "0.10.16"
+version = "1.0.3"
 requires-python = ">=3.12"
 # Прямых зависимостей ровно столько, сколько импортирует код. Пять из них импорта не имеют
 # и всё равно обязательны: `asyncpg` и `aiosqlite` — драйверы, которые SQLAlchemy поднимает по
@@ -44,7 +44,7 @@ build = [
 [tool.urb_workbench]
 # Дата выпуска, который назван в `[project] version`. Ставится тем же коммитом, что и номер;
 # показывается на странице «О приложении». Стандартного поля под неё в pyproject нет.
-release_date = "2026-10-28"
+release_date = "2026-12-01"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
