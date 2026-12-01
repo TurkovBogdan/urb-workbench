@@ -54,6 +54,7 @@ English · [Русский](docs/changelog/ru.md)
 - The check starts only by the button and takes a backup of the installation first. The page walks the texts piece by piece with counters of rows and repaired references, and leaving the page stops it after the current piece. A repeated check changes nothing it has repaired.
 - A text that would not fit its field after the repair is left as it is and listed on the page.
 - The page is one card: a one-sentence description, the "Check and repair" button, the counters under it. It shows neither the content version nor the backup's path.
+- "Agent instructions" in the page header copies a prompt for an agent: by it the agent brings its own files — instructions, memory, skills — to the new codes, tool names and wording; the check does not reach them.
 - The new `content_repair` module keeps the installation's content version: 1, and 2 after a finished check.
 
 #### Migration
