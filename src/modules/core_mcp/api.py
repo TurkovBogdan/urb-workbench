@@ -28,11 +28,9 @@ from src.core.api import ApiError
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 # A bare server code ("workbench") is indistinguishable from other servers in a client's MCP list,
-# so an entry carries the application's name: the primary server takes it alone, any other one as a
-# suffix to it — ``urb-research`` would read as the parent project of that name, which a client often
-# has connected too.
-_CLIENT_NAME = "urb-workbench"
-_PRIMARY_SERVER = "workbench"
+# so an entry carries the family's prefix. The research registry moved here from urb-research, and
+# its entry keeps the name clients already know it by: ``urb-research``, beside ``urb-workbench``.
+_CLIENT_PREFIX = "urb"
 
 
 class McpToolInfo(BaseModel):
@@ -93,8 +91,8 @@ def _uv_binary() -> str:
 
 
 def _client_server_name(code: str) -> str:
-    """The name of a server's entry in a client: ``urb-workbench``, ``urb-workbench-<code>``."""
-    return _CLIENT_NAME if code == _PRIMARY_SERVER else f"{_CLIENT_NAME}-{code}"
+    """The name of a server's entry in a client: ``urb-<code>`` — ``urb-workbench``, ``urb-research``."""
+    return f"{_CLIENT_PREFIX}-{code}"
 
 
 def _stdio_config(code: str, pin_code: bool, token: str, workspace: str) -> str:

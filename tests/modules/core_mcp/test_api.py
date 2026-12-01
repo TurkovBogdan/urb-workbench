@@ -65,14 +65,14 @@ async def test_with_two_servers_each_entry_is_named_for_the_application_and_pinn
 
     assert {code: (name, args[-1]) for code, (name, args) in entries.items()} == {
         "workbench": ("urb-workbench", "--mcp-stdio=workbench"),
-        "research": ("urb-workbench-research", "--mcp-stdio=research"),
+        "research": ("urb-research", "--mcp-stdio=research"),
     }
 
 
 async def test_a_sole_server_is_not_pinned_and_keeps_its_name():
     [(name, args)] = (await _entries({"research": _RESEARCH})).values()
 
-    assert (name, args[-1]) == ("urb-workbench-research", "--mcp-stdio")
+    assert (name, args[-1]) == ("urb-research", "--mcp-stdio")
 
 
 @pytest.mark.parametrize(

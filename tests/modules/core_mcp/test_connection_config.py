@@ -28,11 +28,11 @@ def test_stdio_config_names_the_server_with_the_brand_not_the_bare_code():
 
 
 @pytest.mark.pure
-def test_another_server_is_named_as_a_suffix_to_the_application():
-    """``urb-research`` is the parent project's name, which a client often has connected too: the
-    research server of this installation is ``urb-workbench-research``."""
-    assert _entry_name("research") == "urb-workbench-research"
-    assert _entry_name("other") == "urb-workbench-other"
+def test_the_research_server_keeps_the_name_of_the_registry_it_took_over():
+    """The research registry moved here from urb-research: its entry is ``urb-research``, not a
+    suffix to the workbench, and any other server is ``urb-<code>`` alike."""
+    assert _entry_name("research") == "urb-research"
+    assert _entry_name("other") == "urb-other"
 
 
 @pytest.mark.pure
