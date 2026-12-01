@@ -439,12 +439,16 @@ async def test_the_command_reports_without_fix_and_removes_with_it(file_install:
     assert not leftover.exists()
 
 
-async def test_the_command_without_the_module_or_a_base_cannot_run(tmp_path: Path, capsys):
+async def test_the_command_without_the_module_or_a_base_cannot_run(
+    tmp_path: Path, capsys, monkeypatch: pytest.MonkeyPatch
+):
     assert await storage_check_command([], Config(), fix=False, hash_bytes=False) == EXIT_UNAVAILABLE
     assert "not one of this application's modules" in capsys.readouterr().err
 
     empty = Config(db_provider="sqlite", db_path=str(tmp_path / "empty.sqlite3"),
                    storage_path=str(tmp_path / "storage"))
     modules = [CoreStorageModule(stores=STORES)]
+    # the command points the process-wide layout at its config's folder before it opens the base
+    monkeypatch.setattr(layout_module, "_layout", layout_module._layout)
     assert await storage_check_command(modules, empty, fix=False, hash_bytes=False) == EXIT_UNAVAILABLE
     assert "could not run" in capsys.readouterr().err
