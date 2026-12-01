@@ -846,9 +846,10 @@ HANDBOOKS = [
                 "title": "Уровни модулей",
                 "description": "Кто кого может импортировать",
                 "body": md("""
-                    1. `workspace`, `notes` — уровень 1, не импортируют прикладные модули.
-                    2. `tasks`, `handbook` — уровень 2.
-                    3. `workbench` — уровень 3, вся поверхность агента.
+                    1. `workspace`, `web_search` — уровень 1, не импортируют прикладные модули.
+                    2. `tasks`, `handbook`, `research` — уровень 2.
+                    3. `workbench`, `data_migration` — уровень 3; `workbench` — поверхность агента.
+                    4. `content_repair` — уровень 4.
 
                     Проверяется тестом `tests/apps/test_python_layer_boundaries.py`.
                 """),
