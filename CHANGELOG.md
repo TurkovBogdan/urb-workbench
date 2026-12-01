@@ -66,6 +66,10 @@ English · [Русский](docs/changelog/ru.md)
 - The page sends the tables piece by piece with counters of rows added and already there; leaving the page stops the import after the current piece, and starting it again finishes it.
 - The new `data_migration` module does the import; it is called by no other module.
 
+#### Tasks
+
+- A deleted task note can be brought back. "Deleted (N)" in the notes section of the task page shows the notes in the trash in their places, and "Restore" in a note's menu returns it with its code, text, place and files. A note of a deleted task comes back only after the task; the agent does not restore notes.
+
 ### Changed
 
 - The menu is regrouped. "Tasks", "Handbook", "Research" and "Web search" come first; then "Application", the former "About": "MCP servers", the settings pages gathered into a "Settings" group that opens like a spoiler, and "Version and update". The tasks' "Groups" is now "Task groups", with the same icon as "Research groups".
