@@ -4,11 +4,10 @@
     "title": "Error repair",
     "description": "References to entities in the texts of every section — brought to the current codes"
   },
-  "panel": {
-    "title": "What the check does",
-    "text": "The system checks every entity, deleted ones too, and repairs the codes quoted in the materials: a reference with an old code word gets the current one. A backup of the installation is taken before the check. It can be run any number of times — a second check does not change what is repaired. Leaving the page stops the check after the current piece."
+  "check": {
+    "title": "Reference repair",
+    "description": "The check replaces outdated codes in references with the current ones in every text of the installation."
   },
-  "version": "Content version: {version}",
   "action": {
     "start": "Check and repair",
     "stop": "Stop"
@@ -18,13 +17,12 @@
     "not_checked": "not checked"
   },
   "status": {
-    "copying": "Taking the backup…",
+    "copying": "Backing up the database…",
     "running": "Processed {done} of {total}, references repaired: {fixed}",
     "stopped": "The check stopped: processed {done} of {total}, references repaired: {fixed}. Run it again to walk the rest.",
     "finished": "Done: processed {done}, references repaired: {fixed}.",
     "partial": "Before it stopped: processed {done}, references repaired: {fixed}."
   },
-  "backup": "Backup:",
   "skipped": {
     "title": "Fields not repaired: {n} — the text would not fit the field",
     "item": "{kind}, field {field}: {length} characters after the repair, the field takes {limit}"
