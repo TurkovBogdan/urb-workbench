@@ -37,6 +37,8 @@ TASK_NOT_DELETED = "tasks.task.not_deleted"
 STAGE_NOT_FOUND = "tasks.stage.not_found"
 JOURNAL_NOT_FOUND = "tasks.journal.not_found"
 NOTE_NOT_FOUND = "tasks.note.not_found"
+NOTE_NOT_DELETED = "tasks.note.not_deleted"
+"""The note is live — there is nothing to restore."""
 FILE_NOT_FOUND = "tasks.file.not_found"
 """The file is not in this task."""
 FILE_ALREADY_ATTACHED = "tasks.file.already_attached"
@@ -81,6 +83,7 @@ __all__ = [
     "GROUP_NOT_FOUND",
     "JOURNAL_ALREADY_RESOLVED",
     "JOURNAL_NOT_FOUND",
+    "NOTE_NOT_DELETED",
     "NOTE_NOT_FOUND",
     "STAGE_EVIDENCE_REQUIRED",
     "STAGE_NOT_FOUND",

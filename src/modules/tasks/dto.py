@@ -171,6 +171,9 @@ class TaskNoteRow(BaseModel):
 
     The text comes with the note's own page (``/tasks/{code}/notes/{note}``): a task with three
     64K documents would otherwise carry them on every open of its page.
+
+    ``sort`` and ``deleted_at`` are for the bin: the page shows a deleted note in the place a
+    restore brings it back to, among the live ones.
     """
 
     model_config = ConfigDict(from_attributes=True)
@@ -178,8 +181,10 @@ class TaskNoteRow(BaseModel):
     code: NoteCode
     title: str
     description: str = ""
+    sort: int = SORT_DEFAULT
     created_at: DatetimeUTCStr
     updated_at: DatetimeUTCStr
+    deleted_at: DatetimeUTCStr | None = None
 
 
 class TaskNoteDetail(TaskNoteRow):
@@ -229,6 +234,10 @@ class TaskDetail(TaskListRow):
     Stages and the journal travel here as well: the task detail is the work screen, and the client
     would make a second request for the plan regardless. A simple task has both lists empty —
     there is simply no one to create them.
+
+    ``notes`` are the live ones; ``deleted_notes`` — the task's bin, which the page shows on
+    request and restores from. It rides here rather than in a request of its own: the page needs
+    its size to offer the bin at all, and it is a handful of rows without their text.
     """
 
     context: str = ""
@@ -243,6 +252,7 @@ class TaskDetail(TaskListRow):
     stages: list[StageRow] = []
     journal: list[JournalRow] = []
     notes: list[TaskNoteRow] = []
+    deleted_notes: list[TaskNoteRow] = []
 
 
 __all__ = [

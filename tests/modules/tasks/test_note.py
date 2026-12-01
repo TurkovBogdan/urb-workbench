@@ -24,6 +24,7 @@ from src.modules.tasks.constants import (
 )
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import task as task_crud
+from src.modules.tasks.errors import TASK_DELETED, TaskRuleError
 from src.modules.tasks.models.note import TasksNote
 
 pytestmark = pytest.mark.db
@@ -141,6 +142,20 @@ async def test_get_hides_a_deleted_note_unless_asked(task):
     assert (await note_crud.task_note_get(note.code, include_deleted=True)).code == note.code
 
 
+async def test_the_bin_lists_the_deleted_notes_in_the_list_s_order_without_their_text(task):
+    a, b, c = [await note_crud.task_note_add(task_code=task.code, title=t, body="текст") for t in "АБВ"]
+    # Deleted bottom first: the bin follows the places, not the order of deletion.
+    for gone in (c, a):
+        await note_crud.task_note_delete(gone.code)
+
+    deleted = await note_crud.task_note_list_deleted(task.code)
+
+    assert [note.code for note in deleted] == [a.code, c.code]
+    assert [note.code for note in await note_crud.task_note_list(task.code)] == [b.code]
+    with pytest.raises(SQLAlchemyError, match="body"):
+        deleted[0].body
+
+
 # ── update ────────────────────────────────────────────────────────────────────
 
 
@@ -214,6 +229,27 @@ async def test_restore_of_a_live_or_missing_note_is_false(task):
 
     assert await note_crud.task_note_restore(note.code) is False
     assert await note_crud.task_note_restore("0000000000") is False
+
+
+async def test_a_restored_note_is_back_at_the_place_it_held(task):
+    a, b, c = [await note_crud.task_note_add(task_code=task.code, title=t) for t in "АБВ"]
+    await note_crud.task_note_delete(b.code)
+
+    await note_crud.task_note_restore(b.code)
+
+    assert [note.code for note in await note_crud.task_note_list(task.code)] == [a.code, b.code, c.code]
+
+
+async def test_restore_refuses_while_the_task_is_deleted_and_writes_nothing(task):
+    note = await note_crud.task_note_add(task_code=task.code, title="Схема")
+    await note_crud.task_note_delete(note.code)
+    await task_crud.task_delete(task.code)
+
+    with pytest.raises(TaskRuleError, match=f"TASK@{task.code}") as refused:
+        await note_crud.task_note_restore(note.code)
+
+    assert refused.value.code == TASK_DELETED
+    assert (await note_crud.task_note_get(note.code, include_deleted=True)).deleted_at is not None
 
 
 # ── final deletion ────────────────────────────────────────────────────────────

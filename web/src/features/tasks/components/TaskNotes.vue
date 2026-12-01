@@ -17,18 +17,27 @@
 //
 // Order is changed by dragging a card by its handle, and saved whole: in a grid a card has no
 // single neighbour to name, so "after which one" is not enough to say where it landed.
+//
+// A deleted note waits in the task's bin. "Deleted (N)" in the header — there only while the bin
+// holds something — shows the bin's notes in their places among the live ones: a restore brings a
+// note back exactly there. A deleted card is muted, wears the trash where the handle stands, and
+// has one action, "Restore". It does not open: its page would only say the note is gone, as a
+// deleted handbook page is not opened either. While the bin is shown the order is not changed — a
+// drop among cards the backend does not count says nothing about where a note goes among the live
+// ones.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useDraggable } from 'vue-draggable-plus'
-import { IconArrowBack, IconArrowForward, IconExternalLink, IconFileText, IconTrash } from '@tabler/icons-vue'
+import { IconArrowBack, IconArrowForward, IconExternalLink, IconFileText, IconRestore, IconTrash } from '@tabler/icons-vue'
 
 import ActionMenu, { type ActionMenuItem } from '@/components/ActionMenu.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DragHandle from '@/components/DragHandle.vue'
 
 import CollectionHeader from './CollectionHeader.vue'
-import { createTaskNote, deleteTaskNote, reorderTaskNotes, type TaskNoteRow } from '../api'
+import { createTaskNote, deleteTaskNote, reorderTaskNotes, restoreTaskNote, type TaskNoteRow } from '../api'
+import { notesInPlace } from '../noteOrder'
 
 /** Duration of the reorder animation — the library's stock FLIP. */
 const ANIMATION_MS = 150
@@ -36,7 +45,9 @@ const ANIMATION_MS = 150
 const props = defineProps<{
   taskCode: string
   notes: TaskNoteRow[]
-  /** The task is deleted: its notes are read, not added, moved or deleted. */
+  /** The task's bin, in the list's order: shown on request, restored from there. */
+  deletedNotes: TaskNoteRow[]
+  /** The task is deleted: its notes are read, not added, moved, deleted or restored. */
   disabled?: boolean
 }>()
 
@@ -55,11 +66,14 @@ const router = useRouter()
 // card is dropped. The save goes out after, and a successful one changes nothing on screen: the
 // screen already shows what was sent. Rendering the task's own list instead made a drop jump —
 // the cards snapped back to the old order, then forward again when the task was re-read.
-// A fresh list from the task (a re-read, the agent's edit) replaces the copy.
+// A fresh list from the task (a re-read, the agent's edit) replaces the copy — with the bin among
+// the live notes while it is shown.
 const grid = ref<HTMLElement | null>(null)
 const items = ref<TaskNoteRow[]>([])
+const withDeleted = ref(false)
+const shown = computed(() => (withDeleted.value ? notesInPlace(props.notes, props.deletedNotes) : props.notes))
 
-watch(() => props.notes, (notes) => { items.value = [...notes] }, { immediate: true })
+watch(shown, (notes) => { items.value = [...notes] }, { immediate: true })
 
 const sortable = useDraggable(grid, items, {
   handle: '.drag-handle',
@@ -77,7 +91,10 @@ const sortable = useDraggable(grid, items, {
   },
 })
 
-watch(() => props.disabled, (off) => { if (off) sortable.pause(); else sortable.resume() }, { immediate: true })
+// Only the full list of a live task is reordered: not a deleted task's, not one with the bin among it.
+const reorderable = computed(() => !props.disabled && !withDeleted.value)
+
+watch(reorderable, (on) => { if (on) sortable.resume(); else sortable.pause() }, { immediate: true })
 
 /** The order on screen goes out as is; only a refused save re-reads the task to show the real one. */
 async function saveOrder(): Promise<void> {
@@ -140,6 +157,26 @@ const confirmText = computed(() =>
   t('tasks.note.delete_confirm.text', { title: removing.value?.title ?? '' }),
 )
 
+// ── Bin ───────────────────────────────────────────────────────────────────────
+// The switch is not remembered: it goes with the bin's last note, restored here or elsewhere, and
+// another task starts with it off — as the files section's switches do.
+watch(() => props.deletedNotes.length, (count) => { if (!count) withDeleted.value = false })
+watch(() => props.taskCode, () => { withDeleted.value = false })
+
+/** A restore needs no question: nothing is lost by it, and the note can go to the bin again. */
+async function restore(note: TaskNoteRow): Promise<void> {
+  try {
+    await restoreTaskNote(props.taskCode, note.code)
+  } finally {
+    emit('changed')
+  }
+}
+
+/** A live card opens its note; a deleted one does not — its menu brings it back. */
+function open(note: TaskNoteRow): void {
+  if (!note.deleted_at) emit('open', note.code)
+}
+
 // ── Menu ──────────────────────────────────────────────────────────────────────
 // The same items in the same order as a task row's menu: the ways to open first, then the rest. The
 // list keeps only whose menu is open, to mark that card while the pointer is on the items.
@@ -162,15 +199,24 @@ function openInNewTab(note: TaskNoteRow): void {
 }
 
 function menuItems(note: TaskNoteRow): ActionMenuItem[] {
+  // A deleted note has one action, and no letter for it, as everywhere "Restore" stands. A deleted
+  // task's note has none: the task comes back first, from its banner.
+  if (note.deleted_at) {
+    if (props.disabled) return []
+    return [{ key: 'restore', icon: IconRestore, label: t('tasks.note.restore'), run: () => void restore(note) }]
+  }
   const menu: ActionMenuItem[] = [
     { key: 'open', icon: IconFileText, label: t('tasks.note.open'), hotkey: 'E', run: () => emit('open', note.code) },
     { key: 'open-tab', icon: IconExternalLink, label: t('tasks.note.open_new_tab'), hotkey: 'T', run: () => openInNewTab(note) },
   ]
   if (props.disabled) return menu
+  menu.push(
+    { key: 'delete', icon: IconTrash, label: t('tasks.note.delete'), danger: true, hotkey: 'D', divider: true, run: () => ask(note) },
+  )
+  if (!reorderable.value) return menu
   // W and S move, as on a task row; in a grid "up" is the place before, "down" the place after.
   const at = items.value.findIndex((candidate) => candidate.code === note.code)
   menu.push(
-    { key: 'delete', icon: IconTrash, label: t('tasks.note.delete'), danger: true, hotkey: 'D', divider: true, run: () => ask(note) },
     { key: 'back', icon: IconArrowBack, label: t('tasks.note.move_back'), hotkey: 'W', divider: true, disabled: at === 0, run: () => shift(note.code, -1) },
     { key: 'forward', icon: IconArrowForward, label: t('tasks.note.move_forward'), hotkey: 'S', disabled: at === items.value.length - 1, run: () => shift(note.code, 1) },
   )
@@ -187,7 +233,18 @@ function menuItems(note: TaskNoteRow): ActionMenuItem[] {
       :adding="adding"
       :empty="!items.length"
       @add="add"
-    />
+    >
+      <template v-if="props.deletedNotes.length" #actions>
+        <VSwitch
+          v-model="withDeleted"
+          :label="t('tasks.note.with_deleted', { count: props.deletedNotes.length })"
+          color="primary"
+          density="compact"
+          hide-details
+          class="task-notes__switch"
+        />
+      </template>
+    </CollectionHeader>
 
     <!-- Always in the markup, empty or not: the sortable is bound to this element once, at mount. -->
     <div ref="grid" class="task-notes" :aria-label="t('tasks.note.list')">
@@ -196,17 +253,24 @@ function menuItems(note: TaskNoteRow): ActionMenuItem[] {
       :key="note.code"
       :data-code="note.code"
       class="task-note drag-row"
-      :class="{ 'task-note--menu': openMenu === note.code }"
+      :class="{ 'task-note--menu': openMenu === note.code, 'task-note--deleted': Boolean(note.deleted_at) }"
       variant="outlined"
       rounded="lg"
-      link
-      @click="emit('open', note.code)"
+      :link="!note.deleted_at"
+      @click="open(note)"
       @contextmenu="menus.get(note.code)?.openAt($event)"
     >
       <div class="task-note__head">
+        <!-- The trash says "deleted" before the muted title is read; it stands in the handle's box,
+             so the title keeps its line. -->
+        <span v-if="note.deleted_at" class="task-note__bin" role="img" :aria-label="t('tasks.note.deleted')">
+          <IconTrash :size="14" :stroke-width="1.6" />
+          <VTooltip activator="parent" location="top">{{ t('tasks.note.deleted') }}</VTooltip>
+        </span>
         <DragHandle
+          v-else
           class="task-note__handle"
-          :class="{ 'task-note__handle--off': props.disabled }"
+          :class="{ 'task-note__handle--off': !reorderable }"
           :label="t('tasks.note.drag')"
           always
           @click.stop
@@ -265,13 +329,42 @@ function menuItems(note: TaskNoteRow): ActionMenuItem[] {
 
 /* The handle leads the title line, centred on its first line — the head aligns to the top, and the
    handle's box is as tall as the title's line with its padding. It is always shown, not only under
-   the pointer: a gap before every title would read as a broken indent. On a deleted task's note,
-   which cannot be moved, it keeps its place unseen, so the title stands where it does elsewhere. */
+   the pointer: a gap before every title would read as a broken indent. Where the notes cannot be
+   moved — a deleted task's, or any while the bin is shown — it keeps its place unseen, so the
+   title stands where it does elsewhere. */
 .task-note__handle--off { visibility: hidden; }
+
+/* The trash of a deleted note takes the handle's box, and the same faint ink. */
+.task-note__bin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 28px;
+  flex: none;
+  color: var(--text-faint);
+}
+
+/* A deleted note is muted as a whole, so it never reads as a live one; under the pointer and with
+   its menu open it is at full strength — reading it does not take restoring it. */
+.task-note--deleted { opacity: 0.55; }
+.task-note--deleted:hover,
+.task-note--deleted.task-note--menu { opacity: 1; }
 
 /* While its menu is open the card stays as it looks under the pointer: the pointer has gone onto
    the items, and only this mark says which note they will act on. */
 .task-note--menu { border-color: var(--gc-ink, var(--accent)); }
+
+/* As the journal's "open only": the switch's 40px box is its touch target, not its look, so the
+   extra height is taken out of the header's flow; off, its label steps back. */
+.task-notes__switch {
+  flex: none;
+  margin-block: -7px;
+}
+
+.task-notes__switch :deep(.v-selection-control:not(.v-selection-control--dirty) .v-label) {
+  opacity: var(--v-medium-emphasis-opacity);
+}
 
 .task-note__head {
   display: flex;
