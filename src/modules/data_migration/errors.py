@@ -14,6 +14,9 @@ BACKUP_REFUSED = "data_migration.backup.refused"
 # The archive refused before the first write — the steps of FORMAT.md, then the rows.
 # Not a zip, or its first entry is not the stored media type of a snapshot.
 ARCHIVE_NOT_SNAPSHOT = "data_migration.archive.not_snapshot"
+# The file opens with a snapshot's first entry, and the zip does not read: cut short — a download
+# or a copy that broke off loses the directory at the end — or damaged.
+ARCHIVE_DAMAGED = "data_migration.archive.damaged"
 # The manifest cannot be read, or lacks what the import reads: a table, a column, a field.
 ARCHIVE_MANIFEST_INVALID = "data_migration.archive.manifest_invalid"
 ARCHIVE_FOREIGN_FORMAT = "data_migration.archive.foreign_format"
@@ -39,6 +42,7 @@ ARCHIVE_CODE_COLLISION = "data_migration.archive.code_collision"
 
 __all__ = [
     "ARCHIVE_CODE_COLLISION",
+    "ARCHIVE_DAMAGED",
     "ARCHIVE_ENTRY_DAMAGED",
     "ARCHIVE_FOREIGN_FORMAT",
     "ARCHIVE_INVENTORY_MISMATCH",

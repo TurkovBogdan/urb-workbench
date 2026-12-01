@@ -117,6 +117,23 @@ async def test_a_refused_archive_is_a_bad_request_with_its_code_and_writes_nothi
     assert _files(uploads_folder) == []
 
 
+async def test_a_snapshot_cut_short_is_refused_as_damaged_and_writes_nothing(
+    client, copies, world_archive, tmp_path, uploads_folder
+):
+    path, _ = world_archive
+    cut = tmp_path / "cut.urbk"
+    cut.write_bytes(path.read_bytes()[: path.stat().st_size // 2])
+    upload = await _upload(client, cut)
+
+    answer = await client.post(f"{BASE}/runs", json={"upload_id": upload["upload_id"]})
+
+    assert answer.status_code == 400
+    assert answer.json()["code"] == errors.ARCHIVE_DAMAGED
+    assert copies.taken == []
+    assert await _count(WebSearchPage) == 0
+    assert _files(uploads_folder) == []
+
+
 async def test_an_inventory_mismatch_answers_with_string_params(client, copies, tmp_path):
     build, _ = snapshots.world()
     breakage = snapshots.Breakage(extra_entries={"pages/planted.md": b"planted"})
