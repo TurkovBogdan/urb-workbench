@@ -8,93 +8,63 @@ English · [Русский](docs/changelog/ru.md)
 
 #### Integrations
 
-- A new "Integrations" page under "Settings": connections to external services — Tavily, Firecrawl, SimpleWebScraper, OpenRouter and xAI — with their keys and balance.
-- Services are grouped into search services, fetching page content and models. A card shows the service's state and balance; "Check" probes the access.
-- A card describes its service in two lines and links to the service's site; SimpleWebScraper links its repository and says it has to be installed separately. The same description heads the connection dialog.
-- A service can have several connections, say direct and through a VPN; the first one is the default. A new connection opens as its own tab, and the first one is named "Primary" at once.
+- A new "Integrations" page under "Settings" holds the connections to Tavily, Firecrawl, SimpleWebScraper, OpenRouter and xAI: keys, balance and an access check.
+- A service can have several connections, say direct and through a VPN; the first one is the default.
 - Keys are stored encrypted with the installation's master key (`SECRETS_KEY`) and never leave the server.
-- The cards appear at once, and each loads its balance and state by itself: a slow service holds only its own card. A key limit and a balance read as one block; a service without limits says "No limits".
-- The new `core_connectors` module holds the connections and the connectors.
 
 #### Web search
 
-- A new "Web search" section. "Searches" runs a search with Tavily, Firecrawl or Grok (xAI) and fetches the pages found as markdown; "Pages" lists every fetched page with its text and its fetch attempts.
-- A new search takes as many links as "Pages per search" in "Modules" says, and the form shows the ceiling the server accepts.
-- Pages are fetched by the primary engine, and what it could not fetch — a blocked, unavailable or empty page — goes to the fallback one. Domain zones keep a site to one of the two.
-- The primary and the fallback engine are chosen in "Modules" among the connections of "Integrations": a service with two connections offers both.
-- A failed attempt names its reason — "Access denied", "Bot protection", "No such page" and others — with the site's HTTP status.
+- A new "Web search" section. "Searches" runs a search with Tavily, Firecrawl or Grok (xAI) and fetches the pages found as markdown; "Pages" shows the text and the fetch attempts of every page.
+- Pages are fetched by the primary engine, and blocked, unavailable and empty ones by the fallback. The engines and their domain zones are chosen in "Modules" among the connections of "Integrations".
+- A failed attempt names its reason and the site's HTTP status. A page that failed for a temporary reason is fetched again on its own: after five minutes, then after a pause twice as long, up to an hour; how many times is "Fetch retries" in "Modules".
+- "Fetch again" fetches a page anew, and "Fetch the missing again" on a search fetches all its pages without text.
 - `WEB_SEARCH@` and `WEB_PAGE@` codes in a text become pills with a preview.
-- A search or a page left unfinished by a stopped server is closed by a background job, with a reason, once its time is up.
-- A page that failed for a temporary reason — a timeout, an unreachable site or engine, a rate limit — is fetched again on its own after a pause: five minutes, then twice as long, up to an hour. How many times is "Fetch retries" in "Modules", once by default. SimpleWebScraper loads a retried page more patiently, until the network goes quiet.
-- "Fetch again" on a page and in the row menu of "Pages" fetches it by hand — by the module settings or through a route you pick; "Fetch the missing again" on a search fetches every page of it that has no text, piece by piece, with counters.
-- A waiting page shows its reason and when it is retried; the attempt of a retry is marked "Retry N".
-- The new `web_search` module holds the searches and the pages.
 
 #### Research
 
-- A new "Research" section. "Researches" lists the researches as a table or as tiles, with a search in their texts, their areas and notes, and the material of their sources; "Research groups" shows the groups researches are filed in as cards with an icon, a colour and a count.
-- A research page shows the description, the text, the areas, the notes and every source; an area — its brief, its result, its searches and sources; a source — its status, relevance, the review note and the fetched material, with a link to the page in "Web search".
-- The agent runs a research through its own MCP server `research`: it opens a research, splits the topic into areas, searches the web for each area, reviews every source found and writes the text citing the sources it kept. Searching and fetching go through "Web search".
-- A search that failed reaches the agent with its reason and does not pass for an empty result; an empty query is refused before anything is sent.
+- A new "Research" section: the researches as a table or tiles, with a search in their texts, areas, notes and source material, and "Research groups".
+- The pages of a research, an area and a source show the text, the areas, the notes and the sources — with status, relevance, review note and fetched material.
+- The agent runs a research through the MCP server `research`: it splits the topic into areas, searches each through "Web search", reviews the sources found and writes the text citing the ones it kept.
+- Errors reach the agent with their reason: a failed search does not pass for an empty result, a research in the trash for an empty list, and a field over its limit is not cut short.
+- Sources without material can be fetched again — one, or all of a research or an area.
+- Deleting moves a research, an area, a search, a note or a group to the trash with everything under it; from "Deleted" they are restored or deleted for good.
+- A research can be saved as PDF. Open pages update by themselves while the agent writes.
 - `RESEARCH@`, `RESEARCH_AREA@`, `RESEARCH_QUERY@`, `RESEARCH_SOURCE@`, `RESEARCH_NOTE@` and `RESEARCH_GROUP@` codes in a text become pills with a preview.
-- Deleting moves a research, an area, a search, a note or a group to the trash together with what is under it. "Deleted" shows what is there; from there it is restored or deleted for good.
-- Sources whose material did not come can be fetched again — one, or all of a research or an area, piece by piece.
-- A source whose page did not come with the search is marked as failed, even if "Web search" will try the page again later. Fetching again takes the text "Web search" already has without downloading it, and a source without text cannot be reviewed.
-- The agent sees why a source's page did not come and when "Web search" tries it again. A research, an area or a search that does not exist or lies in the trash is refused instead of answered with an empty list.
-- A title, a description or a brief longer than its limit is refused with its length and the limit instead of being cut short. A text with a control character is refused too — a line break or a tab in a title, a NUL character anywhere.
-- When the agent rewrites a section of a text, the blank lines before the next heading stay as they were: the same edit made twice leaves the same text.
-- A research can be saved as PDF.
-- Open pages update by themselves while the agent writes.
-- The new `research` module holds the researches; the `research` MCP server sits in the `workbench` module next to the `workbench` one.
 
 #### Error repair
 
-- A new "Error repair" page under "Settings", right below "Migration", brings the entity codes quoted in the texts of every section — tasks, stages, journal entries, notes, handbooks, researches, searches and pages, the trash included — from the old code words to the current ones: `NOTE@` becomes `TASK_NOTE@` or `TASK_JOURNAL@`, `CODEX@` becomes `HANDBOOK@`, `AREA@` becomes `RESEARCH_AREA@`, and so on. Which entity an old word names is decided by where its code lies; a code the installation does not hold stays as it is.
-- A 22-character code of urb-research is shortened to its first ten under any word, `RESEARCH@` included, when the installation holds them. Text stuck to a code is left as it is.
-- The check starts only by the button and takes a backup of the installation first. The page walks the texts piece by piece with counters of rows and repaired references, and leaving the page stops it after the current piece. A repeated check changes nothing it has repaired.
-- A text that would not fit its field after the repair is left as it is and listed on the page.
-- The page is one card: a one-sentence description, the "Check and repair" button, the counters under it. It shows neither the content version nor the backup's path.
-- "Agent instructions" in the page header copies a prompt for an agent: by it the agent brings its own files — instructions, memory, skills — to the new codes, tool names and wording; the check does not reach them.
-- The new `content_repair` module keeps the installation's content version: 1, and 2 after a finished check.
+- A new "Error repair" page under "Settings" brings the codes in the texts of every section, the trash included, from the old words to the current ones: `NOTE@` becomes `TASK_NOTE@` or `TASK_JOURNAL@`, `CODEX@` becomes `HANDBOOK@`, `AREA@` becomes `RESEARCH_AREA@`, and so on. A 22-character urb-research code is shortened to its first ten. A code the installation does not hold stays as it is.
+- The check starts by the button, takes a backup first and walks the texts piece by piece with counters; a repeated check changes nothing it has repaired. A text that would not fit its field after the repair is left as it is and listed on the page.
+- "Agent instructions" copies a prompt by which the agent brings its own files — instructions, memory, skills — to the new codes, tool names and wording.
 
 #### Migration
 
-- A new "Migration" page under "Settings", above "Server", imports a full Uroboros.Research export (`.urbk`): research groups, researches, areas, notes, area searches and sources, together with the web search runs, their results and pages.
-- The file goes up with a progress bar into a temporary folder of the module, past the file storage, and is removed once the import is over.
-- Before the first write the archive is checked whole — its type, format and version, the list of its entries, the size and checksum of each, every row — and a backup of the installation is taken. A foreign archive is refused as foreign, a damaged or incomplete one — a download or a copy that broke off — as damaged; neither writes anything.
-- Texts land as they are; the codes of rows and the references to them land by their first ten characters, upper case. The old words and long codes quoted in the texts are left to "Error repair".
-- What the installation holds stays: a row with the same code is skipped, a page with the same address is the existing one, and a repeated import changes nothing.
-- A page without material lands as failed for good, with the reason of its last attempt, and an unfinished search lands closed: the background jobs of web search fetch nothing after the import.
-- The page sends the tables piece by piece with counters of rows added and already there; leaving the page stops the import after the current piece, and starting it again finishes it.
-- The page is one card: a one-sentence description and the drop zone; "Import" and "Choose another file" sit under the chosen file. The line about the export gives its date and the Uroboros.Research version; the backup's path is not shown.
-- The new `data_migration` module does the import; it is called by no other module.
+- A new "Migration" page under "Settings" imports a full Uroboros.Research export (`.urbk`): groups, researches, areas, notes, searches and sources, together with the web search pages.
+- Before the first write the archive is checked whole and a backup of the installation is taken; a foreign or damaged archive writes nothing.
+- Texts land as they are, row codes by their first ten characters; the old words and long codes in the texts are left to "Error repair". What the installation holds stays: a repeated import changes nothing.
+- The import goes piece by piece with counters; leaving the page stops it, and starting it again finishes it.
 
 #### Tasks
 
-- A deleted task note can be brought back. "Deleted (N)" in the notes section of the task page shows the notes in the trash in their places, and "Restore" in a note's menu returns it with its code, text, place and files. A note of a deleted task comes back only after the task; the agent does not restore notes.
+- A deleted task note can be brought back: "Deleted (N)" in the notes section shows it in its place, and "Restore" returns it with its code, text and files.
 
 ### Changed
 
-- The menu is regrouped. "Tasks", "Handbook", "Research" and "Web search" come first; then "Application", the former "About": "MCP servers", the settings pages gathered into a "Settings" group that opens like a spoiler, and "Version and update". The tasks' "Groups" is now "Task groups", with the same icon as "Research groups".
-- The home page shows a card for every group of the product — tasks, handbooks, research, web search and the application — with a short description and links to its pages.
-- The bridge `--mcp-stdio` without a server code still opens `workbench`, so existing client entries keep working; the research server takes `--mcp-stdio=research`. The "MCP servers" page suggests `urb-research` for it — the name the research registry had before it moved into the workbench — and pins the code in both entries.
-- An agent connected through the bridge `--mcp-stdio` now receives the server's instructions — the research pipeline, the rules of reviewing and citing sources, the workspace binding — and the application's version instead of the MCP library's.
-- Dependencies are updated to their latest versions: fastmcp 4 on the MCP Python SDK 2 (the `2026-07-28` protocol; clients of earlier versions keep working), FastAPI 0.165, Starlette 1.10, Uvicorn 0.54, websockets 17, SQLAlchemy 2.1, Alembic 1.20, pydantic 2.14, cryptography 50 and the rest. MCP clients connected before the update reconnect: their bridges keep running the old code.
-- The codex module is now `handbook`, and its codes are `HANDBOOK@` instead of `CODEX@`: the tables, the addresses (`/handbook/…` in the interface), the settings and the change feed carry the new name. The update moves every handbook, page, mount and file binding into the new tables and drops the old ones. The interface calls the section "Handbook" instead of "Knowledge base".
-- The agent's tools are `handbook_index`, `handbook_get`, `handbook_tree`, `handbook_search`, `handbook_add` and `handbook_update`; the `codex_*` tools and `CODEX@` codes are no longer accepted. MCP clients connected before the update reconnect, and agent instructions that name `codex_*` need updating.
-- The agent edits the root page of a handbook where its mount allows writing: the title, the description and the path segment through `handbook_update`, the rules through `content_*`. Creating, deleting, mounting and ordering handbooks stay the person's.
-- A handbook travels as a `.uhdb` archive; a `.ucdx` archive exported before the update is not imported.
-- `CODEX@` codes already written in texts read as plain text.
-- The codes of a task's parts start with the word of the tasks: `TASK_GROUP@`, `TASK_STAGE@`, `TASK_JOURNAL@` and `TASK_NOTE@`; a task stays `TASK@`. The old words — `TASKGROUP@`, `GROUP@`, `STAGE@`, `JOURNAL@`, `NOTE@`, and the web search's `SEARCH@` and `PAGE@` — are no longer read: in a text they stay plain text, and the agent's tools answer that no such entity exists. MCP clients reconnect to get the new tool descriptions.
-- A task archive (`.utsk`) is of format version 2 now; an archive of version 1, exported before the update, is refused — export it again from an updated installation.
+- The menu is regrouped: "Tasks", "Handbook", "Research", "Web search", then "Application" — "MCP servers", "Settings" and "Version and update". The home page shows a card for every group with links to its pages.
+- The codex module is now `handbook`, and its codes are `HANDBOOK@` instead of `CODEX@`. The update moves every handbook, page, mount and file binding into the new tables and drops the old ones. The interface calls the section "Handbook" instead of "Knowledge base".
+- The agent's tools are `handbook_index`, `handbook_get`, `handbook_tree`, `handbook_search`, `handbook_add` and `handbook_update`; the `codex_*` tools are no longer accepted. The agent edits the root page of a handbook where its mount allows writing.
+- The codes of a task's parts start with the word of the tasks: `TASK_GROUP@`, `TASK_STAGE@`, `TASK_JOURNAL@` and `TASK_NOTE@`; a task stays `TASK@`. The old words — `TASKGROUP@`, `GROUP@`, `STAGE@`, `JOURNAL@`, `NOTE@`, `CODEX@`, `SEARCH@` and `PAGE@` — are no longer read: in a text they are plain text, and the tools answer that no such entity exists.
+- Archives of the old formats are not imported: a handbook travels as `.uhdb` instead of `.ucdx`, a task as `.utsk` of version 2. Export them again from an updated installation.
+- The research server is reached through the bridge `--mcp-stdio=research`, and the "MCP servers" page suggests `urb-research` for it; the bridge without a code still opens `workbench`. Through the bridge the agent now receives the server's instructions and the application's version.
+- Dependencies are updated to their latest versions: fastmcp 4 on the MCP Python SDK 2 (the `2026-07-28` protocol; clients of earlier versions keep working), FastAPI 0.165, SQLAlchemy 2.1, pydantic 2.14 and the rest.
+- After the update reconnect the MCP clients: their bridges keep running the old code. Fix the agent instructions that name `codex_*` and the old codes — "Agent instructions" copies the prompt for that.
 
 ### Fixed
 
-- `./run.sh stop` stops a `./run.sh dev` session whole — the backend, its `uv` wrapper and Vite — without `--stop-unregistered`.
-- The range and the total under a list group their digits the way the interface language does: `1–100 of 58,348` instead of `1–100 of 58348`.
-- Counters over a thousand group their digits the same way — the counters of page sections, such as the sources of a research or an area, the columns of the researches registry, the counts in the dialogs that delete a research or fetch its sources again, "Items found" of a search in a page, the total of the handbook filter and the counters of list rows: `2,614` instead of `2614`.
-- A task, its note and a handbook page open from the lists under the address a pill leads to, with `@` in the code: a list used to open the same page under a second address, with `%40` (`/tasks/task/TASK%40…`).
-- "Check" on the "Version and update" page reaches an origin recorded under a `~/.ssh/config` alias: when SSH refuses, the HTTPS retry asks the host the alias stands for (`ssh -G`), and GitHub's and GitLab's SSH-over-443 hosts are asked on their bare domain. It used to ask `https://<alias>/…` and answer "Could not ask the remote".
+- `./run.sh stop` stops a `./run.sh dev` session whole — the backend, its `uv` wrapper and Vite.
+- Numbers over a thousand in the totals under lists and in counters group their digits the way the interface language does: `1–100 of 58,348`, `2,614`.
+- A task, its note and a handbook page open from the lists under the address a pill leads to — with `@` in the code, not `%40`.
+- "Check" on the "Version and update" page reaches an origin recorded under a `~/.ssh/config` alias: the HTTPS retry asks the host behind the alias. It used to answer "Could not ask the remote".
 
 ## [0.10.16] — 2026-10-28
 
