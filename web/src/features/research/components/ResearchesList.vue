@@ -36,10 +36,15 @@ import {
 
 const props = defineProps<{ emptyText?: string }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const store = useResearchesStore()
 const groupsStore = useGroupsStore()
+
+/** A research's count — its sources run to thousands — grouped by the interface language. */
+function countText(count: number): string {
+  return count.toLocaleString(locale.value)
+}
 
 // Only the registry can be laid out by group: on a group's page every tile is that group's, and a
 // section would repeat the page's title. There the same tiles go in one stream.
@@ -419,26 +424,26 @@ function afterChange() {
           </div>
         </template>
         <template #[`item.area_count`]="{ item }">
-          <span class="count-cell">{{ item.area_count }}</span>
+          <span class="count-cell">{{ countText(item.area_count) }}</span>
         </template>
         <template #[`item.query_count`]="{ item }">
-          <span class="count-cell">{{ item.query_count }}</span>
+          <span class="count-cell">{{ countText(item.query_count) }}</span>
         </template>
         <!-- Sources in one column: the total — what the column sorts by — and after a divider its
              review: kept, filtered and not fetched. Their names live in the tooltips: in the line
              they would compete with the number itself. -->
         <template #[`item.document_count`]="{ item }">
           <span class="sources-cell">
-            <span class="count-cell">{{ item.document_count }}</span>
+            <span class="count-cell">{{ countText(item.document_count) }}</span>
             <span class="sources-cell__divider" aria-hidden="true"></span>
             <span class="count-cell count-cell--kept" :title="t('research.research.col.kept')">
-              {{ item.document_kept }}
+              {{ countText(item.document_kept) }}
             </span>
             <span class="count-cell count-cell--filtered" :title="t('research.research.col.filtered')">
-              {{ item.document_filtered }}
+              {{ countText(item.document_filtered) }}
             </span>
             <span class="count-cell count-cell--error" :title="t('research.research.col.errored')">
-              {{ item.document_error }}
+              {{ countText(item.document_error) }}
             </span>
           </span>
         </template>

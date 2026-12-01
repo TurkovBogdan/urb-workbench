@@ -191,13 +191,14 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(skip_pg)
 
 
-# ── The file storage: no test leaves it pointed into the checkout ────────────
+# ── The file storage: each test leaves the layout as it found it ─────────────
 # Building the app points the process-wide storage layout at the config's folder, and the
 # checkout's ``.env`` names the stand's own (``runtime/dev/storage``): a layout left there sends the
-# files of a later test of the process into the stand. The test that set it is the one named: the
-# layout it found is kept, and its own is judged once every fixture is torn down — a
-# ``monkeypatch`` puts the layout back only then. The one found is put back before the error, so
-# the tests after it do not write into the stand either.
+# files of a later test of the process into the stand, one left on a test's own folder sends them
+# into that test's leftovers. The test that set it is the one named: the layout it found is kept,
+# and the one it leaves is judged once every fixture is torn down — a ``monkeypatch`` puts the
+# layout back only then. The one found is put back before the error, so the tests after it run on
+# it either way.
 
 _LAYOUT_FOUND = pytest.StashKey[object]()
 
@@ -217,13 +218,12 @@ def pytest_runtest_teardown(item, nextitem):
 
     found = item.stash.get(_LAYOUT_FOUND, None)
     left = layout._layout
-    set_here = left is not found
-    in_the_checkout = left is not None and left.root.resolve().is_relative_to(_PROJECT_ROOT)
-    if set_here and in_the_checkout:
+    if left is not found:
         layout._layout = found
         raise AssertionError(
-            f"the test left the file storage layout on {left.root}: build the app with the "
-            "`assembly_config` fixture, or patch `layout._layout` with `monkeypatch`"
+            f"the test left the file storage layout on {getattr(left, 'root', left)}, not on the "
+            "one it found: build the app with the `assembly_config` fixture, or patch "
+            "`layout._layout` with `monkeypatch`"
         )
     return result
 

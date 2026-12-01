@@ -52,7 +52,7 @@ const description = computed(() =>
 )
 
 function fmtNum(n: number): string {
-  return n.toLocaleString(locale.value === 'en' ? 'en-US' : 'ru-RU')
+  return n.toLocaleString(locale.value)
 }
 
 function errRate(t: TaskInfo): number {

@@ -3,8 +3,9 @@
 `web/src/components/markdown/shared/contracts.ts` is what the renderer and the editor must not
 disagree about, and it mirrors the backend lookup's set of types: a type missing here is a code
 the backend can describe and no body can show. Its rules — every type read as itself, a group not
-mistaken for a task, a wrong-length hash left as text, the address the code alone can tell — are
-checked here, plus one pinned flaw (no left word boundary).
+mistaken for a task, a wrong-length hash left as text, the address the code alone can tell, and a
+list leading to the address a pill leads to — are checked here, plus one pinned flaw (no left word
+boundary).
 
 The scenarios live in `web_ref_contracts.mjs` and run under Node against the real file; each is
 its own process. Without Node the tests are skipped.
@@ -24,11 +25,12 @@ pytestmark = pytest.mark.pure
 
 HARNESS = Path(__file__).with_name("web_ref_contracts.mjs")
 WEB_SRC = Path(__file__).parents[2] / "web" / "src"
+FEATURES = WEB_SRC / "features"
 
 # A code as a dictionary quotes it: vue-i18n reads a bare `@` as a linked message, so it is escaped.
 _QUOTED_CODE = re.compile(r"\b([A-Z][A-Z_]*)\{'@'\}[0-9A-Fa-f]{10}(?![0-9A-Za-z])")
-# An address of a web search run or page built in a template literal, and what stands for its code.
-_WEB_SEARCH_ADDRESS = re.compile(r"`/web-search/(?:searches|pages)/\$\{([^}]*)\}")
+# The client of a feature's API: what it sends goes into a request, not into the address bar.
+_API_CLIENT = "api.ts"
 
 
 def _vocabulary() -> set[str]:
@@ -94,18 +96,23 @@ def test_a_code_a_dictionary_quotes_is_one_the_editor_makes_a_pill_of():
     assert not [(path, word) for path, word in quoted if word not in vocabulary]
 
 
-def test_a_web_search_address_carries_the_code_as_it_is():
-    """The backend builds the address of a run and of a page with the code as it is (``search_path``
-    and ``page_path``), and so do the pills (``REF_PATH``). A view that encodes the code opens the
-    same page under a second address, with ``%40`` in place of the ``@``."""
-    built = [
-        (path.relative_to(WEB_SRC).as_posix(), code)
-        for path in sorted(WEB_SRC.rglob("*"))
+def test_only_a_request_to_the_api_encodes_a_code():
+    """The backend builds a page's address with the code as it is (``task_page``, ``page_path``,
+    the handbook's opener), and so do the pills (``REF_PATH``). A view that encodes the code opens
+    the same page under a second address, with ``%40`` in place of the ``@`` — so in a feature only
+    the API client encodes what it sends; where a list leads is ``a_list_leads_where_a_pill_leads``."""
+    encoding = [
+        (path, number)
+        for path in sorted(FEATURES.rglob("*"))
         if path.suffix in (".vue", ".ts")
-        for code in _WEB_SEARCH_ADDRESS.findall(path.read_text(encoding="utf-8"))
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if "encodeURIComponent" in line
+    ]
+    outside_the_api_client = [
+        f"{path.relative_to(WEB_SRC).as_posix()}:{number}"
+        for path, number in encoding
+        if path.name != _API_CLIENT
     ]
 
-    assert not [(path, code) for path, code in built if "encodeURIComponent" in code]
-    assert {"components/markdown/shared/contracts.ts", "features/web_search/paths.ts"} <= {
-        path for path, _ in built
-    }
+    assert any(path.name == _API_CLIENT for path, _ in encoding)
+    assert not outside_the_api_client

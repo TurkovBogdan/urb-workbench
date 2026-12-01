@@ -18,7 +18,7 @@ const open = defineModel<boolean>({ required: true })
 const props = defineProps<{ research: ResearchListRow | null }>()
 const emit = defineEmits<{ deleted: [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const busy = ref(false)
 const error = ref<string | null>(null)
@@ -69,7 +69,7 @@ async function remove() {
 
       <ul v-if="goesAlong.length" class="research-delete__along">
         <li v-for="entry in goesAlong" :key="entry.key">
-          {{ t(`research.research.delete.along.${entry.key}`, { count: entry.count }) }}
+          {{ t(`research.research.delete.along.${entry.key}`, { count: entry.count.toLocaleString(locale) }) }}
         </li>
       </ul>
 

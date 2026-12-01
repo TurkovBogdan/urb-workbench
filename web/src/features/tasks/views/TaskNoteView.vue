@@ -36,6 +36,7 @@ import { getTask, getTaskNote, patchTaskNote, type TaskDetail, type TaskNoteDeta
 import { TASK_DOCUMENT_FEATURES } from '../editor'
 import { taskFileAttach, taskFileEditor, taskFileRefuse } from '../fileAttach'
 import { NOTE_BODY_MAX, NOTE_DESCRIPTION_MAX, NOTE_TITLE_MAX } from '../labels'
+import { taskPath } from '../paths'
 
 /** Silence in a field after which the typed text is sent — the same pause as on the task page. */
 const TYPING_PAUSE = 700
@@ -72,7 +73,7 @@ providePreviewWorkspace(
 )
 // The note's files are the task's: a picture shown full screen is named as the task names it.
 provide(FILE_BINDING_EDITOR, taskFileEditor(() => taskCode.value, () => readonly.value))
-const taskPath = computed(() => `/tasks/task/${encodeURIComponent(taskCode.value)}`)
+const taskAddress = computed(() => taskPath(taskCode.value))
 const printTarget = computed(() => ({
   name: 'tasks-task-note-print',
   params: { code: taskCode.value, note: noteCode.value },
@@ -278,7 +279,7 @@ async function refresh(): Promise<void> {
 
 <template>
   <PageLayout>
-    <PageHeader :title="note?.title || t('tasks.note.page_title')" :back-to="taskPath">
+    <PageHeader :title="note?.title || t('tasks.note.page_title')" :back-to="taskAddress">
       <template v-if="note" #title>
         <InvisibleField
           :model-value="draft.title"
@@ -369,7 +370,7 @@ async function refresh(): Promise<void> {
         <VCard tag="aside" variant="outlined" rounded="lg" class="note-page__side">
           <div class="note-page__field">
             <span class="note-page__label">{{ t('tasks.note.task') }}</span>
-            <RouterLink :to="taskPath" class="note-page__task">{{ task?.title || taskCode }}</RouterLink>
+            <RouterLink :to="taskAddress" class="note-page__task">{{ task?.title || taskCode }}</RouterLink>
           </div>
 
           <!-- Last in the column, as on the task page: appearing, it moves only the card's bottom edge. -->

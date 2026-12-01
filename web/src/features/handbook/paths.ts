@@ -8,9 +8,11 @@ export const HANDBOOK_AVAILABLE = '/handbook/available'
 
 /**
  * The materials editor opened on a handbook or a page — one address for both, they share HANDBOOK@.
+ * The code goes in as it is, as the opener and a pill (`REF_PATH`) put it: an encoded `@` would be a
+ * second address of the same page, `%40` in the address bar.
  */
 export function handbookNodePath(code: string): string {
-  return `${HANDBOOK_MATERIALS}/${encodeURIComponent(code)}`
+  return `${HANDBOOK_MATERIALS}/${code}`
 }
 
 /**

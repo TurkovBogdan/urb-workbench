@@ -22,7 +22,7 @@ import { useDetailReload } from '../composables/useDetailReload'
 import { useLiveReload } from '../composables/useLiveReload'
 import { useAreaDetailStore } from '../stores/area-detail.store'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const store = useAreaDetailStore()
 
@@ -148,7 +148,7 @@ useDetailRail(() => ({
         value: store.search,
         update: (query: string) => { store.search = query },
         summary: store.searching
-          ? t('research.area.detail.found', { n: store.matchCount })
+          ? t('research.area.detail.found', { n: store.matchCount.toLocaleString(locale.value) })
           : '',
       }
     : undefined,
