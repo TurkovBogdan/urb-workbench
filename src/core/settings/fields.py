@@ -6,6 +6,11 @@ Each field describes one user-tunable parameter of a module. A field:
 - validates a value via ``validate(value)``;
 - declares its UI via ``ui_descriptor()``.
 
+A write through the API is checked by ``validate_input`` and the form gets
+``resolved_ui_descriptor`` — both default to the sync pair above. A choice whose options only the
+runtime knows (``ChoiceField.options_provider``) overrides them, so a reload from the DB never
+needs the runtime.
+
 All fields are frozen dataclasses — the schema list is hashable, so fields go into
 a cache without surprises.
 
@@ -18,7 +23,7 @@ from __future__ import annotations
 
 import json
 from abc import ABC, abstractmethod
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any, ClassVar
@@ -78,6 +83,18 @@ class Field(ABC):
     @abstractmethod
     def ui_descriptor(self) -> dict[str, Any]:
         """Field descriptor for the UI."""
+
+    async def validate_input(self, value: Any) -> None:
+        """Check a value being written.
+
+        Stricter than ``validate`` where what is allowed depends on state outside the schema
+        (choice options from the DB): a reload keeps such a value, a write refuses it.
+        """
+        self.validate(value)
+
+    async def resolved_ui_descriptor(self) -> dict[str, Any]:
+        """Field descriptor for the UI, with what is known only at request time."""
+        return self.ui_descriptor()
 
     def is_secret(self) -> bool:
         """A secret (token/password): masked on read, never logged."""
@@ -362,10 +379,17 @@ def _normalize_options(
     return tuple((str(k), str(v)) for k, v in options)
 
 
+OptionsProvider = Callable[[], Awaitable[Sequence[tuple[str, str]]]]
+
+
 @dataclass(frozen=True)
 class ChoiceField(Field):
     default_: str = ""
     options: tuple[tuple[str, str], ...] = ()
+    #: Options only the runtime knows (connections from the DB, say): called when the form is
+    #: shown and on a write. A reload checks such a field's type only — an option gone from the
+    #: DB must not silently reset a person's choice to the default.
+    options_provider: OptionsProvider | None = None
 
     kind: ClassVar[str] = "choice"
 
@@ -389,7 +413,16 @@ class ChoiceField(Field):
     def validate(self, value: Any) -> None:
         if not isinstance(value, str):
             raise ValueError(f"{self.key}: expected str code")
+        if self.options_provider is not None:
+            return
         if value not in {code for code, _ in self.options}:
+            raise ValueError(f"{self.key}: unknown option {value!r}")
+
+    async def validate_input(self, value: Any) -> None:
+        self.validate(value)
+        if self.options_provider is None:
+            return
+        if value not in {code for code, _ in await self._provided_options()}:
             raise ValueError(f"{self.key}: unknown option {value!r}")
 
     def ui_descriptor(self) -> dict[str, Any]:
@@ -397,6 +430,18 @@ class ChoiceField(Field):
             **self._base_ui(),
             "options": [{"code": c, "label": l} for c, l in self.options],
         }
+
+    async def resolved_ui_descriptor(self) -> dict[str, Any]:
+        if self.options_provider is None:
+            return self.ui_descriptor()
+        return {
+            **self._base_ui(),
+            "options": [{"code": c, "label": l} for c, l in await self._provided_options()],
+        }
+
+    async def _provided_options(self) -> tuple[tuple[str, str], ...]:
+        assert self.options_provider is not None
+        return _normalize_options(await self.options_provider())
 
 
 @dataclass(frozen=True)
@@ -508,9 +553,21 @@ class ListField(Field):
                 f"{self.key}: items > max_items ({self.max_items})"
             )
 
+    async def validate_input(self, value: Any) -> None:
+        self.validate(value)
+        assert self.item is not None
+        for x in value:
+            await self.item.validate_input(x)
+
     def ui_descriptor(self) -> dict[str, Any]:
         assert self.item is not None
-        item_desc = self.item.ui_descriptor()
+        return self._list_ui(self.item.ui_descriptor())
+
+    async def resolved_ui_descriptor(self) -> dict[str, Any]:
+        assert self.item is not None
+        return self._list_ui(await self.item.resolved_ui_descriptor())
+
+    def _list_ui(self, item_desc: dict[str, Any]) -> dict[str, Any]:
         # A list item is a value type, not a separate setting: it has no key, label,
         # place in a block or visibility condition of its own.
         for own_field_only in ("key", "label", "description", "default", "group", "visible_when"):
@@ -535,4 +592,5 @@ __all__ = [
     "ChoiceField",
     "MultiChoiceField",
     "ListField",
+    "OptionsProvider",
 ]

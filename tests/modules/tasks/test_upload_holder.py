@@ -1,6 +1,6 @@
 """The person's upload into a task: ``POST /storage/upload?holder=TASK@…`` with the file as the body.
 
-The route is ``core_storage_upload``'s; the holders ``TASK@``, ``NOTE@`` and ``STAGE@`` are this
+The route is ``core_storage_upload``'s; the holders ``TASK@``, ``TASK_NOTE@`` and ``TASK_STAGE@`` are this
 module's (``file_holders.py``), registered as ``TasksModule.configure`` does. The body streams
 into the storage under the name in ``filename``; the title and description ride in the query, the
 place is the holder's code. Every refusal is checked by the state after it — no stored file, no
@@ -159,15 +159,15 @@ async def test_a_file_lands_on_the_note_or_the_stage_it_names(client, task):
     note = await note_crud.task_note_add(task_code=task.code, title="Схема")
     stage = await stage_crud.stage_create(task_code=task.code, title="Сборка")
 
-    on_note = await _upload(client, f"NOTE@{note.code}", b"n", filename="n.txt")
-    on_stage = await _upload(client, f"STAGE@{stage.code}", b"s", filename="s.txt")
+    on_note = await _upload(client, f"TASK_NOTE@{note.code}", b"n", filename="n.txt")
+    on_stage = await _upload(client, f"TASK_STAGE@{stage.code}", b"s", filename="s.txt")
 
     assert on_note.status_code == on_stage.status_code == 201
     assert (on_note.json()["task_code"], on_note.json()["note_code"]) == (
-        f"TASK@{task.code}", f"NOTE@{note.code}"
+        f"TASK@{task.code}", f"TASK_NOTE@{note.code}"
     )
     assert (on_stage.json()["task_code"], on_stage.json()["stage_code"]) == (
-        f"TASK@{task.code}", f"STAGE@{stage.code}"
+        f"TASK@{task.code}", f"TASK_STAGE@{stage.code}"
     )
 
 
@@ -232,12 +232,10 @@ async def test_a_stream_running_past_the_ceiling_is_413_and_nothing_is_stored(
 
 
 async def test_a_deleted_note_is_no_place_and_nothing_is_stored(client, task):
-    from src.modules.notes.crud import note as notes_crud
-
     note = await note_crud.task_note_add(task_code=task.code, title="Удалённая")
-    await notes_crud.note_delete(note.code)
+    await note_crud.task_note_delete(note.code)
 
-    response = await _upload(client, f"NOTE@{note.code}", PNG, filename="x.png")
+    response = await _upload(client, f"TASK_NOTE@{note.code}", PNG, filename="x.png")
 
     assert response.status_code == 400
     assert response.json()["code"] == "tasks.file.foreign_place"
@@ -249,8 +247,8 @@ async def test_a_deleted_note_is_no_place_and_nothing_is_stored(client, task):
     ("holder", "code"),
     [
         ("TASK@0000000000", "tasks.task.not_found"),
-        ("NOTE@0000000000", "tasks.note.not_found"),
-        ("STAGE@0000000000", "tasks.stage.not_found"),
+        ("TASK_NOTE@0000000000", "tasks.note.not_found"),
+        ("TASK_STAGE@0000000000", "tasks.stage.not_found"),
     ],
 )
 async def test_an_unknown_holder_of_this_module_is_404_and_nothing_is_stored(
@@ -272,12 +270,37 @@ async def test_an_unknown_holder_of_this_module_is_404_and_nothing_is_stored(
     assert _spare_files(storage) == []
 
 
+@pytest.mark.parametrize("word", ["NOTE", "STAGE"])
+async def test_a_retired_holder_word_takes_no_file(client, task, storage, word):
+    """A note or a stage quoted under its old word is no holder: nothing is read or stored."""
+    holder = await (
+        note_crud.task_note_add(task_code=task.code, title="Схема")
+        if word == "NOTE"
+        else stage_crud.stage_create(task_code=task.code, title="Сборка")
+    )
+    body = _UnreadBody()
+
+    response = await client.post(
+        UPLOAD,
+        params={"holder": f"{word}@{holder.code}", "filename": "x.png"},
+        content=body,
+        headers={**OWN_PAGE, "Content-Length": "16"},
+    )
+
+    assert body.pulled is False
+    assert response.status_code == 400
+    assert response.json()["code"] == "core_storage_upload.holder.unknown"
+    assert await file_crud.task_file_list(task.code) == []
+    assert await _stored_count() == 0
+    assert _spare_files(storage) == []
+
+
 async def test_a_deleted_task_takes_no_file(client, task):
     note = await note_crud.task_note_add(task_code=task.code, title="Схема")
     await task_crud.task_delete(task.code)
 
     on_task = await _upload(client, f"TASK@{task.code}", PNG, filename="x.png")
-    on_note = await _upload(client, f"NOTE@{note.code}", PNG, filename="x.png")
+    on_note = await _upload(client, f"TASK_NOTE@{note.code}", PNG, filename="x.png")
 
     assert (on_task.status_code, on_task.json()["code"]) == (409, "tasks.task.deleted")
     assert (on_note.status_code, on_note.json()["code"]) == (409, "tasks.task.deleted")

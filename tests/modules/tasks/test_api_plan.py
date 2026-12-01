@@ -17,7 +17,6 @@ from src.modules.tasks.constants import (
     STATUS_DONE,
     TYPE_EXTENDED,
 )
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks.crud import journal as journal_crud
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import stage as stage_crud
@@ -52,7 +51,7 @@ async def test_stage_list_is_scoped_to_its_task(client):
     body = (await client.get(f"{TASKS}/{task.code}/stages")).json()
 
     assert [row["title"] for row in body] == ["Модели"]
-    assert body[0]["code"].startswith("STAGE@")
+    assert body[0]["code"].startswith("TASK_STAGE@")
     assert body[0]["task_code"] == f"TASK@{task.code}"
 
 
@@ -158,7 +157,7 @@ async def test_journal_create_returns_an_open_entry(client):
     assert response.status_code == 201
     body = response.json()
     assert body["resolution"] == ""
-    assert body["code"].startswith("JOURNAL@")
+    assert body["code"].startswith("TASK_JOURNAL@")
 
 
 async def test_journal_create_with_an_unknown_type_is_400(client):
@@ -258,13 +257,13 @@ async def test_task_detail_lists_the_live_notes_in_order_without_their_text(clie
     first = await note_crud.task_note_add(task_code=task.code, title="Схема", body="длинный текст")
     gone = await note_crud.task_note_add(task_code=task.code, title="Черновик")
     second = await note_crud.task_note_add(task_code=task.code, title="Разбор", description="Когда")
-    await notes_crud.note_delete(gone.code)
+    await note_crud.task_note_delete(gone.code)
 
     notes = (await client.get(f"{TASKS}/{task.code}")).json()["notes"]
 
     assert [(n["code"], n["title"]) for n in notes] == [
-        (f"NOTE@{first.code}", "Схема"),
-        (f"NOTE@{second.code}", "Разбор"),
+        (f"TASK_NOTE@{first.code}", "Схема"),
+        (f"TASK_NOTE@{second.code}", "Разбор"),
     ]
     assert notes[1]["description"] == "Когда"
     assert all("body" not in n for n in notes)

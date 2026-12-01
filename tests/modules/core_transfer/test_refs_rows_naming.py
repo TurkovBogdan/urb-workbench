@@ -15,7 +15,7 @@ from src.modules.core_transfer.rows import clip_to_columns, json_to_values, row_
 
 pytestmark = pytest.mark.pure
 
-SCHEME = ReferenceScheme(["TASK", "NOTE", "FILE"], aliases={"IMAGE": "FILE"})
+SCHEME = ReferenceScheme(["TASK", "TASK_NOTE", "FILE"], aliases={"IMAGE": "FILE"})
 
 
 def test_a_rewrite_never_chains():
@@ -29,11 +29,11 @@ def test_a_rewrite_never_chains():
 
 
 def test_the_type_is_part_of_the_key():
-    text = "NOTE@AAAAAAAAAA TASK@AAAAAAAAAA"
+    text = "TASK_NOTE@AAAAAAAAAA TASK@AAAAAAAAAA"
 
-    rewritten, _ = SCHEME.rewrite(text, {("NOTE", "AAAAAAAAAA"): "1111111111"})
+    rewritten, _ = SCHEME.rewrite(text, {("TASK_NOTE", "AAAAAAAAAA"): "1111111111"})
 
-    assert rewritten == "NOTE@1111111111 TASK@AAAAAAAAAA"
+    assert rewritten == "TASK_NOTE@1111111111 TASK@AAAAAAAAAA"
 
 
 def test_a_picture_follows_its_file_and_keeps_its_word():
@@ -49,7 +49,7 @@ def test_a_lower_case_code_is_found_and_written_upper():
     rewritten, _ = SCHEME.rewrite("task@aaaaaaaaaa", {("TASK", "AAAAAAAAAA"): "3333333333"})
 
     assert rewritten == "task@3333333333"
-    assert SCHEME.collect("Note@bbbbbbbbbb") == {("NOTE", "BBBBBBBBBB")}
+    assert SCHEME.collect("Task_Note@bbbbbbbbbb") == {("TASK_NOTE", "BBBBBBBBBB")}
 
 
 def test_a_longer_hash_is_not_a_reference():
@@ -60,9 +60,17 @@ def test_a_longer_hash_is_not_a_reference():
 
 
 def test_a_longer_word_wins_over_its_prefix():
-    scheme = ReferenceScheme(["TASK", "TASKGROUP"])
+    scheme = ReferenceScheme(["TASK", "TASK_GROUP"])
 
-    assert scheme.collect("TASKGROUP@AAAAAAAAAA") == {("TASKGROUP", "AAAAAAAAAA")}
+    assert scheme.collect("TASK_GROUP@AAAAAAAAAA") == {("TASK_GROUP", "AAAAAAAAAA")}
+
+
+def test_a_word_outside_the_scheme_is_no_reference():
+    """A text quoting a retired word carries no reference to move: it is left as written."""
+    text = "NOTE@AAAAAAAAAA and SUBTASK@AAAAAAAAAA"
+
+    assert SCHEME.collect(text) == set()
+    assert SCHEME.rewrite(text, {("TASK_NOTE", "AAAAAAAAAA"): "1111111111"}) == (text, 0)
 
 
 def test_a_row_round_trips_by_its_columns():

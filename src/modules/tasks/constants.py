@@ -18,31 +18,22 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from src.modules.notes.constants import NOTE_CODE_PREFIX as NOTES_CODE_PREFIX
-
 # ── presentation code prefixes (the boundary, NOT storage — see tasks.codes) ──
 # The DB holds a bare hex code; the type word is put on at output and stripped at input.
-# There is no workspace prefix here: that entity belongs to the ``workspace`` module, and its type
-# word is taken from there (``workspace.constants.WORKSPACE_CODE_PREFIX``). A local copy would
-# drift from the original the very day the owner renames its word.
-# A task group is ``TASKGROUP``, not a bare ``GROUP``: an agent connected to several MCP servers
-# meets more than one kind of group, and a code that names its own system is refused as the wrong
-# type instead of being looked up and reported "not found".
-GROUP_CODE_PREFIX = "TASKGROUP"
+# There is no workspace prefix here, nor a file's: those entities belong to the ``workspace`` and
+# ``core_storage`` modules, and their type words are taken from there
+# (``workspace.constants.WORKSPACE_CODE_PREFIX``, ``core_storage.constants.FILE_CODE_PREFIX``). A
+# local copy would drift from the original the very day the owner renames its word.
+# Every entity but the task itself carries the system's word in front of its own: an agent connected
+# to several MCP servers meets more than one kind of group, stage, journal and note, and a bare
+# ``GROUP`` or ``NOTE`` would be taken by the next system that grows one. A code that names its own
+# system is refused as the wrong type instead of being looked up and reported "not found".
+GROUP_CODE_PREFIX = "TASK_GROUP"
 TASK_CODE_PREFIX = "TASK"
-STAGE_CODE_PREFIX = "STAGE"
-JOURNAL_CODE_PREFIX = "JOURNAL"
-# A task note is a document of the ``notes`` module linked to a task; its code is that module's.
-NOTE_CODE_PREFIX = NOTES_CODE_PREFIX
-# A file of ``core_storage``, as it is written in a text and sent to the change feed. The storage
-# hands out bare codes and leaves the type word to its consumers.
-FILE_CODE_PREFIX = "FILE"
-
-# Retired type words still accepted on input, mapped to the current one. Codes already written into
-# task bodies, journals and agents' notes keep resolving; output never uses them.
-# ``NOTE`` is not here although it was the journal's word until 2026-10-09: it now names a task
-# note, and an old journal code is told apart by a lookup (``crud.journal.retired_note_refusal``).
-LEGACY_CODE_PREFIXES = {"GROUP": GROUP_CODE_PREFIX}
+STAGE_CODE_PREFIX = "TASK_STAGE"
+JOURNAL_CODE_PREFIX = "TASK_JOURNAL"
+# A task note — a markdown document written at a task.
+NOTE_CODE_PREFIX = "TASK_NOTE"
 
 # Entity code length in hex characters. The agent retypes the code into every call and pays for it
 # in tokens: 10 characters instead of 22 save ~6.8 tokens per reference. It cannot be shorter — at
@@ -86,6 +77,15 @@ RESOLUTION_MAX = 1024
 # Width of columns holding a value from the vocabularies below (status/priority/type/actor). The
 # longest value is ``in_progress`` (11), with room for a future word or two.
 ENUM_VALUE_MAX = 16
+
+# ── notes of a task ──
+# A note is a document with sections, tables and diagrams, not a field of a form. Over any of these
+# is refused with the numbers, never cut: the end of a document is where its point or its file list
+# sits, and a silent cut takes exactly that.
+NOTE_TITLE_MAX = 128
+# What the note is about and when to open it — the line a reader decides by.
+NOTE_DESCRIPTION_MAX = 512
+NOTE_BODY_MAX = 65536
 
 # ── files of a task ──
 # A file's title in the task (not its name — the name the file came under is the storage's) and
@@ -242,7 +242,6 @@ __all__ = [
     "DESCRIPTION_MAX",
     "ENUM_VALUE_MAX",
     "EVIDENCE_MAX",
-    "FILE_CODE_PREFIX",
     "FILE_DESCRIPTION_MAX",
     "FILE_OWNER_GRACE",
     "FILE_STORE",
@@ -264,7 +263,10 @@ __all__ = [
     "JOURNAL_TYPES_BLOCKING",
     "JOURNAL_TYPES_BY_AGENT",
     "JOURNAL_TYPES_OPENABLE",
+    "NOTE_BODY_MAX",
     "NOTE_CODE_PREFIX",
+    "NOTE_DESCRIPTION_MAX",
+    "NOTE_TITLE_MAX",
     "PLAN_MAX",
     "PRIORITY_BURNING",
     "PRIORITY_FROZEN",

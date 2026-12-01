@@ -3,7 +3,7 @@
 Version: `1.0.0`
 
 The module is what every export and import of an entity between installations has in common. A
-consumer — `tasks` for a task (`.utsk`), `codex` for a codex (`.ucdx`) — declares its archive and
+consumer — `tasks` for a task (`.utsk`), `handbook` for a handbook (`.uhdb`) — declares its archive and
 gets the container that writes and reads it, the references rewritten by a map, the shape of a
 conflict of codes and the check of a person's choices, the files taken into the storage under the
 codes they had, and a place on disk for an upload waiting for its import.
@@ -15,7 +15,7 @@ No tables, no migrations, no routes. It imports `src/core` and `core_storage` on
 | Part | Where | What it does |
 | --- | --- | --- |
 | container | `container.py` — `ArchiveFormat`, `ArchiveWriter`, `ArchiveReader` | a zip whose first entry `mimetype` is stored uncompressed; entries named by the consumer's patterns; the manifest written last with the size and sha256 of every entry. Reading is a ladder: the container, the names, the unpacking limit, the manifest, then every byte against it |
-| manifest | `manifest.py` | format, version (a newer one is refused), archive id, source installation, root entity, counts, inventory, references out of the archive |
+| manifest | `manifest.py` | format, version (only this build's: a newer and an older one are refused), archive id, source installation, root entity, counts, inventory, references out of the archive |
 | rows | `rows.py` | an ORM row ↔ a JSON object by the model's columns; timestamps in the API format; values cut to their columns |
 | references | `refs.py` — `ReferenceScheme` | collects `TYPE@CODE` in a text and rewrites them by `(type, old code) → new code` in one pass; aliases (`IMAGE` → `FILE`) |
 | conflicts | `conflicts.py` | a conflict with its options, the reason an option is missing, the choice it requires of another one, the dates of both sides; `resolve_choices` refuses a conflict left without a valid choice; `plan_token` fingerprints what the person saw |
@@ -30,7 +30,7 @@ No tables, no migrations, no routes. It imports `src/core` and `core_storage` on
   not run inside the consumer's `write_scope`. Rows failed — `release_taken` the owners.
 - Build the plan anew for the apply and compare `plan_token`: the base may have changed while the
   person was choosing.
-- Keep the group-like layout of one installation (a task's group, a codex's mounts) out of the
+- Keep the group-like layout of one installation (a task's group, a handbook's mounts) out of the
   archive; the import asks for it instead.
 
 ## Errors
@@ -40,6 +40,7 @@ No tables, no migrations, no routes. It imports `src/core` and `core_storage` on
 | `transfer_not_archive` | not a zip, or not this format's `mimetype` first |
 | `transfer_foreign_format` | another kind of archive |
 | `transfer_newer_format` | a newer format version |
+| `transfer_older_format` | an older format version |
 | `transfer_manifest_invalid` | no manifest, or an unreadable one |
 | `transfer_entry_not_allowed` | an entry the format never writes |
 | `transfer_inventory_mismatch` | entries differ from the manifest |

@@ -23,6 +23,9 @@ from src.modules.tasks.codes import (
 from src.modules.tasks.constants import (
     GROUP_CODE_PREFIX,
     CODE_LEN,
+    JOURNAL_CODE_PREFIX,
+    NOTE_CODE_PREFIX,
+    STAGE_CODE_PREFIX,
     TASK_CODE_PREFIX,
 )
 # A foreign type word: workspace codes pass through our own boundaries (``workspace`` in endpoint
@@ -52,14 +55,14 @@ def test_bare_code_folds_any_case_to_the_stored_upper_case(value):
 
 @pytest.mark.pure
 def test_strip_prefix_folds_case_too():
-    assert strip_prefix(f"group@{BARE.lower()}") == BARE
+    assert strip_prefix(f"task_group@{BARE.lower()}") == BARE
 
 
 @pytest.mark.pure
 def test_a_foreign_prefix_is_refused_in_any_case():
     """Folding must not let a lower-case foreign type slip past the type check."""
-    with pytest.raises(ValueError, match="TASKGROUP@ reference"):
-        bare_code(f"taskgroup@{BARE}", TASK_CODE_PREFIX)
+    with pytest.raises(ValueError, match="TASK_GROUP@ reference"):
+        bare_code(f"task_group@{BARE}", TASK_CODE_PREFIX)
 
 
 @pytest.mark.pure
@@ -73,7 +76,7 @@ def test_tagged_puts_the_prefix_on_and_strip_takes_it_off():
 def test_strip_prefix_is_idempotent_on_a_bare_code():
     """An internal value crosses the boundary as many times as needed and comes out intact."""
     assert strip_prefix(BARE) == BARE
-    assert strip_prefix(strip_prefix(f"AREA@{BARE}")) == BARE
+    assert strip_prefix(strip_prefix(f"RESEARCH_AREA@{BARE}")) == BARE
 
 
 @pytest.mark.pure
@@ -93,23 +96,26 @@ def test_bare_code_accepts_its_own_prefix_and_the_bare_form(value):
 @pytest.mark.pure
 def test_bare_code_refuses_a_foreign_prefix_by_naming_both_types():
     """A foreign code is a mixed-up argument, not a missing row; the refusal must say so."""
-    with pytest.raises(ValueError, match="TASKGROUP@ reference"):
+    with pytest.raises(ValueError, match="TASK_GROUP@ reference"):
         bare_code(f"{GROUP_CODE_PREFIX}@{BARE}", TASK_CODE_PREFIX)
 
 
 @pytest.mark.pure
-@pytest.mark.parametrize("value", [f"GROUP@{BARE}", f"group@{BARE.lower()}"])
-def test_the_retired_group_prefix_reads_as_the_current_one(value):
-    """``GROUP@`` codes are already quoted in bodies and journals; the rename must not orphan them."""
-    assert code_prefix(value) == GROUP_CODE_PREFIX
-    assert bare_code(value, GROUP_CODE_PREFIX) == BARE
-
-
-@pytest.mark.pure
-def test_the_retired_group_prefix_is_still_refused_where_a_task_is_expected():
-    """The alias widens what a group code may look like, not what a task code may be."""
-    with pytest.raises(ValueError, match="TASKGROUP@ reference"):
-        bare_code(f"GROUP@{BARE}", TASK_CODE_PREFIX)
+@pytest.mark.parametrize(
+    ("retired", "current"),
+    [
+        ("GROUP", GROUP_CODE_PREFIX),
+        ("TASKGROUP", GROUP_CODE_PREFIX),
+        ("STAGE", STAGE_CODE_PREFIX),
+        ("JOURNAL", JOURNAL_CODE_PREFIX),
+        ("NOTE", NOTE_CODE_PREFIX),
+    ],
+)
+def test_a_retired_word_is_not_read_as_the_current_one(retired, current):
+    """The switch is whole: a code under an old word is as foreign as any other word."""
+    assert code_prefix(f"{retired.lower()}@{BARE}") == retired
+    with pytest.raises(ValueError, match=f"{retired}@ reference, but a {current}@ code"):
+        bare_code(f"{retired}@{BARE}", current)
 
 
 @pytest.mark.pure

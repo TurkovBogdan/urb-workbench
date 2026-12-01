@@ -12,8 +12,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.modules.codex.crud import mount as mount_crud
+from src.modules.handbook.crud import mount as mount_crud
 from src.modules.workbench import session
+from src.modules.workbench.codes import known_code
 from src.modules.workbench.dto import AgentWorkspaceBound, AgentWorkspaceRow
 from src.modules.workspace import stats
 from src.modules.workspace.codes import bare_code, tagged
@@ -29,10 +30,10 @@ _BIND_NOTE = (
     "env block of its MCP client config."
 )
 # The answer to the binding is read fresh, which a description or the server instructions are not
-# guaranteed to be — so the way to the codexes is named here, and only where there are some.
-_CODEX_NOTE = (
-    " Codexes mounted here: {count} — the development rules you work by. Read codex_index "
-    "before the work, then open the root of each codex the work touches with codex_get."
+# guaranteed to be — so the way to the handbooks is named here, and only where there are some.
+_HANDBOOK_NOTE = (
+    " Handbooks mounted here: {count} — the development rules you work by. Read handbook_index "
+    "before the work, then open the root of each handbook the work touches with handbook_get."
 )
 
 
@@ -75,13 +76,13 @@ def register(mcp: "FastMCP") -> None:
         The binding belongs to this connection: a second agent working in another workspace does
         not move yours, and yours does not move theirs.
 
-        The answer's `note` says what comes next — among it, whether codexes (development rules)
-        are mounted here and how to read them.
+        The answer's `note` says what comes next — among it, whether handbooks (development
+        rules) are mounted here and how to read them.
 
         Args:
             workspace_code: The workspace to work in — a WORKSPACE@ code from workspaces_list.
         """
-        bare = bare_code(workspace_code, WORKSPACE_CODE_PREFIX) or ""
+        bare = bare_code(known_code(workspace_code), WORKSPACE_CODE_PREFIX) or ""
         row = await workspace_crud.workspace_get(bare)
         if row is None:
             raise ValueError(
@@ -95,7 +96,7 @@ def register(mcp: "FastMCP") -> None:
         counted = await stats.counts_for([row.code])
         note = _BIND_NOTE.replace("this code", str(tagged(WORKSPACE_CODE_PREFIX, row.code)))
         if mounted := len(await mount_crud.mount_list(row.code)):
-            note += _CODEX_NOTE.format(count=mounted)
+            note += _HANDBOOK_NOTE.format(count=mounted)
         return AgentWorkspaceBound(
             code=row.code,
             title=row.title,

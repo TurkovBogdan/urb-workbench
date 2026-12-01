@@ -5,7 +5,7 @@ a name nobody can forge. The name is the upload's id, not what the browser sent:
 string never gets into a path. The browser's name is kept beside it, to show on the plan.
 
 Each consumer has its own folder (``tmp/transfer/<consumer>/``): an upload of a task archive is
-not found by the codex's routes.
+not found by the handbook's routes.
 """
 
 from __future__ import annotations

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
+from fastapi.routing import iter_route_contexts
 
 from src.apps.app.modules import build_modules
 from src.core.app_factory import create_app
@@ -37,10 +38,12 @@ def test_the_module_comes_after_the_storage_and_before_the_serving_and_the_data_
     assert names.index("core_storage_upload") < names.index("tasks")
 
 
-def test_the_assembled_app_takes_uploads_at_one_address_and_nowhere_else():
-    app = create_app(modules=build_modules(), config=Config())
+def test_the_assembled_app_takes_uploads_at_one_address_and_nowhere_else(assembly_config: Config):
+    app = create_app(modules=build_modules(), config=assembly_config)
 
-    routes = {(route.path, method) for route in app.routes for method in getattr(route, "methods", ())}
+    routes = {
+        (route.path, method) for route in iter_route_contexts(app.routes) for method in route.methods or ()
+    }
     assert ("/storage/upload", "POST") in routes
     assert ("/storage/upload", "PUT") in routes
     # An import's archive is not a stored file: it waits in ``tmp/transfer`` for its plan, and its
@@ -48,9 +51,12 @@ def test_the_assembled_app_takes_uploads_at_one_address_and_nowhere_else():
     # named here one by one, so that any other upload address still fails this test.
     transfer = {
         f"/internal/{zone}/transfer/{step}"
-        for zone in ("workbench", "codex")
+        for zone in ("workbench", "handbook")
         for step in ("upload", "{upload_id}/analyze", "{upload_id}/apply")
     }
+    # The urb-research snapshot of a data migration waits in the same temporary area until its
+    # import is over, and its rows are written into tables, never into the storage.
+    transfer.add("/internal/data-migration/uploads")
     uploads = sorted(
         path for path, method in routes if method in ("POST", "PUT") and "upload" in path and path not in transfer
     )

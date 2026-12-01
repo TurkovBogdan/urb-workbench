@@ -12,8 +12,8 @@ import pytest
 from fastapi import FastAPI
 from fastmcp.exceptions import ToolError
 
-from src.modules.codex.crud import codex as codex_crud
-from src.modules.codex.crud import mount as mount_crud
+from src.modules.handbook.crud import handbook as handbook_crud
+from src.modules.handbook.crud import mount as mount_crud
 from src.modules.tasks import TasksModule
 from src.modules.tasks.crud import group as group_crud
 from src.modules.tasks.crud import task as task_crud
@@ -79,27 +79,27 @@ async def test_use_tells_how_long_the_choice_lasts(call, workspace):
     assert f"WORKSPACE@{workspace.code}" in bound["note"]
 
 
-async def test_use_names_the_way_to_the_codexes_mounted_there(call, workspace):
-    """The binding is the one answer every session reads — it says codexes are there to read."""
-    python = await codex_crud.codex_create(segment="python", title="Python")
-    vue = await codex_crud.codex_create(segment="vue", title="Vue")
-    off = await codex_crud.codex_create(segment="sql", title="SQL")
-    for codex in (python, vue, off):
-        await mount_crud.mount_add(codex.code, workspace.code)
+async def test_use_names_the_way_to_the_handbooks_mounted_there(call, workspace):
+    """The binding is the one answer every session reads — it says handbooks are there to read."""
+    python = await handbook_crud.handbook_create(segment="python", title="Python")
+    vue = await handbook_crud.handbook_create(segment="vue", title="Vue")
+    off = await handbook_crud.handbook_create(segment="sql", title="SQL")
+    for handbook in (python, vue, off):
+        await mount_crud.mount_add(handbook.code, workspace.code)
     await mount_crud.mount_remove(off.code, workspace.code)
 
     note = (await call("workspace_use", workspace_code=workspace.code))["note"]
 
-    assert "Codexes mounted here: 2" in note
-    assert "codex_index" in note and "codex_get" in note
+    assert "Handbooks mounted here: 2" in note
+    assert "handbook_index" in note and "handbook_get" in note
 
 
-async def test_use_is_silent_about_codexes_where_none_is_mounted(call, workspace):
-    await codex_crud.codex_create(segment="python", title="Python")
+async def test_use_is_silent_about_handbooks_where_none_is_mounted(call, workspace):
+    await handbook_crud.handbook_create(segment="python", title="Python")
 
     note = (await call("workspace_use", workspace_code=workspace.code))["note"]
 
-    assert "codex" not in note.casefold()
+    assert "handbook" not in note.casefold()
 
 
 async def test_use_refuses_a_workspace_that_is_not_there(call, db):
@@ -120,7 +120,7 @@ async def test_bound_tool_takes_no_workspace_argument(mcp):
     """The argument is absent from the SCHEMA, not just the code: else the model invents it."""
     tools = {tool.name: tool for tool in await mcp.list_tools()}
 
-    assert "workspace" not in str(tools["groups_list"].inputSchema.get("properties", {}))
+    assert "workspace" not in str(tools["groups_list"].input_schema.get("properties", {}))
 
 
 async def test_groups_come_from_the_bound_workspace_only(call, workspace):
@@ -175,7 +175,7 @@ async def test_no_agent_dto_leaks_its_prose_into_the_schema(mcp):
     can notice: no functional test turns red over an extra description.
     """
     for tool in await mcp.list_tools():
-        schema = tool.outputSchema or {}
+        schema = tool.output_schema or {}
         assert "description" not in schema, f"{tool.name}: the response DTO carries a docstring"
         for name, nested in (schema.get("$defs") or {}).items():
             assert "description" not in nested, f"{tool.name}/{name}: a nested DTO has a docstring"

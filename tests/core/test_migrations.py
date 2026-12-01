@@ -159,11 +159,25 @@ def _module_of(path: str) -> str:
     return "core"
 
 
+# A module that took over another module's chain keeps those revisions in its own folder: the old
+# root stays a root there, and a merge revision joins both chains into one head.
+_ABSORBED_ROOTS = {"tasks": {"ntm_001_notes"}}
+
+
+def _parents(revision) -> tuple[str, ...]:
+    """The revisions one stands on — two for a merge."""
+    down = revision.down_revision
+    if down is None:
+        return ()
+    return tuple(down) if isinstance(down, (list, tuple)) else (down,)
+
+
 @pytest.mark.pure
 def test_every_module_chain_is_linear_with_single_head():
     """Each module's revisions form ONE linear chain: a single root
     (down_revision=None), a single head, no forks; and every revision id equals
-    its filename stem and fits alembic_version's varchar(32)."""
+    its filename stem and fits alembic_version's varchar(32). A chain the module
+    absorbed (``_ABSORBED_ROOTS``) brings its own root, joined by a merge revision."""
     script = _full_script()
 
     by_module: dict[str, list] = {}
@@ -174,13 +188,15 @@ def test_every_module_chain_is_linear_with_single_head():
 
     for module, revs in by_module.items():
         ids = {r.revision for r in revs}
-        roots = [r for r in revs if r.down_revision is None]
+        roots = {r.revision for r in revs if r.down_revision is None}
+        absorbed = _ABSORBED_ROOTS.get(module, set())
+        own_roots = roots - absorbed
         # in-module parent links only (down_revision never crosses modules)
-        parents = [r.down_revision for r in revs if r.down_revision is not None]
-        children_of = [p for p in parents if p in ids]
+        children_of = [parent for r in revs for parent in _parents(r) if parent in ids]
         heads = ids - set(children_of)
 
-        assert len(roots) == 1, f"{module}: expected 1 root, got {[r.revision for r in roots]}"
+        assert absorbed <= roots, f"{module}: absorbed roots missing: {sorted(absorbed - roots)}"
+        assert len(own_roots) == 1, f"{module}: expected 1 root, got {sorted(own_roots)}"
         assert len(heads) == 1, f"{module}: expected 1 head, got {heads}"
         # no fork: no revision is the parent of two siblings
         assert len(children_of) == len(set(children_of)), f"{module}: forked chain"

@@ -13,7 +13,8 @@ The "nothing runs at rest" model: the MCP client launches this process over stdi
 2. Opens the system browser on the SPA home page — only when the backend was actually
    brought up (if the server was already alive, the page is already open; no spamming
    a second tab).
-3. Acts as a stdio ↔ HTTP-MCP backend bridge (``fastmcp`` proxy): calls go to
+3. Acts as a stdio ↔ HTTP-MCP backend bridge (``fastmcp`` proxy), once one handshake has shown
+   that the backend's MCP server takes this bridge: calls go to
    ``/mcp/<code>`` on the live server and come back to the client. Every such call carries
    a header with THIS conversation's identifier — the backend uses it to tell one agent
    session from another and keeps the active workspace keyed by it
@@ -29,6 +30,7 @@ does not pull in the fork (like the rest of the MCP infra).
 
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 import webbrowser
@@ -55,6 +57,11 @@ _LOG = get_logger("mcp")
 # agent's conversation to its parent's.
 _SESSION_ID_ENV = ("CLAUDE_CODE_SESSION_ID",)
 
+# The server a connection that names none opens when several are mounted. Every client config
+# issued while ``workbench`` was the only server carries a bare ``--mcp-stdio``, and a second server
+# must not leave those clients unable to connect.
+_PRIMARY_SERVER = "workbench"
+
 
 def _use_file_only_logging(config: Config) -> None:
     """The shim logs to a file only: stdout carries the MCP protocol, echoing there breaks JSONRPC.
@@ -78,7 +85,8 @@ def _use_file_only_logging(config: Config) -> None:
 
 
 def _resolve_code(config: Config) -> str:
-    """Code of the mounted MCP server: from the setting, or the only one among the modules."""
+    """Code of the proxied MCP server: the setting; else the only one the modules mount; else, of
+    several, ``workbench``. Several without it is a refusal — any other pick would be a guess."""
     if config.mcp_stdio_code:
         return config.mcp_stdio_code
     from src.apps.app.modules import build_modules
@@ -86,6 +94,8 @@ def _resolve_code(config: Config) -> str:
     codes = [code for module in build_modules() for code in module.mcp_servers]
     if len(codes) == 1:
         return codes[0]
+    if _PRIMARY_SERVER in codes:
+        return _PRIMARY_SERVER
     raise RuntimeError(
         f"mcp-stdio: expected exactly one MCP server (found {len(codes)}: {codes}); "
         "set MCP_STDIO_CODE"
@@ -183,17 +193,59 @@ def _session_headers(config: Config) -> dict[str, str]:
     return headers
 
 
-def _build_proxy(config: Config, code: str):
+def _transport(config: Config, code: str):
     from fastmcp.client.transports import StreamableHttpTransport
-    from fastmcp.server import create_proxy
 
     url = f"{base_url(config)}/mcp/{code}"
     # Transport headers are added to EVERY request to the backend, not just the first one —
     # that is what keeps the session binding: the bridge has no separate "login".
-    transport = StreamableHttpTransport(
+    return StreamableHttpTransport(
         url, headers=_session_headers(config), auth=config.mcp_token or None
     )
-    return create_proxy(transport, name=code)
+
+
+def _require_handshake(config: Config, code: str) -> None:
+    """The backend's MCP server takes this bridge: one handshake before the client is served.
+
+    Health says the backend is up, not that its MCP server accepts this bridge: a token left in the
+    client's config from before a rotation, or a code the backend does not mount, is refused. The
+    refusal reaches the bridge without its HTTP status — the SDK reports every error response the
+    same way — so the shim names both causes and stops, and the client shows a server that failed
+    to start instead of meeting one with no tools.
+    """
+    from fastmcp import Client
+
+    async def handshake() -> None:
+        async with Client(_transport(config, code)):
+            pass
+
+    try:
+        asyncio.run(handshake())
+    except Exception as error:
+        raise RuntimeError(
+            f"mcp-stdio: {base_url(config)}/mcp/{code} refused the bridge ({error}) — check that "
+            "this client's MCP_TOKEN is the backend's and that the backend mounts this server"
+        ) from error
+
+
+def _build_proxy(config: Config, code: str):
+    return _proxy_over(_transport(config, code), code)
+
+
+def _proxy_over(transport, code: str):
+    """The stdio server that relays every call over ``transport`` to the backend's server.
+
+    The bridge is a pipe, not a gateway: the client has to meet the server behind it — its
+    instructions, its name and the application's release in ``serverInfo``. The proxy forwards
+    the instructions by itself, but answers with its own identity unless told to keep the
+    backend's. A backend that fails mid-session is reported as an error: by default the proxy
+    logs the failure and lists nothing, and an empty list reads as a server without tools.
+    """
+    from fastmcp.server import create_proxy
+
+    return create_proxy(
+        transport, name=code, identity="upstream", provider_error_strategy="raise"
+    )
 
 
 def run_mcp_stdio(config: Config) -> None:
@@ -201,6 +253,7 @@ def run_mcp_stdio(config: Config) -> None:
     _use_file_only_logging(config)
     code = _resolve_code(config)
     _ensure_backend(config)
+    _require_handshake(config, code)
     proxy = _build_proxy(config, code)
     proxy.run(show_banner=False)
 

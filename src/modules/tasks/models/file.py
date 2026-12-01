@@ -27,7 +27,6 @@ from src.core.database.runtime import Base
 from src.core.database.types import timestamp
 from src.core.utils.date import utc_now
 from src.modules.core_storage import models as storage_models  # noqa: F401 — the FK target in the metadata
-from src.modules.notes import models as notes_models  # noqa: F401 — the FK target in the metadata
 from src.modules.tasks.constants import (
     CODE_LEN,
     FILE_DESCRIPTION_MAX,
@@ -60,7 +59,7 @@ class TasksFile(Base):
     )
     note_code: Mapped[str | None] = mapped_column(
         String(CODE_LEN),
-        ForeignKey("notes.code", name="fk_tasks_file_note_code", ondelete="CASCADE"),
+        ForeignKey("tasks_note.code", name="fk_tasks_file_note_code", ondelete="CASCADE"),
         nullable=True,
     )
     stage_code: Mapped[str | None] = mapped_column(

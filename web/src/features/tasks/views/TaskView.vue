@@ -80,6 +80,7 @@ import {
   TASK_TYPES,
   typeLayout,
 } from '../labels'
+import { taskNotePath, taskPath } from '../paths'
 import { useTaskDetailStore } from '../stores/task-detail.store'
 
 /** Silence in a field after which the typed text is sent to the backend. */
@@ -526,10 +527,6 @@ function concernsThisTask(change: Change): boolean {
     case 'tasks.journal':
     case 'tasks.note':
       return touches([row.code])
-    // A note's own edits — a rename, a new description, a soft delete — carry no task ref: the
-    // document does not know its task. The cards on screen are matched by their codes.
-    case 'notes.note':
-      return row.notes.some((note) => change.ids.includes(note.code))
     case 'tasks.group':
       return touches([row.group_code, row.workspace_code])
     default:
@@ -543,7 +540,7 @@ async function reloadLive(): Promise<void> {
 }
 
 useChangeSubscription({
-  entities: ['tasks.task', 'tasks.link', 'tasks.stage', 'tasks.journal', 'tasks.note', 'notes.note', 'tasks.group'],
+  entities: ['tasks.task', 'tasks.link', 'tasks.stage', 'tasks.journal', 'tasks.note', 'tasks.group'],
   match: concernsThisTask,
   onChange: (changes) => {
     if (changes.some((change) => change.entity !== 'tasks.group')) void reloadLive()
@@ -564,12 +561,10 @@ const parentOpen = ref(false)
 const parent = ref<TaskDetail | TaskListRow | null>(null)
 const subtasks = ref<InstanceType<typeof TaskSubtasksPanel> | null>(null)
 
-/** Path of a neighbouring task: moving between tasks is an ordinary URL change, with a history entry. */
-function taskPath(target: string): string {
-  return `/tasks/task/${encodeURIComponent(target)}`
-}
-
-/** Going to a neighbouring task is leaving too: what was typed is flushed before the card changes. */
+/**
+ * Going to a neighbouring task is leaving too: what was typed is flushed before the card changes.
+ * Moving between tasks is an ordinary URL change, with a history entry.
+ */
 function goTask(target: string) {
   void commit()
   void router.push(taskPath(target))
@@ -578,7 +573,7 @@ function goTask(target: string) {
 /** A note opens on its own page, inside this task's address. */
 function openNote(note: string) {
   void commit()
-  void router.push(`${taskPath(code.value)}/note/${encodeURIComponent(note)}`)
+  void router.push(taskNotePath(code.value, note))
 }
 
 /** A subtask — of the open task or, from a branch row's menu, of one of its subtasks. */
@@ -766,6 +761,7 @@ async function purge() {
             v-if="!layout.plan"
             :task-code="task.code"
             :notes="task.notes"
+            :deleted-notes="task.deleted_notes"
             :disabled="deleted"
             @open="openNote"
             @changed="reloadTask"
@@ -851,6 +847,7 @@ async function purge() {
             v-if="layout.plan"
             :task-code="task.code"
             :notes="task.notes"
+            :deleted-notes="task.deleted_notes"
             :disabled="deleted"
             @open="openNote"
             @changed="reloadTask"

@@ -121,10 +121,10 @@ async def test_a_soft_deleted_task_keeps_its_files(workspace, storage):
 
 
 async def test_another_owner_type_is_not_ours_to_release(workspace, storage):
-    stored = await file_register_bytes(b"codex", store="public", owner=Owner("CODEX", "AAAAAAAAAA"))
+    stored = await file_register_bytes(b"handbook", store="public", owner=Owner("HANDBOOK", "AAAAAAAAAA"))
 
     assert (await reconcile_task_owners()).released == 0
-    assert await _owners(stored.code) == [Owner("CODEX", "AAAAAAAAAA")]
+    assert await _owners(stored.code) == [Owner("HANDBOOK", "AAAAAAAAAA")]
 
 
 async def test_a_row_whose_owner_is_gone_is_reported_not_repaired(workspace, storage):
@@ -132,14 +132,14 @@ async def test_a_row_whose_owner_is_gone_is_reported_not_repaired(workspace, sto
     bound = await task_file_attach_bytes(task.code, b"unheld", filename="u.txt")
     hidden = await task_file_attach_bytes(task.code, b"hidden", filename="h.txt")
     await file_release(bound.file_code, Owner("TASK", task.code))
-    await file_register_bytes(b"unheld", store="public", owner=Owner("CODEX", "AAAAAAAAAA"))
+    await file_register_bytes(b"unheld", store="public", owner=Owner("HANDBOOK", "AAAAAAAAAA"))
     await file_delete(hidden.file_code)
 
     report = await reconcile_task_owners()
 
     # The file the manager deleted keeps its row by design; only the live file is out of step.
     assert report.unheld == [(task.code, bound.file_code)]
-    assert await _owners(bound.file_code) == [Owner("CODEX", "AAAAAAAAAA")]
+    assert await _owners(bound.file_code) == [Owner("HANDBOOK", "AAAAAAAAAA")]
     assert await file_crud.task_file_get(task.code, bound.file_code) is not None
 
 

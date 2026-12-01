@@ -3,7 +3,7 @@
 Every table here is synthetic and nothing is signalled: these are the rules that decide whether a
 whole process group may be killed at once, and the cost of getting them wrong is the operator's
 shell, a neighbouring install or the coding agent's own session. The shapes are the real ones
-observed on the developer machine (`RESEARCH@f4f6614217`, `NOTE@c8d020515d`).
+observed on the developer machine (`RESEARCH@f4f6614217`, `TASK_NOTE@c8d020515d`).
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import pytest
 from src.core.process_registry import ProcessRecord, RecordState
 from src.core.process_table import Process
 from src.core.update import (
+    MATCH_ANCESTOR_OF_RECORD,
     MATCH_RECORDED,
     MATCH_UNREGISTERED,
     ForeignProcesses,
@@ -252,6 +253,136 @@ def test_a_platform_without_process_groups_is_stopped_pid_by_pid():
     assert made.groups == ()
     assert made.pids == [100]
     assert any("no process group" in note for note in made.notes)
+
+
+# ── pid by pid, the wrapper that launched the record goes too ────────────────
+
+@pytest.mark.pure
+def test_a_dev_server_in_the_launchers_group_leaves_the_uv_wrapper_to_the_per_pid_path():
+    """`run.sh dev`: one shell without job control starts the frontend dev server in the
+    background and `uv run … --hot-reload` in the foreground, so both sit in the script's group.
+    The dev server denies the group. Left out of the per-pid path, the `uv` wrapper was the
+    sweep's find by its argv, and the whole stop was refused with code 10. The script is no
+    target: it exits once `uv` returns."""
+    script = process(50, "bash ./run.sh dev", pgid=50)
+    pnpm = process(51, "/bin/sh pnpm --dir web dev", ppid=50, pgid=50)
+    vite = process(52, "node web/node_modules/vite/bin/vite.js", ppid=51, pgid=50)
+    wrapper = process(
+        60, "uv run python src/app.py --backend --worker --hot-reload", ppid=50, pgid=50
+    )
+    supervisor = process(
+        61,
+        "/srv/urb-research/.venv/bin/python3 src/app.py --backend --worker --hot-reload",
+        ppid=60,
+        pgid=50,
+    )
+    tracker = process(62, "python -c from_multiprocessing.resource_tracker", ppid=61, pgid=50)
+    server = process(
+        63,
+        "python -c from_multiprocessing.spawn_import_spawn_main --multiprocessing-fork",
+        ppid=61,
+        pgid=50,
+    )
+
+    made = plan(
+        verified(record(61, pgid=50)),
+        [script, pnpm, vite, wrapper, supervisor, tracker, server],
+    )
+
+    assert made.groups == ()
+    assert made.pids == [63, 62, 61, 60]
+    assert made.singles[-1].matched_as == MATCH_ANCESTOR_OF_RECORD
+    assert any("also holds" in note and "vite" in note for note in made.notes)
+    assert made.strays == ()
+    made.refuse_if_unsafe()
+
+
+@pytest.mark.pure
+def test_no_shell_or_harness_above_the_wrapper_is_signalled():
+    """A group denied over a stranger may be an agent harness's or an IDE's: their shells share
+    the group, run in the checkout and carry no veto marker. Only the argv tells the install's
+    launcher from them, so the walk stops at the first link that launches nothing here."""
+    harness = process(30, "node /opt/agent/cli.js", pgid=30)
+    tool_server = process(31, "node /opt/agent/tool-server.js", ppid=30, pgid=30)
+    shell = process(40, ("/bin/bash", "-c", "./run.sh dev"), ppid=30, pgid=30)
+    script = process(50, "bash ./run.sh dev", ppid=40, pgid=30)
+    wrapper = process(60, "uv run python src/app.py --backend --worker", ppid=50, pgid=30)
+    backend = process(
+        61, "/srv/urb-research/.venv/bin/python3 src/app.py --backend --worker", ppid=60, pgid=30
+    )
+
+    made = plan(
+        verified(record(61, pgid=30)),
+        [harness, tool_server, shell, script, wrapper, backend],
+    )
+
+    assert made.groups == ()
+    assert made.pids == [61, 60]
+    assert made.strays == ()
+
+
+@pytest.mark.pure
+def test_a_recorded_parent_ends_the_wrappers_of_its_child_and_keeps_its_own_label():
+    """A pure worker under watch records both the watcher and the worker it restarts, and the
+    worker may be read first. Walking up from the worker, the watcher is a record, not a
+    wrapper: it keeps its label, and the `uv` wrapper above it follows it rather than leads."""
+    script = process(50, "bash ./start-worker.sh", pgid=50)
+    helper = process(51, "node dev-server.js", ppid=50, pgid=50)
+    wrapper = process(60, "uv run python src/app.py --worker --hot-reload", ppid=50, pgid=50)
+    watcher = process(
+        61, "/srv/urb-research/.venv/bin/python3 src/app.py --worker --hot-reload", ppid=60, pgid=50
+    )
+    worker = process(
+        62,
+        "/srv/urb-research/.venv/bin/python3 src/app.py --worker --no-backend --no-hot-reload",
+        ppid=61,
+        pgid=50,
+    )
+
+    made = plan(
+        verified(record(62, pgid=50, role="worker"), record(61, pgid=50, role="worker")),
+        [script, helper, wrapper, watcher, worker],
+    )
+
+    assert made.pids == [62, 61, 60]
+    assert [target.matched_as for target in made.singles] == [
+        MATCH_RECORDED,
+        MATCH_RECORDED,
+        MATCH_ANCESTOR_OF_RECORD,
+    ]
+    assert made.strays == ()
+
+
+@pytest.mark.pure
+def test_no_launch_chain_is_walked_without_process_groups():
+    """With every group None, the group test passes for any ancestor at all — and the terminal
+    the backend was started from has the checkout as its working directory too. The `uv` wrapper
+    is left to the sweep: the stop refuses rather than guess."""
+    terminal = Process(
+        pid=40, ppid=1, pgid=None, start_time=1000.0, argv=("powershell.exe",), cwd=CHECKOUT
+    )
+    wrapper = Process(
+        pid=60,
+        ppid=40,
+        pgid=None,
+        start_time=1000.0,
+        argv=("uv", "run", "python", "src/app.py", "--backend"),
+        cwd=CHECKOUT,
+    )
+    backend = Process(
+        pid=61,
+        ppid=60,
+        pgid=None,
+        start_time=1000.0,
+        argv=("python", "src/app.py", "--backend"),
+        cwd=CHECKOUT,
+    )
+    groupless = replace(record(61), pgid=None, sid=None)
+
+    made = plan(verified(groupless), [terminal, wrapper, backend])
+
+    assert made.pids == [61]
+    assert [stray.process.pid for stray in made.strays] == [60]
 
 
 # ── refusals ─────────────────────────────────────────────────────────────────

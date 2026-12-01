@@ -21,7 +21,7 @@ import pytest
 from fastapi import FastAPI
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
-from httpx import ASGITransport, AsyncClient
+from httpx2 import ASGITransport, AsyncClient
 
 from src.core.config import Config
 from src.core.database import close_database, init_database
@@ -87,6 +87,8 @@ def _session(app: FastAPI, **headers: str) -> Client:
 
     ``auth`` is mandatory: without ``Authorization`` the fork answers 401 before reaching the
     tools, never asking the resolver. The shim passes ``MCP_TOKEN`` here; our stub accepts any.
+    The factory builds an ``httpx2`` client: the fork runs its transports on ``httpx2`` and hands
+    the factory its own auth, which an ``httpx`` client refuses.
     """
 
     def factory(**kwargs):
@@ -157,7 +159,7 @@ async def test_a_garbled_configured_workspace_does_not_break_the_server(mounted)
     """A typo in an OPTIONAL setting must not bring the server down — it yields a plain refusal."""
     await workspace_create(title="Работа")
 
-    headers = {MCP_SESSION_HEADER: "garbled", MCP_WORKSPACE_HEADER: "TASKGROUP@0000000000"}
+    headers = {MCP_SESSION_HEADER: "garbled", MCP_WORKSPACE_HEADER: "TASK_GROUP@0000000000"}
     async with _session(mounted, **headers) as client:
         answer = await client.call_tool("workspaces_list", {})
         assert [row["active"] for row in answer.structured_content["result"]] == [False]

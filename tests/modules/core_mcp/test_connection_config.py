@@ -10,17 +10,29 @@ from src.modules.core_mcp.api import _stdio_config
 
 
 def _server(code="research", *, pin_code=False, token="", workspace=""):
-    return json.loads(
+    [server] = json.loads(
         _stdio_config(code, pin_code=pin_code, token=token, workspace=workspace)
-    )["mcpServers"][f"urb-{code}"]
+    )["mcpServers"].values()
+    return server
+
+
+def _entry_name(code: str) -> str:
+    [name] = json.loads(_stdio_config(code, pin_code=True, token="", workspace=""))["mcpServers"]
+    return name
 
 
 @pytest.mark.pure
 def test_stdio_config_names_the_server_with_the_brand_not_the_bare_code():
     """In a client the server sits among others — a bare ``workbench`` doesn't say whose it is."""
-    config = json.loads(_stdio_config("workbench", pin_code=False, token="", workspace=""))
+    assert _entry_name("workbench") == "urb-workbench"
 
-    assert list(config["mcpServers"]) == ["urb-workbench"]
+
+@pytest.mark.pure
+def test_the_research_server_keeps_the_name_of_the_registry_it_took_over():
+    """The research registry moved here from urb-research: its entry is ``urb-research``, not a
+    suffix to the workbench, and any other server is ``urb-<code>`` alike."""
+    assert _entry_name("research") == "urb-research"
+    assert _entry_name("other") == "urb-other"
 
 
 @pytest.mark.pure

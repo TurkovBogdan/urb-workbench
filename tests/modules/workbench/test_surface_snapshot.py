@@ -36,20 +36,21 @@ SNAPSHOT = Path(__file__).with_name("workbench_surface.json")
 # per-prefix registries assemble from what is registered, so their order and wording are pinned
 # here with the schemas.
 _DISPATCH_CALLS = (
-    ("delete", {"code": "JOURNAL@0000000000"}),
-    ("delete", {"code": "TASKGROUP@0000000000"}),
+    ("delete", {"code": "TASK_JOURNAL@0000000000"}),
+    ("delete", {"code": "TASK_GROUP@0000000000"}),
+    # A retired word: named nothing, answered as a code that does not exist.
     ("delete", {"code": "GROUP@0000000000"}),
     ("delete", {"code": "WORKSPACE@0000000000"}),
-    ("delete", {"code": "SOURCE@0000000000"}),
-    ("interface_open", {"code": "SOURCE@0000000000"}),
-    ("content_set", {"code": "SOURCE@0000000000", "field": "body", "text": "x"}),
+    ("delete", {"code": "RESEARCH_SOURCE@0000000000"}),
+    ("interface_open", {"code": "RESEARCH_SOURCE@0000000000"}),
+    ("content_set", {"code": "RESEARCH_SOURCE@0000000000", "field": "body", "text": "x"}),
     ("content_set", {"code": "WORKSPACE@0000000000", "field": "body", "text": "x"}),
     ("content_set", {"code": "TASK@0000000000", "field": "title", "text": "x"}),
     ("content_set", {"code": "TASK@0000000000", "field": "evidence", "text": "x"}),
-    ("content_set", {"code": "STAGE@0000000000", "field": "evidence", "text": "x"}),
-    ("content_set", {"code": "JOURNAL@0000000000", "field": "resolution", "text": "x"}),
-    ("content_set", {"code": "NOTE@0000000000", "field": "title", "text": "x"}),
-    ("attach_file", {"code": "SOURCE@0000000000"}),
+    ("content_set", {"code": "TASK_STAGE@0000000000", "field": "evidence", "text": "x"}),
+    ("content_set", {"code": "TASK_JOURNAL@0000000000", "field": "resolution", "text": "x"}),
+    ("content_set", {"code": "TASK_NOTE@0000000000", "field": "title", "text": "x"}),
+    ("attach_file", {"code": "RESEARCH_SOURCE@0000000000"}),
     ("delete", {"code": "TASK@0000000000", "holder": "TASK@0000000000"}),
 )
 
@@ -59,7 +60,7 @@ async def _surface() -> dict:
     async with Client(server) as client:
         tools = await client.list_tools()
         templates = await client.list_resource_templates()
-        instructions = client.initialize_result.instructions
+        instructions = client.instructions
         refusals = []
         for name, arguments in _DISPATCH_CALLS:
             result = await client.call_tool(name, arguments, raise_on_error=False)
@@ -70,11 +71,16 @@ async def _surface() -> dict:
                     "refusal": "".join(block.text for block in result.content),
                 }
             )
+    # By alias — the listing as it travels: the SDK's models name their fields in snake_case and
+    # keep the wire names (`inputSchema`, `outputSchema`) as aliases.
     return {
         "instructions": instructions,
-        "tools": [tool.model_dump(mode="json", exclude_none=True) for tool in tools],
+        "tools": [
+            tool.model_dump(mode="json", exclude_none=True, by_alias=True) for tool in tools
+        ],
         "resource_templates": [
-            template.model_dump(mode="json", exclude_none=True) for template in templates
+            template.model_dump(mode="json", exclude_none=True, by_alias=True)
+            for template in templates
         ],
         "dispatch_refusals": refusals,
     }

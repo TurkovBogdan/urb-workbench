@@ -8,7 +8,7 @@ not — the HTTP API answers with a code the interface translates, the agent sur
 that names the tool to call instead, and both are said where they are read.
 
 - **A deleted task is closed for edits** until a person restores it — its fields, and everything
-  hanging off it (stages, journal entries, notes).
+  hanging off it (stages, journal entries, notes). So is a deleted note, on a live task too.
 - **The type decides which fields a task has.** A ``simple`` task is a title, a goal and the
   context; the rest of the brief and the executor's work exist from ``standard`` up. Its page
   shows nothing else, so text written there would be seen by nobody.
@@ -23,11 +23,13 @@ from src.modules.tasks.constants import (
     CONTEXT_MAX,
     CRITERIA_MAX,
     JOURNAL_BODY_MAX,
+    NOTE_BODY_MAX,
     PLAN_MAX,
     PROGRESS_MAX,
     RESULT_MAX,
     TASK_TYPES_WITH_PLAN,
 )
+from src.modules.tasks.models.note import TasksNote
 from src.modules.tasks.models.task import TasksTask
 
 # The long markdown fields of a task, in the order the work goes: the brief, then the executor's
@@ -46,11 +48,17 @@ TASK_FIELDS_OF_EVERY_TYPE = ("context",)
 
 STAGE_BODY_LIMIT = BODY_MAX
 JOURNAL_BODY_LIMIT = JOURNAL_BODY_MAX
+NOTE_BODY_LIMIT = NOTE_BODY_MAX
 
 
 def task_accepts_edits(task: TasksTask) -> bool:
     """A task in the bin takes no edits — restoring it is the person's, and comes first."""
     return task.deleted_at is None
+
+
+def note_accepts_edits(note: TasksNote) -> bool:
+    """A note in the bin takes no edits — a person restores it first."""
+    return note.deleted_at is None
 
 
 def task_type_has_field(task_type: str, field: str) -> bool:
@@ -60,9 +68,11 @@ def task_type_has_field(task_type: str, field: str) -> bool:
 
 __all__ = [
     "JOURNAL_BODY_LIMIT",
+    "NOTE_BODY_LIMIT",
     "STAGE_BODY_LIMIT",
     "TASK_CONTENT_LIMITS",
     "TASK_FIELDS_OF_EVERY_TYPE",
+    "note_accepts_edits",
     "task_accepts_edits",
     "task_type_has_field",
 ]

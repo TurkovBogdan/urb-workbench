@@ -20,7 +20,8 @@ pytestmark = pytest.mark.db
 
 API = "/internal/workbench"
 _CODE = re.compile(
-    r"\b(?:WORKSPACE|TASKGROUP|GROUP|TASK|STAGE|JOURNAL|NOTE)@[0-9A-Za-z]{10}", re.IGNORECASE
+    r"\b(?:WORKSPACE|TASK_GROUP|TASK_STAGE|TASK_JOURNAL|TASK_NOTE|TASK)@[0-9A-Za-z]{10}",
+    re.IGNORECASE,
 )
 
 
@@ -48,8 +49,8 @@ async def world(workspace):
     "url",
     [
         lambda w, g, t, s: f"{API}/groups?workspace={low('WORKSPACE', w)}",
-        lambda w, g, t, s: f"{API}/groups/{low('GROUP', g)}",
-        lambda w, g, t, s: f"{API}/tasks?workspace={low('WORKSPACE', w)}&group={low('GROUP', g)}",
+        lambda w, g, t, s: f"{API}/groups/{low('TASK_GROUP', g)}",
+        lambda w, g, t, s: f"{API}/tasks?workspace={low('WORKSPACE', w)}&group={low('TASK_GROUP', g)}",
         lambda w, g, t, s: f"{API}/tasks/search?workspace={low('WORKSPACE', w)}&query=Факт&in_journal=true",
         lambda w, g, t, s: f"{API}/tasks/{low('TASK', t)}",
         lambda w, g, t, s: f"{API}/tasks/{low('TASK', t)}/stages",
@@ -79,23 +80,23 @@ async def test_body_codes_are_folded_on_create(client, world):
     assert response.status_code == 201, response.text
     body = response.json()
     assert body["parent_code"] == f"TASK@{task}"
-    assert body["group_code"] == f"TASKGROUP@{group}"
+    assert body["group_code"] == f"TASK_GROUP@{group}"
     assert body["code"] == body["code"].upper()
 
 
 async def test_a_stage_and_a_journal_entry_take_lower_case_codes_on_write(client, world):
     _, _, task, stage = world
 
-    renamed = await client.put(f"{API}/stages/{low('STAGE', stage)}", json={"title": "Схема"})
+    renamed = await client.put(f"{API}/stages/{low('TASK_STAGE', stage)}", json={"title": "Схема"})
     added = await client.post(
         f"{API}/tasks/{low('TASK', task)}/journal",
-        json={"type": "decision", "title": "Ещё", "stage_code": low("STAGE", stage)},
+        json={"type": "decision", "title": "Ещё", "stage_code": low("TASK_STAGE", stage)},
     )
 
     assert renamed.status_code == 200, renamed.text
     assert added.status_code == 201, added.text
-    assert added.json()["stage_code"] == f"STAGE@{stage}"
-    assert added.json()["code"].startswith("JOURNAL@")
+    assert added.json()["stage_code"] == f"TASK_STAGE@{stage}"
+    assert added.json()["code"].startswith("TASK_JOURNAL@")
 
 
 async def test_a_journal_entry_resolves_by_a_lower_case_code(client, world):
@@ -103,18 +104,18 @@ async def test_a_journal_entry_resolves_by_a_lower_case_code(client, world):
     entry = await journal_crud.journal_create(task_code=task, type="decision", title="Решение")
 
     response = await client.post(
-        f"{API}/journal/journal@{entry.code.lower()}/resolve", json={"resolution": "проверено"}
+        f"{API}/journal/task_journal@{entry.code.lower()}/resolve", json={"resolution": "проверено"}
     )
 
     assert response.status_code == 200, response.text
-    assert response.json()["code"] == f"JOURNAL@{entry.code}"
+    assert response.json()["code"] == f"TASK_JOURNAL@{entry.code}"
     assert (await journal_crud.journal_get(entry.code)).resolution == "проверено"
 
 
-@pytest.mark.parametrize("word", ["note", "Note", "NOTE"])
-async def test_the_retired_note_word_of_an_entry_is_refused_with_its_code(client, world, word):
-    """``NOTE@`` was the journal's code until 2026-10-09 and now names a task note: an entry
-    quoted by it is refused with the code it has now, and neither resolved nor deleted."""
+@pytest.mark.parametrize("word", ["journal", "JOURNAL", "note", "NOTE"])
+async def test_a_retired_word_of_an_entry_is_refused(client, world, word):
+    """``JOURNAL@`` and the older ``NOTE@`` are retired words of an entry: a code quoted by
+    either is refused, and the entry is neither resolved nor deleted."""
     _, _, task, _ = world
     entry = await journal_crud.journal_create(task_code=task, type="decision", title="Решение")
     old = f"{word}@{entry.code.lower()}"
@@ -124,7 +125,6 @@ async def test_the_retired_note_word_of_an_entry_is_refused_with_its_code(client
 
     for response in (resolved, deleted):
         assert response.status_code == 400, response.text
-        assert f"its code is JOURNAL@{entry.code}" in response.json()["error"]
     stored = await journal_crud.journal_get(entry.code)
     assert stored is not None and stored.resolution == ""
 
@@ -134,7 +134,7 @@ async def test_a_journal_entry_is_deleted_by_a_lower_case_code(client, world):
     kept = await journal_crud.journal_create(task_code=task, type="fact", title="Остаётся")
     gone = await journal_crud.journal_create(task_code=task, type="fact", title="Уходит")
 
-    response = await client.delete(f"{API}/journal/journal@{gone.code.lower()}")
+    response = await client.delete(f"{API}/journal/task_journal@{gone.code.lower()}")
 
     assert response.status_code == 204, response.text
     assert await journal_crud.journal_get(gone.code) is None

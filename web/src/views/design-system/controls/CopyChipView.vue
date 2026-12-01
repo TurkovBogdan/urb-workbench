@@ -54,7 +54,7 @@ import CopyChip from '@/components/CopyChip.vue'
         <div class="ds-row">
           <span class="ds-tag">text</span>
           <div class="ds-controls">
-            <CopyChip text="GROUP@26be3ee9c2" />
+            <CopyChip text="TASK_GROUP@26be3ee9c2" />
             <span class="ds-caption">{{ t('design-system.section.copy-chip.code') }}</span>
           </div>
           <span class="ds-spec">:text</span>

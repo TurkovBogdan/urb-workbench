@@ -22,7 +22,6 @@ from src.modules.core_storage.services.files import file_delete, file_get
 from src.modules.core_storage.services.ownership import file_owners
 from src.modules.core_transfer import errors
 from src.modules.core_transfer.errors import TransferError
-from src.modules.notes.crud.note import note_delete
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import task as task_crud
 from src.modules.tasks.crud import transfer as transfer_crud
@@ -159,19 +158,19 @@ async def test_a_soft_deleted_file_with_the_same_bytes_is_revived(rich, tmp_path
     assert task_owner(rich.root) in await _owners(binned.file_code)
 
 
-async def test_bytes_a_codex_record_holds_are_shared_with_the_task(rich, tmp_path, other_installation, monkeypatch):
-    from src.modules.codex.crud import codex as codex_crud
-    from src.modules.codex.crud import note as codex_note_crud
-    from src.modules.codex.file_owner import note_owner
+async def test_bytes_a_handbook_page_holds_are_shared_with_the_task(rich, tmp_path, other_installation, monkeypatch):
+    from src.modules.handbook.crud import handbook as handbook_crud
+    from src.modules.handbook.crud import page as page_crud
+    from src.modules.handbook.file_owner import page_owner
 
-    from ...codex.file_support import codex_file_attach_bytes
+    from ...handbook.file_support import handbook_file_attach_bytes
 
     path, workspace = await _carried(rich, tmp_path, other_installation)
-    codex = await codex_crud.codex_create(segment="kb", title="База")
-    record = (await codex_note_crud.note_create(parent_code=codex.code, segment="r", title="Запись")).code
-    held = await codex_file_attach_bytes(record, PNG, filename="kb.png")
+    handbook = await handbook_crud.handbook_create(segment="kb", title="База")
+    page = (await page_crud.page_create(parent_code=handbook.code, segment="r", title="Запись")).code
+    held = await handbook_file_attach_bytes(page, PNG, filename="kb.png")
 
-    # A failed import leaves the record's file as it was.
+    # A failed import leaves the page's file as it was.
     async def broken(*_args, **_kwargs):
         raise RuntimeError("the rows failed")
 
@@ -180,13 +179,13 @@ async def test_bytes_a_codex_record_holds_are_shared_with_the_task(rich, tmp_pat
     plan = await analyze_archive(path, workspace_code=workspace)
     with pytest.raises(RuntimeError):
         await import_archive(path, workspace_code=workspace, group_code=None, decisions={}, plan_token=plan.token)
-    assert await _owners(held.file_code) == {note_owner(record)}
+    assert await _owners(held.file_code) == {page_owner(page)}
     # Only this patch goes back: the storage and the transfer folder stay the test's own.
     monkeypatch.setattr(apply_module, "_write_rows", real_write)
 
     await run_import(path, workspace)
 
-    assert await _owners(held.file_code) == {note_owner(record), task_owner(rich.root)}
+    assert await _owners(held.file_code) == {page_owner(page), task_owner(rich.root)}
     assert f"IMAGE@{held.file_code}" in (await task_crud.task_get(rich.root)).context
 
 
@@ -203,8 +202,8 @@ async def test_a_copy_keeps_each_file_in_its_note_or_stage(rich, tmp_path):
     moved = {row["from"]: row["to"].split("@")[1] for row in report.recoded}
     copy = moved[f"TASK@{rich.root}"]
     bindings = await transfer_crud.bindings_of([copy])
-    assert bindings[(copy, rich.note_file)].note_code == moved[f"NOTE@{rich.notes[0]}"]
-    assert bindings[(copy, rich.stage_file)].stage_code == moved[f"STAGE@{rich.stages[0]}"]
+    assert bindings[(copy, rich.note_file)].note_code == moved[f"TASK_NOTE@{rich.notes[0]}"]
+    assert bindings[(copy, rich.stage_file)].stage_code == moved[f"TASK_STAGE@{rich.stages[0]}"]
     assert bindings[(copy, rich.task_file)].note_code is None and bindings[(copy, rich.task_file)].stage_code is None
     # The original's places are untouched.
     original = await transfer_crud.bindings_of([rich.root])
@@ -240,7 +239,7 @@ async def test_a_file_whose_note_was_deleted_travels_without_a_place(rich, tmp_p
     doomed = await note_crud.task_note_add(task_code=rich.root, title="Уйдёт")
     attached = await task_file_attach_bytes(rich.root, b"doomed note bytes", filename="d.txt",
                                             place=FilePlace(note_code=doomed.code))
-    await note_delete(doomed.code)
+    await note_crud.task_note_delete(doomed.code)
     exported = await export_task(rich.root, tmp_path / "a.utsk")
     row = next(r for r in read_rows(exported.path, "rows/files.jsonl") if r["binding"]["file_code"] == attached.file_code)
     assert row["binding"]["note_code"] is None
@@ -270,7 +269,7 @@ async def test_a_copy_s_journal_points_at_the_copy_s_stage(rich, tmp_path):
                                      decisions=_all(plan, "replace"), plan_token=plan.token)
 
     moved = {row["from"]: row["to"].split("@")[1] for row in report.recoded}
-    copy, copy_stage = moved[f"TASK@{rich.root}"], moved[f"STAGE@{rich.stages[0]}"]
+    copy, copy_stage = moved[f"TASK@{rich.root}"], moved[f"TASK_STAGE@{rich.stages[0]}"]
     entries = {row.title: row for row in await transfer_crud.journal_of([copy])}
     assert entries["Факт"].stage_code == copy_stage
     original = {row.title: row for row in await transfer_crud.journal_of([rich.root])}

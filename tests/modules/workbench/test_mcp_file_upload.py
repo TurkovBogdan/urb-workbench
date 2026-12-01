@@ -31,10 +31,6 @@ from src.core.config import get_config
 from src.core.database import session_scope
 from src.core.router.storage import STORAGE_PREFIX
 from src.core.utils.date import utc_now
-from src.modules.codex.crud import codex as codex_crud
-from src.modules.codex.crud import file as codex_file_crud
-from src.modules.codex.crud import mount as mount_crud
-from src.modules.codex.crud import note as codex_note_crud
 from src.modules.core_storage.dto import Owner
 from src.modules.core_storage.services.ownership import file_owners
 from src.modules.core_storage_upload import settings as upload_settings
@@ -43,6 +39,10 @@ from src.modules.core_storage_upload.constants import ROUTER_PREFIX
 from src.modules.core_storage_upload.models import CoreStorageUploadRequest
 from src.modules.core_storage_upload.services import requests as requests_module
 from src.modules.core_storage_upload.services import server_path
+from src.modules.handbook.crud import file as handbook_file_crud
+from src.modules.handbook.crud import handbook as handbook_crud
+from src.modules.handbook.crud import mount as mount_crud
+from src.modules.handbook.crud import page as page_crud
 from src.modules.tasks.crud import file as task_file_crud
 from src.modules.tasks.crud import task as task_crud
 
@@ -91,6 +91,12 @@ async def _names(code: str) -> list[str]:
 
 def _stored(storage) -> list[Path]:
     return [path for path in (storage.root / "public").rglob("*") if path.is_file()]
+
+
+async def _handbook_page(workspace_code: str, *, writable: bool):
+    handbook = await handbook_crud.handbook_create(segment="python", title="Python")
+    await mount_crud.mount_add(handbook.code, workspace_code, agent_can_edit=writable)
+    return await page_crud.page_create(parent_code=handbook.code, segment="test", title="Тесты")
 
 
 async def test_no_path_answers_with_an_address_and_the_put_attaches_the_file(
@@ -222,41 +228,35 @@ async def test_a_name_the_storage_cannot_keep_issues_no_address(call, task):
 
 
 async def test_a_holder_refused_up_front_issues_no_address(call, here):
-    codex = await codex_crud.codex_create(segment="python", title="Python")
-    await mount_crud.mount_add(codex.code, here.code, agent_can_edit=False)
-    note = await codex_note_crud.note_create(parent_code=codex.code, segment="test", title="Тесты")
+    page = await _handbook_page(here.code, writable=False)
 
     with pytest.raises(ToolError, match="not editable for you"):
-        await call("attach_file", code=f"CODEX@{note.code}")
+        await call("attach_file", code=f"HANDBOOK@{page.code}")
 
 
 async def test_a_write_right_lost_before_the_put_binds_nothing(call, here, http, storage):
-    codex = await codex_crud.codex_create(segment="python", title="Python")
-    await mount_crud.mount_add(codex.code, here.code, agent_can_edit=True)
-    note = await codex_note_crud.note_create(parent_code=codex.code, segment="test", title="Тесты")
-    upload = (await call("attach_file", code=f"CODEX@{note.code}"))["upload"]
-    await mount_crud.mount_set_agent_can_edit(codex.code, here.code, False)
+    page = await _handbook_page(here.code, writable=True)
+    upload = (await call("attach_file", code=f"HANDBOOK@{page.code}"))["upload"]
+    await mount_crud.mount_set_agent_can_edit(page.handbook_code, here.code, False)
 
     response = await http.put(upload["path"], content=PNG)
 
     assert response.status_code == 403
     assert "not editable for you" in response.json()["error"]
-    assert await codex_file_crud.codex_file_list(note.code) == []
+    assert await handbook_file_crud.handbook_file_list(page.code) == []
     assert _stored(storage) == []
     assert list(storage.tmp.glob("*")) == []
 
 
 async def test_a_mount_taken_away_before_the_put_binds_nothing(call, here, http, storage):
-    codex = await codex_crud.codex_create(segment="python", title="Python")
-    await mount_crud.mount_add(codex.code, here.code, agent_can_edit=True)
-    note = await codex_note_crud.note_create(parent_code=codex.code, segment="test", title="Тесты")
-    upload = (await call("attach_file", code=f"CODEX@{note.code}"))["upload"]
-    await mount_crud.mount_remove(codex.code, here.code)
+    page = await _handbook_page(here.code, writable=True)
+    upload = (await call("attach_file", code=f"HANDBOOK@{page.code}"))["upload"]
+    await mount_crud.mount_remove(page.handbook_code, here.code)
 
     response = await http.put(upload["path"], content=PNG)
 
     assert response.status_code == 403
-    assert await codex_file_crud.codex_file_list(note.code) == []
+    assert await handbook_file_crud.handbook_file_list(page.code) == []
     assert _stored(storage) == []
 
 
@@ -283,17 +283,17 @@ async def test_a_task_purged_before_the_put_binds_nothing(call, task, http, stor
     assert _stored(storage) == []
 
 
-async def test_the_upload_lands_in_a_codex_note(call, here, http):
-    codex = await codex_crud.codex_create(segment="python", title="Python")
-    await mount_crud.mount_add(codex.code, here.code, agent_can_edit=True)
-    note = await codex_note_crud.note_create(parent_code=codex.code, segment="test", title="Тесты")
-    upload = (await call("attach_file", code=f"CODEX@{note.code}", title="Поток"))["upload"]
+async def test_the_upload_lands_in_a_handbook_page(call, here, http):
+    page = await _handbook_page(here.code, writable=True)
+    upload = (await call("attach_file", code=f"HANDBOOK@{page.code}", title="Поток"))["upload"]
 
     response = await http.put(upload["path"], content=PNG)
 
     code = response.json()["code"].removeprefix("FILE@")
-    assert [row.file_code for row in await codex_file_crud.codex_file_list(note.code)] == [code]
-    assert await _owners(code) == {Owner("CODEX", note.code)}
+    assert [row.file_code for row in await handbook_file_crud.handbook_file_list(page.code)] == [
+        code
+    ]
+    assert await _owners(code) == {Owner("HANDBOOK", page.code)}
     assert response.json()["title"] == "Поток"
 
 

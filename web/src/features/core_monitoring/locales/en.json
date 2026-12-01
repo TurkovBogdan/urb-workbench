@@ -78,8 +78,8 @@
     "tasks": {
       "file_owners": { "name": "Task file owners", "short": "Task files", "description": "Hourly: releases the storage owners of task files that no binding row holds any more, and reports bindings whose file the storage counts no owner for." }
     },
-    "codex": {
-      "file_owners": { "name": "Codex note file owners", "short": "Note files", "description": "Hourly: releases the storage owners of codex note files that no binding row holds any more, and reports bindings whose file the storage counts no owner for." }
+    "handbook": {
+      "file_owners": { "name": "Handbook note file owners", "short": "Note files", "description": "Hourly: releases the storage owners of handbook note files that no binding row holds any more, and reports bindings whose file the storage counts no owner for." }
     }
   }
 }

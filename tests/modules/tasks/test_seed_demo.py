@@ -44,11 +44,11 @@ async def test_every_text_of_every_demo_task_lands(db, seeder):
         (seeder.WORKSPACES[1], seeder.PERSONAL_TASKS),
         (seeder.WORKSPACES[2], seeder.CLIENT_TASKS),
     ]
-    # The seeder's own order: the codexes first, so the workspaces mount them.
-    codexes, _ = await seeder.seed_codexes(seeder.CODEXES)
+    # The seeder's own order: the handbooks first, so the workspaces mount them.
+    handbooks, _ = await seeder.seed_handbooks(seeder.HANDBOOKS)
     stored = {}
     for workspace_spec, tasks in plan:
-        report = await seeder.seed_workspace(workspace_spec, tasks, codexes)
+        report = await seeder.seed_workspace(workspace_spec, tasks, handbooks)
         for row in await task_crud.task_list_by_workspace(report["code"], include_deleted=True):
             stored[row.title] = await task_crud.task_get(row.code, include_deleted=True)
 

@@ -31,9 +31,9 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict
 
 from src.core.utils.date import DatetimeUTCStr
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.tasks.codes import prefixed
 from src.modules.tasks.constants import (
-    FILE_CODE_PREFIX,
     GROUP_CODE_PREFIX,
     JOURNAL_CODE_PREFIX,
     NOTE_CODE_PREFIX,
@@ -169,8 +169,11 @@ class JournalRow(BaseModel):
 class TaskNoteRow(BaseModel):
     """A task note in the task's list: the document's scan layer, without its text.
 
-    The text is read and saved on the document's own route (``/internal/notes/{code}``): a task
-    with three 64K documents would otherwise carry them on every open of its page.
+    The text comes with the note's own page (``/tasks/{code}/notes/{note}``): a task with three
+    64K documents would otherwise carry them on every open of its page.
+
+    ``sort`` and ``deleted_at`` are for the bin: the page shows a deleted note in the place a
+    restore brings it back to, among the live ones.
     """
 
     model_config = ConfigDict(from_attributes=True)
@@ -178,8 +181,10 @@ class TaskNoteRow(BaseModel):
     code: NoteCode
     title: str
     description: str = ""
+    sort: int = SORT_DEFAULT
     created_at: DatetimeUTCStr
     updated_at: DatetimeUTCStr
+    deleted_at: DatetimeUTCStr | None = None
 
 
 class TaskNoteDetail(TaskNoteRow):
@@ -229,6 +234,10 @@ class TaskDetail(TaskListRow):
     Stages and the journal travel here as well: the task detail is the work screen, and the client
     would make a second request for the plan regardless. A simple task has both lists empty —
     there is simply no one to create them.
+
+    ``notes`` are the live ones; ``deleted_notes`` — the task's bin, which the page shows on
+    request and restores from. It rides here rather than in a request of its own: the page needs
+    its size to offer the bin at all, and it is a handful of rows without their text.
     """
 
     context: str = ""
@@ -243,6 +252,7 @@ class TaskDetail(TaskListRow):
     stages: list[StageRow] = []
     journal: list[JournalRow] = []
     notes: list[TaskNoteRow] = []
+    deleted_notes: list[TaskNoteRow] = []
 
 
 __all__ = [

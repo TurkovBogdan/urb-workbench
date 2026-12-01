@@ -1,4 +1,5 @@
-"""The ``tasks`` codes in the lookup: ``TASK@``, ``TASKGROUP@``, ``STAGE@``, ``JOURNAL@``, ``NOTE@``.
+"""The ``tasks`` codes in the lookup: ``TASK@``, ``TASK_GROUP@``, ``TASK_STAGE@``,
+``TASK_JOURNAL@``, ``TASK_NOTE@``.
 
 Every handler reads its codes in one query and settles each one the same way, in this order:
 no row — ``not_found``; outside the workspace filter — ``foreign_scope``; deleted — ``deleted``.
@@ -6,9 +7,8 @@ A deleted entity of another workspace is ``foreign_scope``: that it was deleted 
 
 **Where the workspace and the deletion come from.** A group and a task carry both in their own
 row. A stage and a journal entry reach them through their task — they are deleted physically, so
-the only way one is "deleted" is through a deleted task. A ``NOTE@`` is a ``notes`` document, but
-only this module knows who holds it (``tasks_note``): it is answered here, through the holding
-task, and a document no task holds is ``not_found``.
+the only way one is "deleted" is through a deleted task. A note reaches them through its task too
+and is deleted on its own or with it.
 
 **Pages.** A task has its own; a stage and a journal entry live on their task's page, a note on
 its page inside the task's; a group is a row of the groups list.
@@ -23,7 +23,6 @@ from sqlalchemy import Select, or_, select
 
 from src.core.database import session_scope
 from src.modules.core_lookup import Filters, Miss, Preview, PreviewResult
-from src.modules.notes.models.note import Note
 from src.modules.tasks.codes import tagged
 from src.modules.tasks.constants import NOTE_CODE_PREFIX, TASK_CODE_PREFIX
 from src.modules.tasks.models import TasksGroup, TasksJournal, TasksNote, TasksStage, TasksTask
@@ -126,16 +125,15 @@ async def journal_preview(codes: list[str], filters: Filters) -> PreviewResult:
 async def note_preview(codes: list[str], filters: Filters) -> PreviewResult:
     stmt = (
         select(
-            Note.code,
+            TasksNote.code,
             TasksTask.workspace_code,
-            or_(Note.deleted_at.is_not(None), TasksTask.deleted_at.is_not(None)).label("deleted"),
-            Note.title,
-            Note.description,
+            or_(TasksNote.deleted_at.is_not(None), TasksTask.deleted_at.is_not(None)).label("deleted"),
+            TasksNote.title,
+            TasksNote.description,
             TasksNote.task_code,
         )
-        .join(TasksNote, TasksNote.note_code == Note.code)
         .join(TasksTask, TasksTask.code == TasksNote.task_code)
-        .where(Note.code.in_(codes))
+        .where(TasksNote.code.in_(codes))
     )
     return await _settle(
         codes,

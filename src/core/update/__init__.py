@@ -52,6 +52,7 @@ from src.core.update.sequence import (
 )
 from src.core.update.stop import (
     KILL_GRACE_SECONDS,
+    MATCH_ANCESTOR_OF_RECORD,
     MATCH_GROUP_MEMBER,
     MATCH_RECORDED,
     MATCH_UNREGISTERED,
@@ -86,6 +87,7 @@ __all__ = [
     "EXIT_UNSUPPORTED_PLATFORM",
     "GIT_NONINTERACTIVE",
     "KILL_GRACE_SECONDS",
+    "MATCH_ANCESTOR_OF_RECORD",
     "MATCH_DESCENDANT",
     "MATCH_GROUP_MEMBER",
     "MATCH_LAUNCHER",

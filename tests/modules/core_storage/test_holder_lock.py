@@ -47,7 +47,7 @@ async def test_the_same_holder_waits_and_another_one_does_not():
 
 async def test_several_holders_are_taken_together_and_a_type_is_part_of_the_key():
     async with holder_locks("TASK", ["B", "A", "B"]):
-        async with holder_lock("CODEX", "A"):
+        async with holder_lock("HANDBOOK", "A"):
             assert held_locks() == 3
 
 

@@ -10,8 +10,8 @@ from __future__ import annotations
 import pytest
 from fastmcp.exceptions import ToolError
 
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks.constants import TYPE_EXTENDED
+from src.modules.tasks.crud import group as group_crud
 from src.modules.tasks.crud import journal as journal_crud
 from src.modules.tasks.crud import note as note_crud
 from src.modules.tasks.crud import stage as stage_crud
@@ -86,42 +86,56 @@ async def test_a_stage_and_an_entry_open_the_task_a_note_its_own_page_inside_it(
     entry = await journal_crud.journal_create(task_code=task.code, type="fact", title="tariff.py:88")
     note = await note_crud.task_note_add(task_code=task.code, title="Схема тарифов")
 
-    for code in (f"STAGE@{stage.code}", f"JOURNAL@{entry.code}"):
+    for code in (f"TASK_STAGE@{stage.code}", f"TASK_JOURNAL@{entry.code}"):
         url = (await call("interface_open", code=code))["result"]
         assert url.endswith(f"/tasks/task/TASK@{task.code}")
-    url = (await call("interface_open", code=f"note@{note.code.lower()}"))["result"]
-    assert url.endswith(f"/tasks/task/TASK@{task.code}/note/NOTE@{note.code}")
+    url = (await call("interface_open", code=f"task_note@{note.code.lower()}"))["result"]
+    assert url.endswith(f"/tasks/task/TASK@{task.code}/note/TASK_NOTE@{note.code}")
 
 
 async def test_a_note_with_no_page_is_refused_and_nothing_opens(call, workspace, no_browser):
-    """A deleted note has left its task's list, and a note held by no task belongs to nothing
-    this server shows: neither has a page, and neither opens a browser on a "not found"."""
+    """A deleted note has left its task's list: it has no page, and no browser opens on the
+    refusal."""
     await call("workspace_use", workspace_code=workspace.code)
     task = await task_crud.task_create(workspace_code=workspace.code, title="Тарифы")
     deleted = await note_crud.task_note_add(task_code=task.code, title="Удалённая")
-    await notes_crud.note_delete(deleted.code)
-    orphan = await notes_crud.note_create(title="Ничья")
+    await note_crud.task_note_delete(deleted.code)
 
     with pytest.raises(ToolError, match="is deleted"):
-        await call("interface_open", code=f"NOTE@{deleted.code}")
-    with pytest.raises(ToolError, match="does not exist"):
-        await call("interface_open", code=f"NOTE@{orphan.code}")
+        await call("interface_open", code=f"TASK_NOTE@{deleted.code}")
 
     assert no_browser == []
 
 
-async def test_an_entry_quoted_by_the_retired_note_word_is_refused_and_nothing_opens(
-    call, workspace, no_browser
+@pytest.mark.parametrize(
+    "retired", ["TASKGROUP", "GROUP", "STAGE", "JOURNAL", "NOTE", "SEARCH", "PAGE"]
+)
+async def test_a_code_under_a_retired_word_does_not_exist_and_nothing_opens(
+    call, workspace, no_browser, retired
 ):
-    """``NOTE@`` now names a task note; the journal's old code is refused with its current one."""
+    """Every old word names nothing, whatever row its hash is: no hint of the current word, no
+    page."""
     await call("workspace_use", workspace_code=workspace.code)
+    group = await group_crud.group_create(workspace_code=workspace.code, title="Биллинг")
     task = await task_crud.task_create(
-        workspace_code=workspace.code, title="Тарифы", type=TYPE_EXTENDED
+        workspace_code=workspace.code, title="Тарифы", type=TYPE_EXTENDED, group_code=group.code
     )
+    stage = await stage_crud.stage_create(task_code=task.code, title="Схема")
     entry = await journal_crud.journal_create(task_code=task.code, type="fact", title="tariff.py:88")
+    note = await note_crud.task_note_add(task_code=task.code, title="Схема тарифов")
+    live = {
+        "TASKGROUP": group.code,
+        "GROUP": group.code,
+        "STAGE": stage.code,
+        "JOURNAL": entry.code,
+        "NOTE": note.code,
+        "SEARCH": task.code,
+        "PAGE": task.code,
+    }
+    old = f"{retired}@{live[retired]}"
 
-    with pytest.raises(ToolError, match=f"its code is JOURNAL@{entry.code}"):
-        await call("interface_open", code=f"NOTE@{entry.code}")
+    with pytest.raises(ToolError, match=rf": {old} does not exist\.$"):
+        await call("interface_open", code=old)
 
     assert no_browser == []
 

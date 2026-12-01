@@ -14,16 +14,15 @@ import pytest
 
 from src.core.config import Config
 from src.core.database import close_database, init_database
-from src.modules.codex.module import CHANGE_ENTITIES as CODEX_CHANGE_ENTITIES
 from src.modules.core_changes.bus import bus
 from src.modules.core_changes.capture import install
 from src.modules.core_changes.entities import clear_entities, register_entity
-from src.modules.notes.module import CHANGE_ENTITIES as NOTES_CHANGE_ENTITIES
+from src.modules.handbook.module import CHANGE_ENTITIES as HANDBOOK_CHANGE_ENTITIES
 from src.modules.tasks.constants import TYPE_EXTENDED
 from src.modules.tasks.crud.group import group_create, group_delete, group_update
 from src.modules.tasks.crud.link import link_reorder
 from src.modules.tasks.crud.journal import journal_create, journal_delete, journal_resolve
-from src.modules.tasks.crud.note import task_note_add
+from src.modules.tasks.crud.note import task_note_add, task_note_delete
 from src.modules.tasks.crud.stage import stage_create, stage_delete, stage_update
 from src.modules.tasks.crud.task import task_create, task_delete, task_restore, task_update
 from src.modules.tasks.module import CHANGE_ENTITIES
@@ -36,16 +35,15 @@ pytestmark = pytest.mark.db
 async def db(config: Config):
     engine = await init_database(config)
     from src.core.database.runtime import Base
-    import src.modules.codex.models  # noqa: F401 — the codex tables
+    import src.modules.handbook.models  # noqa: F401 — the handbook tables
     import src.modules.tasks.models  # noqa: F401 — the tasks tables
     import src.modules.workspace.models  # noqa: F401 — target of the ``workspace_code`` FK
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     clear_entities()
-    # A task note's document is the ``notes`` module's entity, declared by that module; a codex
-    # note is the ``codex`` module's.
-    for entity in (*CHANGE_ENTITIES, *NOTES_CHANGE_ENTITIES, *CODEX_CHANGE_ENTITIES):
+    # A handbook page is the ``handbook`` module's entity, declared by that module.
+    for entity in (*CHANGE_ENTITIES, *HANDBOOK_CHANGE_ENTITIES):
         register_entity(entity)
     install()
     try:
@@ -102,7 +100,7 @@ async def test_task_created_carries_its_edge_and_refs(workspace, feed):
 
     created = _find(changes, "tasks.task", "created")
     assert created["ids"] == [f"TASK@{task.code}"]
-    assert set(created["refs"]) == {f"WORKSPACE@{workspace.code}", f"TASKGROUP@{group.code}"}
+    assert set(created["refs"]) == {f"WORKSPACE@{workspace.code}", f"TASK_GROUP@{group.code}"}
     edge = _find(changes, "tasks.link", "created")
     assert edge["ids"] == [f"TASK@{task.code}"]
     # Something created in the same transaction is not also reported as an update.
@@ -119,7 +117,7 @@ async def test_task_update_reports_old_and_new_group(workspace, feed):
     updated = _find(await feed(), "tasks.task", "updated")
     assert updated["ids"] == [f"TASK@{task.code}"]
     # A move touches both groups: the task left one and arrived in the other.
-    assert {f"TASKGROUP@{first.code}", f"TASKGROUP@{second.code}"} <= set(updated["refs"])
+    assert {f"TASK_GROUP@{first.code}", f"TASK_GROUP@{second.code}"} <= set(updated["refs"])
 
 
 async def test_update_without_real_change_publishes_nothing(workspace, feed):
@@ -165,17 +163,17 @@ async def test_reorder_reports_the_moved_edges(workspace, feed):
 async def test_group_lifecycle(workspace, feed):
     group = await group_create(workspace_code=workspace.code, title="Оплаты")
     created = _find(await feed(), "tasks.group", "created")
-    assert created["ids"] == [f"TASKGROUP@{group.code}"]
+    assert created["ids"] == [f"TASK_GROUP@{group.code}"]
     assert created["refs"] == [f"WORKSPACE@{workspace.code}"]
 
     await group_update(group.code, title="Деньги")
-    assert _find(await feed(), "tasks.group", "updated")["ids"] == [f"TASKGROUP@{group.code}"]
+    assert _find(await feed(), "tasks.group", "updated")["ids"] == [f"TASK_GROUP@{group.code}"]
 
     await group_delete(group.code)
-    assert _find(await feed(), "tasks.group", "updated")["ids"] == [f"TASKGROUP@{group.code}"]
+    assert _find(await feed(), "tasks.group", "updated")["ids"] == [f"TASK_GROUP@{group.code}"]
 
     await group_delete(group.code, hard=True)
-    assert _find(await feed(), "tasks.group", "deleted")["ids"] == [f"TASKGROUP@{group.code}"]
+    assert _find(await feed(), "tasks.group", "deleted")["ids"] == [f"TASK_GROUP@{group.code}"]
 
 
 async def test_stage_lifecycle_refers_to_its_task(workspace, feed):
@@ -184,14 +182,14 @@ async def test_stage_lifecycle_refers_to_its_task(workspace, feed):
 
     stage = await stage_create(task_code=task.code, title="Сборка")
     created = _find(await feed(), "tasks.stage", "created")
-    assert created["ids"] == [f"STAGE@{stage.code}"]
+    assert created["ids"] == [f"TASK_STAGE@{stage.code}"]
     assert created["refs"] == [f"TASK@{task.code}"]
 
     await stage_update(stage.code, title="Сборка и тесты")
-    assert _find(await feed(), "tasks.stage", "updated")["ids"] == [f"STAGE@{stage.code}"]
+    assert _find(await feed(), "tasks.stage", "updated")["ids"] == [f"TASK_STAGE@{stage.code}"]
 
     await stage_delete(stage.code)
-    assert _find(await feed(), "tasks.stage", "deleted")["ids"] == [f"STAGE@{stage.code}"]
+    assert _find(await feed(), "tasks.stage", "deleted")["ids"] == [f"TASK_STAGE@{stage.code}"]
 
 
 async def test_journal_lifecycle_refers_to_its_task(workspace, feed):
@@ -200,14 +198,14 @@ async def test_journal_lifecycle_refers_to_its_task(workspace, feed):
 
     entry = await journal_create(task_code=task.code, type="decision", title="Берём SSE")
     created = _find(await feed(), "tasks.journal", "created")
-    assert created["ids"] == [f"JOURNAL@{entry.code}"]
+    assert created["ids"] == [f"TASK_JOURNAL@{entry.code}"]
     assert created["refs"] == [f"TASK@{task.code}"]
 
     await journal_resolve(entry.code, "Решено")
-    assert _find(await feed(), "tasks.journal", "updated")["ids"] == [f"JOURNAL@{entry.code}"]
+    assert _find(await feed(), "tasks.journal", "updated")["ids"] == [f"TASK_JOURNAL@{entry.code}"]
 
     await journal_delete(entry.code)
-    assert _find(await feed(), "tasks.journal", "deleted")["ids"] == [f"JOURNAL@{entry.code}"]
+    assert _find(await feed(), "tasks.journal", "deleted")["ids"] == [f"TASK_JOURNAL@{entry.code}"]
 
 
 async def test_failed_write_publishes_nothing(workspace, feed):
@@ -221,9 +219,9 @@ async def test_content_edits_reach_the_feed_for_every_field(workspace, feed):
     """An agent's content edit is what an open task page must redraw. The handlers write the
     ORM row directly, past CRUD — so the feed sees them only through flush capture, and that is
     pinned here per field rather than assumed."""
-    from src.modules.codex.crud.codex import codex_create
-    from src.modules.codex.crud.mount import mount_add
-    from src.modules.codex.crud.note import note_create as codex_note_create
+    from src.modules.handbook.crud.handbook import handbook_create
+    from src.modules.handbook.crud.mount import mount_add
+    from src.modules.handbook.crud.page import page_create
     from src.modules.workbench import session
     from src.modules.workbench.content.registry import MCP_CONTENT_HANDLERS
 
@@ -231,24 +229,24 @@ async def test_content_edits_reach_the_feed_for_every_field(workspace, feed):
     stage = await stage_create(task_code=task.code, title="Сборка")
     entry = await journal_create(task_code=task.code, type="decision", title="Берём SSE")
     note = await task_note_add(task_code=task.code, title="Схема потока")
-    # A codex note is written only through a mount into the agent's active workspace.
-    codex = await codex_create(segment="python", title="Python")
-    await mount_add(codex.code, workspace.code)
-    codex_note = await codex_note_create(parent_code=codex.code, segment="feed", title="Лента")
+    # A handbook page is written only through a mount into the agent's active workspace.
+    handbook = await handbook_create(segment="python", title="Python")
+    await mount_add(handbook.code, workspace.code)
+    page = await page_create(parent_code=handbook.code, segment="feed", title="Лента")
     await session.bind(workspace.code)
     codes = {
         "TASK": f"TASK@{task.code}",
-        "STAGE": f"STAGE@{stage.code}",
-        "JOURNAL": f"JOURNAL@{entry.code}",
-        "NOTE": f"NOTE@{note.code}",
-        "CODEX": f"CODEX@{codex_note.code}",
+        "TASK_STAGE": f"TASK_STAGE@{stage.code}",
+        "TASK_JOURNAL": f"TASK_JOURNAL@{entry.code}",
+        "TASK_NOTE": f"TASK_NOTE@{note.code}",
+        "HANDBOOK": f"HANDBOOK@{page.code}",
     }
     entities = {
         "TASK": "tasks.task",
-        "STAGE": "tasks.stage",
-        "JOURNAL": "tasks.journal",
-        "NOTE": "notes.note",
-        "CODEX": "codex.note",
+        "TASK_STAGE": "tasks.stage",
+        "TASK_JOURNAL": "tasks.journal",
+        "TASK_NOTE": "tasks.note",
+        "HANDBOOK": "handbook.page",
     }
     await feed()
 
@@ -258,38 +256,32 @@ async def test_content_edits_reach_the_feed_for_every_field(workspace, feed):
         assert updated["ids"] == [codes[prefix]], (prefix, field)
 
 
-async def test_a_task_note_reaches_the_feed_as_the_document_and_as_the_tasks_link(
-    workspace, feed
-):
-    """The task page redraws its list from ``tasks.note`` (ref — the task); the document page
-    follows ``notes.note``. One add is both, under the same code."""
+async def test_a_task_note_reaches_the_feed_once_with_its_task(workspace, feed):
+    """The task page redraws its list from ``tasks.note`` (ref — the task), and the note page
+    follows the same entity by the note's code: the note is one row."""
     task = await task_create(workspace_code=workspace.code, title="Выпуск")
     await feed()
 
     note = await task_note_add(task_code=task.code, title="Схема потока")
 
     changes = await feed()
-    link = _find(changes, "tasks.note", "created")
-    document = _find(changes, "notes.note", "created")
-    assert link["ids"] == document["ids"] == [f"NOTE@{note.code}"]
-    assert link["refs"] == [f"TASK@{task.code}"]
+    assert [(c["entity"], c["event"], c["ids"], c["refs"]) for c in changes] == [
+        ("tasks.note", "created", [f"TASK_NOTE@{note.code}"], [f"TASK@{task.code}"])
+    ]
 
 
-async def test_a_task_note_soft_delete_reaches_the_feed_as_the_document_only(workspace, feed):
-    """Pinned as built: a soft delete marks the document, the link is untouched — so the feed
-    says ``notes.note`` updated and nothing about ``tasks.note``. A task page that lists notes
-    must follow its notes' codes on ``notes.note``, not only ``tasks.note`` by task."""
-    from src.modules.notes.crud.note import note_delete
-
+async def test_a_task_note_soft_delete_reaches_the_feed_with_its_task(workspace, feed):
+    """A soft delete marks the note's own row: the task page hears of it by the task, without
+    following its notes' codes one by one."""
     task = await task_create(workspace_code=workspace.code, title="Выпуск")
     note = await task_note_add(task_code=task.code, title="Схема потока")
     await feed()
 
-    await note_delete(note.code)
+    await task_note_delete(note.code)
 
     changes = await feed()
-    assert [(c["entity"], c["event"], c["ids"]) for c in changes] == [
-        ("notes.note", "updated", [f"NOTE@{note.code}"])
+    assert [(c["entity"], c["event"], c["ids"], c["refs"]) for c in changes] == [
+        ("tasks.note", "updated", [f"TASK_NOTE@{note.code}"], [f"TASK@{task.code}"])
     ]
 
 

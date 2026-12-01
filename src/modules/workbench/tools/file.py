@@ -50,6 +50,7 @@ from collections.abc import Awaitable
 from pathlib import PurePath
 from typing import TYPE_CHECKING, TypeVar
 
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_storage.errors import FileNotFound, StorageError
 from src.modules.core_storage.services.files import file_get as file_get_stored
 from src.modules.core_storage.services.files import file_path
@@ -59,7 +60,6 @@ from src.modules.core_storage_upload.errors import NotAFile, ServersOwnFile, Unr
 from src.modules.core_storage_upload.services.requests import open_upload_request
 from src.modules.core_storage_upload.services.server_path import server_file, take_server_file
 from src.modules.core_storage_view.services.links import app_url, public_file_path
-from src.modules.tasks.constants import FILE_CODE_PREFIX
 from src.modules.workbench.dto import AgentFile, AgentFileAttached, AgentFilePlace, AgentFileUpload
 from src.modules.workbench.entities.file import (
     bare_file_code,
@@ -132,21 +132,21 @@ def register(mcp: "FastMCP") -> None:
         path: str | None = None,
         file: str | None = None,
     ) -> AgentFileAttached:
-        """Attach a file to a task, a task note, a stage or a codex note — and get the code to
+        """Attach a file to a task, a task note, a stage or a handbook page — and get the code to
         put it into a text.
 
-        The holder: TASK@ — the task. NOTE@ or STAGE@ — the same task, with the file marked as
-        brought in there; it is not a second place. A file is in a task once, and its code
+        The holder: TASK@ — the task. TASK_NOTE@ or TASK_STAGE@ — the same task, with the file
+        marked as brought in there; it is not a second place. A file is in a task once, and its code
         serves every text of the task. A file the task already has is refused, whatever its
         name: the same bytes are the same file. To show it in a note or a stage, put its code
-        into that text instead — task_get lists the task's files. CODEX@ — a codex note, only
-        where codex_index shows the codex editable.
+        into that text instead — task_get lists the task's files. HANDBOOK@ — a handbook page,
+        only where handbook_index shows the handbook editable; a handbook itself holds no files.
 
         The file, one of:
         - `path` — a file on the server's disk, read and left where it is. A server on your
           machine reaches your absolute paths; its own files — /proc, /sys, /dev, its runtime
           folder, .env files, database, stored files and copies — it refuses.
-        - `file` — a FILE@ already stored here (from task_get, codex_get or file_get): the same
+        - `file` — a FILE@ already stored here (from task_get, handbook_get or file_get): the same
           file, attached to one more holder.
         - neither, or a `path` the server cannot see (another machine, a relative path) — the
           answer carries `upload`: a one-time address, open for minutes, and a ready `command`
@@ -159,7 +159,7 @@ def register(mcp: "FastMCP") -> None:
         new file goes last among the holder's.
 
         Args:
-            code: What holds the file — a TASK@, NOTE@, STAGE@ or CODEX@ (a note) code.
+            code: What holds the file — a TASK@, TASK_NOTE@, TASK_STAGE@ or HANDBOOK@ (a page) code.
             title: What the file is called at this holder, up to 256 characters; empty shows its
                 name.
             description: What is inside the file, up to 256 characters.
@@ -234,7 +234,7 @@ def register(mcp: "FastMCP") -> None:
         you through MCP — a picture as a picture, text as text; other types only download.
         `path` is where its bytes lie on the server — when the server runs on your machine,
         reading it directly is the shortest way to look at the file; never write there. `places` — the holders here: a task (once, whatever
-        note or stage the file came in through) or a codex note, with what the file is called
+        note or stage the file came in through) or a handbook page, with what the file is called
         and holds at each; name one as `holder` in delete to take the file out of it.
 
         Args:

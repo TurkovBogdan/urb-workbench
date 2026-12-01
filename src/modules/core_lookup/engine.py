@@ -31,7 +31,9 @@ from src.modules.core_lookup.registry import (
 
 _LOG = get_logger("core_lookup")
 
-_CODE = re.compile(r"^([A-Z]+)@([0-9A-F]+)$")
+# A type word is a letter, then letters and underscores: the word of a system and the word of its
+# entity are joined by one (``WEB_PAGE``).
+_CODE = re.compile(r"^([A-Z][A-Z_]*)@([0-9A-F]+)$")
 
 MISS_MESSAGES = {
     Miss.NOT_FOUND: "No such entity.",

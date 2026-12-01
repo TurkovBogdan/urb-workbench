@@ -97,7 +97,7 @@ async def test_create_writes_nothing_when_the_anchor_is_not_there(call, bound):
             "group_create",
             title="Биллинг",
             description="Тарифы",
-            place_after="TASKGROUP@" + "0" * 10,
+            place_after="TASK_GROUP@" + "0" * 10,
         )
 
     assert _titles(await call("groups_list")) == []
@@ -111,15 +111,15 @@ async def test_create_writes_nothing_when_both_anchors_are_given(call, bound):
             "group_create",
             title="Биллинг",
             description="Тарифы",
-            place_after=f"TASKGROUP@{existing.code}",
-            place_before=f"TASKGROUP@{existing.code}",
+            place_after=f"TASK_GROUP@{existing.code}",
+            place_before=f"TASK_GROUP@{existing.code}",
         )
 
     assert _titles(await call("groups_list")) == ["Инфра"]
 
 
 async def test_create_writes_nothing_when_the_anchor_is_of_the_wrong_type(call, bound):
-    with pytest.raises(ToolError, match="TASKGROUP@ code is expected"):
+    with pytest.raises(ToolError, match="TASK_GROUP@ code is expected"):
         await call(
             "group_create",
             title="Биллинг",
@@ -137,9 +137,9 @@ async def test_update_changes_nothing_when_the_anchor_is_not_there(call, bound):
     with pytest.raises(ToolError, match="not a live group"):
         await call(
             "group_update",
-            group_code=f"TASKGROUP@{group.code}",
+            group_code=f"TASK_GROUP@{group.code}",
             title="Оплаты",
-            place_after="TASKGROUP@" + "0" * 10,
+            place_after="TASK_GROUP@" + "0" * 10,
         )
 
     assert _titles(await call("groups_list")) == ["Биллинг"]
@@ -151,9 +151,9 @@ async def test_update_refuses_the_group_as_its_own_anchor(call, bound):
     with pytest.raises(ToolError, match="relative to itself"):
         await call(
             "group_update",
-            group_code=f"TASKGROUP@{group.code}",
+            group_code=f"TASK_GROUP@{group.code}",
             title="Оплаты",
-            place_before=f"TASKGROUP@{group.code}",
+            place_before=f"TASK_GROUP@{group.code}",
         )
 
     assert _titles(await call("groups_list")) == ["Биллинг"]
@@ -168,20 +168,24 @@ async def test_update_renames_without_moving_the_work(call, bound):
         workspace_code=bound.code, title="Счета", group_code=group.code
     )
 
-    answer = await call("group_update", group_code=f"TASKGROUP@{group.code}", title="Оплаты")
+    answer = await call("group_update", group_code=f"TASK_GROUP@{group.code}", title="Оплаты")
 
     assert _titles(answer) == ["Оплаты"]
     assert (await task_crud.task_get(task.code)).group_code == group.code
 
 
-async def test_a_code_under_the_retired_group_prefix_still_reaches_its_group(call, bound):
-    """``GROUP@`` codes sit in journals and agents' notes from before the rename; they still work."""
+@pytest.mark.parametrize("word", ["GROUP", "TASKGROUP", "taskgroup"])
+async def test_a_code_under_a_retired_group_word_does_not_exist(call, bound, word):
+    """The switch to ``TASK_GROUP@`` is whole: an old code names nothing, and nothing changes."""
     group = await group_crud.group_create(workspace_code=bound.code, title="Биллинг")
+    old = f"{word}@{group.code}"
 
-    answer = await call("group_update", group_code=f"GROUP@{group.code}", title="Оплаты")
+    with pytest.raises(ToolError, match=rf": {old} does not exist\.$"):
+        await call("group_update", group_code=old, title="Оплаты")
+    with pytest.raises(ToolError, match=rf": {old} does not exist\.$"):
+        await call("tasks_list", group_code=old)
 
-    assert _titles(answer) == ["Оплаты"]
-    assert answer["groups"][0]["code"] == f"TASKGROUP@{group.code}"
+    assert _titles(await call("groups_list")) == ["Биллинг"]
 
 
 async def test_update_may_keep_its_own_name(call, bound):
@@ -190,7 +194,7 @@ async def test_update_may_keep_its_own_name(call, bound):
 
     answer = await call(
         "group_update",
-        group_code=f"TASKGROUP@{group.code}",
+        group_code=f"TASK_GROUP@{group.code}",
         title="Биллинг",
         description="Границы переписаны",
     )
@@ -204,7 +208,7 @@ async def test_update_refuses_a_group_in_the_bin(call, bound):
     await group_crud.group_delete(group.code)
 
     with pytest.raises(ToolError, match="in the bin"):
-        await call("group_update", group_code=f"TASKGROUP@{group.code}", title="Оплаты")
+        await call("group_update", group_code=f"TASK_GROUP@{group.code}", title="Оплаты")
 
 
 async def test_update_moves_the_group_under_its_anchor(call, bound):
@@ -213,7 +217,7 @@ async def test_update_moves_the_group_under_its_anchor(call, bound):
     last = await group_crud.group_create(workspace_code=bound.code, title="Инфра")
 
     answer = await call(
-        "group_update", group_code=f"TASKGROUP@{last.code}", place_after=f"TASKGROUP@{top.code}"
+        "group_update", group_code=f"TASK_GROUP@{last.code}", place_after=f"TASK_GROUP@{top.code}"
     )
 
     assert _titles(answer) == ["Биллинг", "Инфра", "Интерфейс"]
@@ -229,7 +233,7 @@ async def test_regroup_files_a_batch_in_one_call(call, bound):
 
     answer = await call(
         "tasks_regroup",
-        group_code=f"TASKGROUP@{group.code}",
+        group_code=f"TASK_GROUP@{group.code}",
         task_codes=[f"TASK@{first.code}", f"TASK@{second.code}"],
     )
 
@@ -261,7 +265,7 @@ async def test_regroup_refuses_the_whole_batch_and_names_every_fault(call, bound
     with pytest.raises(ToolError) as refusal:
         await call(
             "tasks_regroup",
-            group_code=f"TASKGROUP@{group.code}",
+            group_code=f"TASK_GROUP@{group.code}",
             task_codes=[f"TASK@{mine.code}", f"TASK@{stranger.code}", missing],
         )
 
@@ -274,7 +278,7 @@ async def test_regroup_refuses_an_empty_batch(call, bound):
     group = await group_crud.group_create(workspace_code=bound.code, title="Биллинг")
 
     with pytest.raises(ToolError, match="at least one"):
-        await call("tasks_regroup", group_code=f"TASKGROUP@{group.code}", task_codes=[])
+        await call("tasks_regroup", group_code=f"TASK_GROUP@{group.code}", task_codes=[])
 
 
 async def test_regroup_refuses_a_batch_past_the_cap(call, bound):
@@ -284,7 +288,7 @@ async def test_regroup_refuses_a_batch_past_the_cap(call, bound):
     with pytest.raises(ToolError, match=str(REGROUP_CAP)):
         await call(
             "tasks_regroup",
-            group_code=f"TASKGROUP@{group.code}",
+            group_code=f"TASK_GROUP@{group.code}",
             task_codes=[f"TASK@{'0' * 10}"] * (REGROUP_CAP + 1),
         )
 
@@ -298,7 +302,7 @@ async def test_regroup_takes_the_subtasks_along(call, bound):
     )
 
     await call(
-        "tasks_regroup", group_code=f"TASKGROUP@{group.code}", task_codes=[f"TASK@{epic.code}"]
+        "tasks_regroup", group_code=f"TASK_GROUP@{group.code}", task_codes=[f"TASK@{epic.code}"]
     )
 
     assert (await task_crud.task_get(child.code)).group_code == group.code
@@ -316,7 +320,7 @@ async def test_regroup_refuses_a_subtask_named_without_its_parent(call, bound):
     with pytest.raises(ToolError, match=f"'{child.code}' \\(a subtask of '{epic.code}'\\)"):
         await call(
             "tasks_regroup",
-            group_code=f"TASKGROUP@{group.code}",
+            group_code=f"TASK_GROUP@{group.code}",
             task_codes=[f"TASK@{loose.code}", f"TASK@{child.code}"],
         )
 
@@ -333,7 +337,7 @@ async def test_regroup_takes_a_subtask_that_travels_with_its_parent(call, bound)
 
     await call(
         "tasks_regroup",
-        group_code=f"TASKGROUP@{group.code}",
+        group_code=f"TASK_GROUP@{group.code}",
         task_codes=[f"TASK@{child.code}", f"TASK@{epic.code}"],
     )
 
@@ -348,8 +352,8 @@ async def test_regroup_refuses_a_code_of_the_wrong_type(call, bound):
     with pytest.raises(ToolError, match="TASK@ code is expected"):
         await call(
             "tasks_regroup",
-            group_code=f"TASKGROUP@{group.code}",
-            task_codes=[f"TASKGROUP@{group.code}"],
+            group_code=f"TASK_GROUP@{group.code}",
+            task_codes=[f"TASK_GROUP@{group.code}"],
         )
 
 
@@ -360,7 +364,7 @@ async def test_delete_still_refuses_a_group_and_names_what_to_do(call, bound):
     group = await group_crud.group_create(workspace_code=bound.code, title="Биллинг")
 
     with pytest.raises(ToolError, match="tasks_regroup"):
-        await call("delete", code=f"TASKGROUP@{group.code}")
+        await call("delete", code=f"TASK_GROUP@{group.code}")
 
 
 # ── description limit ─────────────────────────────────────────────────────────
@@ -371,7 +375,7 @@ async def test_both_tools_state_the_description_limit_up_front(mcp, tool):
     """The agent learns the number from the schema, not from its first refusal."""
     tools = {t.name: t for t in await mcp.list_tools()}
 
-    described = tools[tool].inputSchema["properties"]["description"]["description"]
+    described = tools[tool].input_schema["properties"]["description"]["description"]
 
     assert f"{GROUP_DESCRIPTION_MAX} characters" in described
 
@@ -395,10 +399,10 @@ async def test_update_refuses_a_long_description_and_applies_nothing(call, bound
     with pytest.raises(ToolError, match="group description"):
         await call(
             "group_update",
-            group_code=f"TASKGROUP@{group.code}",
+            group_code=f"TASK_GROUP@{group.code}",
             title="Сервера",
             description="д" * (GROUP_DESCRIPTION_MAX + 1),
-            place_before=f"TASKGROUP@{top.code}",
+            place_before=f"TASK_GROUP@{top.code}",
         )
 
     rows = await group_crud.group_list_by_workspace(bound.code)

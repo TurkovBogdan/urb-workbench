@@ -16,7 +16,7 @@ TOKEN_BYTES = 32
 TOKEN_HASH_LEN = 64
 
 # Widths of an upload request's columns. The holder's code and the workspace's are the
-# consumers' codes, whole (``NOTE@AB12CD34EF``); the name is a name the storage would keep —
+# consumers' codes, whole (``TASK_NOTE@AB12CD34EF``); the name is a name the storage would keep —
 # 255 characters and an extension of 16.
 HOLDER_MAX = 64
 WORKSPACE_MAX = 64

@@ -27,7 +27,7 @@ from src.modules.core_storage.services.ownership import (
 from src.modules.core_storage.services.registration import file_register_bytes
 
 TASK = Owner("TASK", "7DB4F6E0DE")
-NOTE = Owner("CODEX", "BD98065ED2")
+PAGE = Owner("HANDBOOK", "BD98065ED2")
 
 _LOCKS = ("file_lock", "files_lock", "file_find_by_sha256(lock)")
 
@@ -91,7 +91,7 @@ async def test_attach_takes_the_row_first(db, calls):
     stored = await file_register_bytes(b"a", store="public", owner=TASK)
     calls.clear()
 
-    await file_attach(stored.code, NOTE)
+    await file_attach(stored.code, PAGE)
 
     assert _first_write_step_is_a_lock(calls), calls
 
@@ -133,7 +133,7 @@ async def test_a_registration_of_stored_bytes_takes_the_row_first(db, calls):
     await file_register_bytes(b"same", store="public", owner=TASK)
     calls.clear()
 
-    await file_register_bytes(b"same", store="public", owner=NOTE)
+    await file_register_bytes(b"same", store="public", owner=PAGE)
 
     assert _first_write_step_is_a_lock(calls), calls
 

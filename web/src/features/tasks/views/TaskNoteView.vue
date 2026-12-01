@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// A task note — a PAGE at `/tasks/task/TASK@…/note/NOTE@…`, inside its task's.
+// A task note — a PAGE at `/tasks/task/TASK@…/note/TASK_NOTE@…`, inside its task's.
 //
 // A page rather than a dialog: a note is a document — sections, tables, diagrams, up to 64K — that
 // the person and the agent both edit, and it needs the room, an address the agent can open
-// (`interface_open(NOTE@)`), and to survive a reload. It sits inside the task's address because
+// (`interface_open(TASK_NOTE@)`), and to survive a reload. It sits inside the task's address because
 // only the task knows whose note it is: the way back leads there.
 //
 // Editing works as on the task page, and for the same reasons (see `TaskView.vue`, "Field draft"):
@@ -30,12 +30,13 @@ import { usePrint } from '@/composables/usePrint'
 import type { Change } from '@/stores/changes'
 import { providePreviewWorkspace } from '@/stores/preview'
 import { useStorageStore } from '@/stores/storage'
-import { NOTE_BODY_MAX, NOTE_DESCRIPTION_MAX, NOTE_TITLE_MAX } from '@/features/notes/labels'
 
 import TaskFieldConflictDialog from '../components/TaskFieldConflictDialog.vue'
 import { getTask, getTaskNote, patchTaskNote, type TaskDetail, type TaskNoteDetail, type TaskNotePatch } from '../api'
 import { TASK_DOCUMENT_FEATURES } from '../editor'
 import { taskFileAttach, taskFileEditor, taskFileRefuse } from '../fileAttach'
+import { NOTE_BODY_MAX, NOTE_DESCRIPTION_MAX, NOTE_TITLE_MAX } from '../labels'
+import { taskPath } from '../paths'
 
 /** Silence in a field after which the typed text is sent — the same pause as on the task page. */
 const TYPING_PAUSE = 700
@@ -72,7 +73,7 @@ providePreviewWorkspace(
 )
 // The note's files are the task's: a picture shown full screen is named as the task names it.
 provide(FILE_BINDING_EDITOR, taskFileEditor(() => taskCode.value, () => readonly.value))
-const taskPath = computed(() => `/tasks/task/${encodeURIComponent(taskCode.value)}`)
+const taskAddress = computed(() => taskPath(taskCode.value))
 const printTarget = computed(() => ({
   name: 'tasks-task-note-print',
   params: { code: taskCode.value, note: noteCode.value },
@@ -242,8 +243,8 @@ async function saveForPrint(): Promise<void> {
 }
 
 // ── Live updates ──────────────────────────────────────────────────────────────
-// The agent edits a note by parts (`content_*`) and renames it (`task_note_update`): the document
-// changes as `notes.note`. The task's own changes matter too — a deleted task makes the note read-only.
+// The agent edits a note by parts (`content_*`) and renames it (`task_note_update`): the note changes
+// as `tasks.note`. The task's own changes matter too — a deleted task makes the note read-only.
 function concernsThisNote(change: Change): boolean {
   if (change.ids.length === 0) return true
   if (change.entity === 'tasks.task') return change.ids.includes(taskCode.value)
@@ -256,7 +257,7 @@ async function reloadLive(): Promise<void> {
 }
 
 useChangeSubscription({
-  entities: ['notes.note', 'tasks.note', 'tasks.task'],
+  entities: ['tasks.note', 'tasks.task'],
   match: concernsThisNote,
   onChange: () => { void reloadLive() },
   onResync: () => { void reloadLive() },
@@ -278,7 +279,7 @@ async function refresh(): Promise<void> {
 
 <template>
   <PageLayout>
-    <PageHeader :title="note?.title || t('tasks.note.page_title')" :back-to="taskPath">
+    <PageHeader :title="note?.title || t('tasks.note.page_title')" :back-to="taskAddress">
       <template v-if="note" #title>
         <InvisibleField
           :model-value="draft.title"
@@ -369,7 +370,7 @@ async function refresh(): Promise<void> {
         <VCard tag="aside" variant="outlined" rounded="lg" class="note-page__side">
           <div class="note-page__field">
             <span class="note-page__label">{{ t('tasks.note.task') }}</span>
-            <RouterLink :to="taskPath" class="note-page__task">{{ task?.title || taskCode }}</RouterLink>
+            <RouterLink :to="taskAddress" class="note-page__task">{{ task?.title || taskCode }}</RouterLink>
           </div>
 
           <!-- Last in the column, as on the task page: appearing, it moves only the card's bottom edge. -->

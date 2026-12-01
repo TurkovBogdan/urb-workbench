@@ -25,7 +25,7 @@ import { isImageCode } from './imageRuns'
 
 /** A short twitch with the button held is still a click. The app's lists use the same. */
 const GRAB_TOLERANCE_PX = 4
-/** The hold that takes a picture under a finger, as in the codex tree. */
+/** The hold that takes a picture under a finger, as in the handbook tree. */
 const TOUCH_HOLD_MS = 250
 /** A finger is never still; past this it is scrolling. */
 const TOUCH_SLOP_PX = 8

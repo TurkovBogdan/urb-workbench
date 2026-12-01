@@ -40,7 +40,7 @@ extra name itself.
 
 **Input codes are accepted in both forms** — ``WORKSPACE@<hash>`` and the bare hash: the person
 copies the first from the UI, the module hands out the second internally. A foreign prefix
-(``TASKGROUP@`` instead of ``WORKSPACE@``) is not "not found" but a mixed-up argument, and we
+(``TASK_GROUP@`` instead of ``WORKSPACE@``) is not "not found" but a mixed-up argument, and we
 answer it with 400 naming both types, not with a 404 that would suggest the record was deleted.
 
 The ``internal`` zone is open in the bare core (``allow_all``), no guard needed.
@@ -55,11 +55,11 @@ from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from src.core.api import ApiError
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.tasks.codes import bare_code, tagged
 from src.modules.tasks.constants import (
     COLOR_MAX,
     DESCRIPTION_MAX,
-    FILE_CODE_PREFIX,
     FILE_DESCRIPTION_MAX,
     FILE_TITLE_MAX,
     GROUP_CODE_PREFIX,
@@ -67,7 +67,10 @@ from src.modules.tasks.constants import (
     GROUP_TASK_DISPOSALS,
     ICON_MAX,
     JOURNAL_CODE_PREFIX,
+    NOTE_BODY_MAX,
     NOTE_CODE_PREFIX,
+    NOTE_DESCRIPTION_MAX,
+    NOTE_TITLE_MAX,
     SORT_DEFAULT,
     STAGE_CODE_PREFIX,
     TASK_CODE_PREFIX,
@@ -76,11 +79,6 @@ from src.modules.tasks.constants import (
     TASK_TYPE_DEFAULT,
     TITLE_MAX,
 )
-from src.modules.notes.constants import BODY_MAX as NOTE_BODY_MAX
-from src.modules.notes.constants import DESCRIPTION_MAX as NOTE_DESCRIPTION_MAX
-from src.modules.notes.constants import TITLE_MAX as NOTE_TITLE_MAX
-from src.modules.notes.crud import note as notes_crud
-from src.modules.notes.models.note import Note
 from src.modules.tasks import files as task_files
 from src.modules.tasks.crud import file as file_crud
 from src.modules.tasks.crud import group as group_crud
@@ -95,6 +93,7 @@ from src.modules.tasks.errors import (
     GROUP_NOT_DELETED,
     GROUP_NOT_FOUND,
     JOURNAL_NOT_FOUND,
+    NOTE_NOT_DELETED,
     NOTE_NOT_FOUND,
     STAGE_NOT_FOUND,
     TASK_DELETED,
@@ -115,6 +114,7 @@ from src.modules.tasks.dto import (
     TaskNoteRow,
     TaskRow,
 )
+from src.modules.tasks.models.note import TasksNote
 from src.modules.tasks.models.task import TasksTask
 from src.modules.tasks.transfer.api import router as transfer_router
 from src.modules.workspace.constants import WORKSPACE_CODE_PREFIX
@@ -601,6 +601,7 @@ async def _detail(row: TasksTask) -> TaskDetail:
     stages = await stage_crud.stage_list_by_task(row.code)
     journal = await journal_crud.journal_list_by_task(row.code)
     notes = await note_crud.task_note_list(row.code)
+    deleted_notes = await note_crud.task_note_list_deleted(row.code)
     return TaskDetail(
         **TaskRow.model_validate(row).model_dump(),
         context=row.context,
@@ -618,6 +619,7 @@ async def _detail(row: TasksTask) -> TaskDetail:
         stages=[StageRow.model_validate(stage) for stage in stages],
         journal=[JournalRow.model_validate(entry) for entry in journal],
         notes=[TaskNoteRow.model_validate(note) for note in notes],
+        deleted_notes=[TaskNoteRow.model_validate(note) for note in deleted_notes],
     )
 
 
@@ -1068,13 +1070,9 @@ class JournalResolutionBody(_Body):
     resolution: str
 
 
-async def _journal_code(value: str) -> str:
-    """Bare journal entry code from a path segment; an old ``NOTE@`` of an entry is a 400 naming
-    its current code."""
-    try:
-        return await journal_crud.journal_code_of(value)
-    except ValueError as error:
-        raise ApiError.bad_request(str(error)) from error
+def _journal_code(value: str) -> str:
+    """Bare journal entry code from a path segment."""
+    return _bare(value, JOURNAL_CODE_PREFIX) or ""
 
 
 @router.get("/tasks/{code}/journal")
@@ -1116,7 +1114,7 @@ async def resolve_journal_entry(code: str, payload: JournalResolutionBody) -> Jo
     Closing it again answers 409: a resolution is written once, and rewriting it after the fact
     would bend history to fit the outcome. Changed your mind — write a new entry.
     """
-    bare = await _journal_code(code)
+    bare = _journal_code(code)
     try:
         row = await journal_crud.journal_resolve(bare, payload.resolution)
     except TaskRuleError as error:
@@ -1133,14 +1131,13 @@ async def resolve_journal_entry(code: str, payload: JournalResolutionBody) -> Jo
 @router.delete("/journal/{code}", status_code=204)
 async def delete_journal_entry(code: str) -> Response:
     """Hard delete an entry — a person's endpoint, never exposed to the agent."""
-    if not await journal_crud.journal_delete(await _journal_code(code)):
+    if not await journal_crud.journal_delete(_journal_code(code)):
         raise ApiError.not_found("Journal entry not found", code=JOURNAL_NOT_FOUND)
     return Response(status_code=204)
 
 
 # ── task notes ────────────────────────────────────────────────────────────────
-# The document is the ``notes`` module's; these routes are the task's view of it. They, not
-# ``/internal/notes``, serve the task page: only here is it known whose note it is, and that a
+# A note is reached through its task: a code of another task's note is not found here, and a
 # deleted task's notes are read but not changed.
 
 
@@ -1175,15 +1172,15 @@ def _note_code(value: str) -> str:
     return _bare(value, NOTE_CODE_PREFIX) or ""
 
 
-async def _task_note(task: str, note: str) -> Note:
+async def _task_note(task: str, note: str) -> TasksNote:
     """A live note of this task, or 404 — a note of another task is not found here either."""
-    row = await notes_crud.note_get(note)
-    if row is None or await note_crud.task_note_task(note) != task:
+    row = await note_crud.task_note_get(note)
+    if row is None or row.task_code != task:
         raise ApiError.not_found("Task note not found", code=NOTE_NOT_FOUND)
     return row
 
 
-def _note_detail(row: Note, task: str) -> TaskNoteDetail:
+def _note_detail(row: TasksNote, task: str) -> TaskNoteDetail:
     return TaskNoteDetail(**TaskNoteRow.model_validate(row).model_dump(), task_code=task, body=row.body)
 
 
@@ -1215,7 +1212,7 @@ async def update_task_note(code: str, note: str, payload: TaskNotePatchBody) -> 
     note_bare = _note_code(note)
     await _task_note(bare, note_bare)
     try:
-        row = await notes_crud.note_update(
+        row = await note_crud.task_note_update(
             note_bare, title=payload.title, description=payload.description, body=payload.body
         )
     except ValueError as error:
@@ -1227,13 +1224,36 @@ async def update_task_note(code: str, note: str, payload: TaskNotePatchBody) -> 
 
 @router.delete("/tasks/{code}/notes/{note}", status_code=204)
 async def delete_task_note(code: str, note: str) -> Response:
-    """Soft delete: the note leaves the task's list; there is no way back from the page yet."""
+    """Soft delete: the note leaves the task's list for its bin; ``restore`` brings it back."""
     bare = _task_code(code)
     _live(await _require_task(bare))
     note_bare = _note_code(note)
     await _task_note(bare, note_bare)
-    await notes_crud.note_delete(note_bare)
+    await note_crud.task_note_delete(note_bare)
     return Response(status_code=204)
+
+
+@router.post("/tasks/{code}/notes/{note}/restore")
+async def restore_task_note(code: str, note: str) -> TaskNoteDetail:
+    """Take a note out of the task's bin — back at its place, with its text and its files.
+
+    A deleted task's note waits for its task: 409 ``tasks.task.deleted``, as every other change to
+    a deleted task's notes. A live note is not restored (409), as a live task is not: that is the
+    button pressed on the wrong card, and a silent "ok" would hide the mismatch.
+    """
+    bare = _task_code(code)
+    _live(await _require_task(bare))
+    note_bare = _note_code(note)
+    existing = await note_crud.task_note_get(note_bare, include_deleted=True)
+    if existing is None or existing.task_code != bare:
+        raise ApiError.not_found("Task note not found", code=NOTE_NOT_FOUND)
+    if existing.deleted_at is None:
+        raise ApiError.conflict("Task note is not deleted — nothing to restore", code=NOTE_NOT_DELETED)
+    try:
+        await note_crud.task_note_restore(note_bare)
+    except TaskRuleError as error:
+        raise ApiError.conflict(str(error), code=error.code) from error
+    return _note_detail(await _task_note(bare, note_bare), bare)
 
 
 @router.put("/tasks/{code}/notes/order")

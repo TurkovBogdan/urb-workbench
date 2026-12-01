@@ -63,17 +63,28 @@ def test_resolve_code_picks_sole_mounted_server(monkeypatch):
 
 
 @pytest.mark.pure
-def test_resolve_code_refuses_loudly_when_several_are_mounted(monkeypatch):
-    """Several servers — silently picking one is not allowed, and the refusal names the setting.
+def test_resolve_code_opens_workbench_when_several_are_mounted(monkeypatch):
+    """Several servers and no code named — ``workbench``, whatever else is mounted.
 
-    The module list is set right here, as in the single-server test: the build currently has one
-    server, and the several-servers rule must not be testable only in the periods when there
-    happen to be more than one.
-
-    This is also an update trap: a config copied back when there was a single server carries no
-    pin and stops connecting once a second one appears. The error has to say how to fix it —
-    otherwise "Connection Failed" explains nothing.
+    Every client config issued while ``workbench`` was the only server carries a bare
+    ``--mcp-stdio``; a second server must not make those stop connecting. The list is set here, so
+    the rule does not depend on what the build happens to mount.
     """
+    monkeypatch.setattr(
+        "src.apps.app.modules.build_modules",
+        lambda: [
+            types.SimpleNamespace(mcp_servers={"research": object(), "workbench": object()}),
+            types.SimpleNamespace(mcp_servers={"third": object()}),
+        ],
+    )
+    assert mcp_stdio._resolve_code(_cfg()) == "workbench"
+    assert mcp_stdio._resolve_code(_cfg(mcp_stdio_code="research")) == "research"
+
+
+@pytest.mark.pure
+def test_resolve_code_refuses_loudly_when_several_are_mounted_without_workbench(monkeypatch):
+    """Several servers and none of them ``workbench`` — any pick would be a guess, so the shim
+    refuses and names the setting: otherwise "Connection Failed" explains nothing."""
     monkeypatch.setattr(
         "src.apps.app.modules.build_modules",
         lambda: [
@@ -83,6 +94,19 @@ def test_resolve_code_refuses_loudly_when_several_are_mounted(monkeypatch):
     )
     with pytest.raises(RuntimeError, match="MCP_STDIO_CODE"):
         mcp_stdio._resolve_code(_cfg())
+
+
+@pytest.mark.pure
+def test_the_build_s_bare_shim_opens_workbench_and_a_named_one_research():
+    """The live module list: ``--mcp-stdio`` without a code keeps the issued configs on
+    ``workbench``, ``--mcp-stdio=research`` opens the research server."""
+    from src.apps.app.modules import build_modules
+
+    mounted = [code for module in build_modules() for code in module.mcp_servers]
+
+    assert mounted == ["workbench", "research"]
+    assert mcp_stdio._resolve_code(_cfg()) == "workbench"
+    assert mcp_stdio._resolve_code(_cfg(mcp_stdio_code="research")) == "research"
 
 
 @pytest.mark.pure
@@ -313,6 +337,107 @@ def test_build_proxy_targets_backend_mcp_url():
 
 
 @pytest.mark.pure
+@pytest.mark.parametrize("era", ["legacy", "auto"])
+async def test_the_bridge_hands_the_client_the_backend_s_instructions_and_release(era):
+    """What the agent learns about the server comes through the bridge whole: the rules of the
+    server and the application's release, not the proxy's empty instructions and the fork's
+    version. ``legacy`` is the handshake today's clients speak, ``auto`` the sessionless era a
+    newer client negotiates."""
+    from fastmcp import Client
+    from fastmcp.client.transports import FastMCPTransport
+    from fastmcp.server.middleware import Middleware
+
+    from src.core.mcp.context import McpServerContext
+    from src.core.version import app_version
+    from src.modules.workbench.research.server import _INSTRUCTIONS, research_mcp_server
+
+    backend = research_mcp_server(McpServerContext(auth=None, audit=Middleware(), allowed_hosts=[]))
+    bridge = mcp_stdio._proxy_over(FastMCPTransport(backend), "research")
+
+    async with Client(bridge, mode=era) as client:
+        assert client.instructions == _INSTRUCTIONS
+        assert client.server_info.name == "research"
+        assert client.server_info.version == app_version()
+
+
+def _refusing_transport():
+    """A backend that turns the bridge away, as the MCP mount answers a token it does not take."""
+    from fastmcp.client.transports import StreamableHttpTransport
+    from httpx2 import ASGITransport, AsyncClient
+
+    async def refuse(scope, receive, send):
+        await send({"type": "http.response.start", "status": 401, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    def factory(**kwargs):
+        kwargs.pop("timeout", None)
+        return AsyncClient(transport=ASGITransport(app=refuse), base_url="http://test", **kwargs)
+
+    return StreamableHttpTransport(
+        "http://test/mcp/workbench/", auth="stale-token", httpx_client_factory=factory
+    )
+
+
+@pytest.mark.pure
+@pytest.mark.parametrize("era", ["legacy", "auto"])
+async def test_the_bridge_reports_a_refusing_backend_instead_of_an_empty_server(era):
+    """A backend that turns the bridge away mid-session is an error the client sees. By default
+    the proxy logs the failure and lists nothing, and the agent takes the server for one that has
+    no tools."""
+    from fastmcp import Client
+    from fastmcp.exceptions import McpError
+
+    bridge = mcp_stdio._proxy_over(_refusing_transport(), "workbench")
+
+    async with Client(bridge, mode=era) as client:
+        with pytest.raises(McpError):
+            await client.list_tools()
+
+
+@pytest.mark.pure
+def test_require_handshake_refuses_when_the_backend_turns_the_bridge_away(monkeypatch):
+    monkeypatch.setattr(mcp_stdio, "_transport", lambda config, code: _refusing_transport())
+
+    with pytest.raises(RuntimeError) as refusal:
+        mcp_stdio._require_handshake(_cfg(), "workbench")
+
+    assert "refused the bridge" in str(refusal.value)
+    assert "MCP_TOKEN" in str(refusal.value)
+
+
+@pytest.mark.pure
+def test_require_handshake_passes_a_backend_that_takes_the_bridge(monkeypatch):
+    from fastmcp.client.transports import FastMCPTransport
+    from fastmcp.server.middleware import Middleware
+
+    from src.core.mcp.context import McpServerContext
+    from src.modules.workbench.research.server import research_mcp_server
+
+    backend = research_mcp_server(McpServerContext(auth=None, audit=Middleware(), allowed_hosts=[]))
+    monkeypatch.setattr(mcp_stdio, "_transport", lambda config, code: FastMCPTransport(backend))
+
+    mcp_stdio._require_handshake(_cfg(), "research")
+
+
+@pytest.mark.pure
+def test_run_mcp_stdio_serves_nothing_when_the_handshake_is_refused(monkeypatch):
+    built = []
+
+    def refuse(config, code):
+        raise RuntimeError("mcp-stdio: refused the bridge")
+
+    monkeypatch.setattr(mcp_stdio, "_use_file_only_logging", lambda config: None)
+    monkeypatch.setattr(mcp_stdio, "_ensure_backend", lambda config: None)
+    monkeypatch.setattr(mcp_stdio, "_require_handshake", refuse)
+    monkeypatch.setattr(mcp_stdio, "_build_proxy", lambda config, code: built.append(code))
+
+    with pytest.raises(RuntimeError):
+        mcp_stdio.run_mcp_stdio(_cfg(mcp_stdio_code="workbench"))
+
+    assert built == []
+
+
+@pytest.mark.pure
 def test_file_only_logging_omits_stdout_handler():
     """The shim's factory yields a logger with no stdout handler (file only) — stdout belongs to
     MCP."""
@@ -339,6 +464,7 @@ def test_run_mcp_stdio_boots_backend_then_runs_proxy(monkeypatch):
     monkeypatch.setattr(mcp_stdio, "_use_file_only_logging", lambda c: None)
     monkeypatch.setattr(mcp_stdio, "_resolve_code", lambda c: "research")
     monkeypatch.setattr(mcp_stdio, "_ensure_backend", lambda c: calls.append("ensure"))
+    monkeypatch.setattr(mcp_stdio, "_require_handshake", lambda c, code: calls.append("handshake"))
 
     class _FakeProxy:
         def run(self, show_banner):
@@ -346,4 +472,4 @@ def test_run_mcp_stdio_boots_backend_then_runs_proxy(monkeypatch):
 
     monkeypatch.setattr(mcp_stdio, "_build_proxy", lambda c, code: _FakeProxy())
     mcp_stdio.run_mcp_stdio(_cfg())
-    assert calls == ["ensure", ("run", False)]
+    assert calls == ["ensure", "handshake", ("run", False)]

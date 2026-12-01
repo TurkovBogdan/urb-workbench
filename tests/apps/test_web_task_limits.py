@@ -1,4 +1,5 @@
-"""The task form's length caps mirror the database columns they guard.
+"""The length caps of the task pages — the task, its stages, journal and notes — mirror the
+database columns they guard.
 
 ``web/src/features/tasks/labels.ts`` repeats the caps of ``tasks/constants.py`` so that a field
 stops the typing instead of the backend refusing after submit. A cap raised on one side only
@@ -34,6 +35,9 @@ MIRRORS = {
     "STAGE_EVIDENCE_MAX": "EVIDENCE_MAX",
     "JOURNAL_BODY_MAX": "JOURNAL_BODY_MAX",
     "JOURNAL_RESOLUTION_MAX": "RESOLUTION_MAX",
+    "NOTE_TITLE_MAX": "NOTE_TITLE_MAX",
+    "NOTE_DESCRIPTION_MAX": "NOTE_DESCRIPTION_MAX",
+    "NOTE_BODY_MAX": "NOTE_BODY_MAX",
 }
 
 

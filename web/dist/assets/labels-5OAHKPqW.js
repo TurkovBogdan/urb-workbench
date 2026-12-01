@@ -1,0 +1,1 @@
+function s(_){return _.toLowerCase().replace(/[^a-z0-9_-]/g,"")}const O=64,A=128,a=512,N=65536,t=/^[a-z0-9][a-z0-9_-]*$/,D=4,n=200,o=640;export{N as H,D as a,a as b,o as c,n as d,O as e,t as f,A as g,s as k};

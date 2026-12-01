@@ -8,6 +8,9 @@ texts that refer to all of it — plus a reference to a task outside the archive
 
 ``other_installation`` swaps the base and the storage for empty ones: the same process, another
 installation — what a real transfer is.
+
+``_registered_words`` gives every test the installation's code words in ``core_lookup``: the export
+names a reference out of the archive under any of them.
 """
 
 from __future__ import annotations
@@ -44,7 +47,7 @@ async def _schema(config: Config) -> None:
     engine = await init_database(config)
     from src.core.database.runtime import Base
     import src.core.models  # noqa: F401 — the module state store (installation id)
-    import src.modules.codex.models  # noqa: F401 — a codex record may hold the same bytes as a task
+    import src.modules.handbook.models  # noqa: F401 — a handbook page may hold the same bytes as a task
     import src.modules.tasks.models  # noqa: F401
     import src.modules.workspace.models  # noqa: F401
 
@@ -65,6 +68,11 @@ def transfer_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "transfer"
     monkeypatch.setattr(uploads, "transfer_root", lambda: root)
     return root
+
+
+@pytest.fixture(autouse=True)
+def _registered_words(code_words) -> None:
+    """The code words the assembled app registers, in a lookup registry of the test's own."""
 
 
 @pytest.fixture
@@ -152,9 +160,7 @@ async def make_rich_task(workspace_title: str = "Работа") -> RichTask:
     schema = await note_crud.task_note_add(task_code=root, title="Схема", description="когда", body="Тело заметки")
     second_note = await note_crud.task_note_add(task_code=root, title="Вторая", body="")
     deleted_note = await note_crud.task_note_add(task_code=root, title="Удалённая заметка", body="x")
-    from src.modules.notes.crud.note import note_delete
-
-    await note_delete(deleted_note.code)
+    await note_crud.task_note_delete(deleted_note.code)
     child_note = await note_crud.task_note_add(task_code=child, title="Заметка подзадачи", body="тело")
 
     task_file = await task_file_attach_bytes(root, PNG, filename="shot.png", title="Скриншот")
@@ -166,13 +172,13 @@ async def make_rich_task(workspace_title: str = "Работа") -> RichTask:
     await task_file_attach_bytes(child, b"shared bytes", filename="c.txt", title="Общий")
 
     refs = (
-        f"Смотри NOTE@{schema.code}, ![картинка](IMAGE@{task_file.file_code}), FILE@{note_file.file_code}, "
-        f"STAGE@{first.code}, JOURNAL@{decision.code}, TASK@{child} и чужую TASK@{outside}"
+        f"Смотри TASK_NOTE@{schema.code}, ![картинка](IMAGE@{task_file.file_code}), FILE@{note_file.file_code}, "
+        f"TASK_STAGE@{first.code}, TASK_JOURNAL@{decision.code}, TASK@{child} и чужую TASK@{outside}"
     )
-    await task_crud.task_update(root, context=refs, plan=f"План: NOTE@{second_note.code}")
-    from src.modules.notes.crud.note import note_update
-
-    await note_update(schema.code, body=f"Тело заметки со ссылкой на STAGE@{second.code} и TASK@{root}")
+    await task_crud.task_update(root, context=refs, plan=f"План: TASK_NOTE@{second_note.code}")
+    await note_crud.task_note_update(
+        schema.code, body=f"Тело заметки со ссылкой на TASK_STAGE@{second.code} и TASK@{root}"
+    )
 
     return RichTask(
         workspace=workspace, group=group, root=root, child=child, deleted_child=deleted_child, outside=outside,

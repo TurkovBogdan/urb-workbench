@@ -27,8 +27,10 @@ from src.core.api import ApiError
 # `uv run --directory`, so a client with its own cwd still lands in the project.
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-# A bare server code ("workbench") is indistinguishable from other servers in a client's MCP list.
-_CLIENT_SERVER_NAME_PREFIX = "urb-"
+# A bare server code ("workbench") is indistinguishable from other servers in a client's MCP list,
+# so an entry carries the family's prefix. The research registry moved here from urb-research, and
+# its entry keeps the name clients already know it by: ``urb-research``, beside ``urb-workbench``.
+_CLIENT_PREFIX = "urb"
 
 
 class McpToolInfo(BaseModel):
@@ -88,6 +90,11 @@ def _uv_binary() -> str:
     return shutil.which("uv") or "uv"
 
 
+def _client_server_name(code: str) -> str:
+    """The name of a server's entry in a client: ``urb-<code>`` — ``urb-workbench``, ``urb-research``."""
+    return f"{_CLIENT_PREFIX}-{code}"
+
+
 def _stdio_config(code: str, pin_code: bool, token: str, workspace: str) -> str:
     """The connection config through the stdio wrapper (``app.py --mcp-stdio``).
 
@@ -122,8 +129,9 @@ def _stdio_config(code: str, pin_code: bool, token: str, workspace: str) -> str:
     server: dict[str, Any] = {"command": _uv_binary(), "args": args}
     if token:
         server["env"] = {"MCP_TOKEN": token}
-    client_server_name = f"{_CLIENT_SERVER_NAME_PREFIX}{code}"
-    return json.dumps({"mcpServers": {client_server_name: server}}, indent=2, ensure_ascii=False)
+    return json.dumps(
+        {"mcpServers": {_client_server_name(code): server}}, indent=2, ensure_ascii=False
+    )
 
 
 @router.get("/servers", response_model=list[McpServerSummary])

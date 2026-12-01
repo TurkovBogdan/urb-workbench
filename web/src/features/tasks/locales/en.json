@@ -1,5 +1,5 @@
 {
-  "nav_groups": "Groups",
+  "nav_groups": "Task groups",
   "nav_tasks": "Tasks",
   "action": {
     "refresh": "Refresh"
@@ -227,9 +227,12 @@
     "delete": "Delete",
     "delete_confirm": {
       "title": "Delete the note?",
-      "text": "“{title}” will leave the task.",
+      "text": "“{title}” goes to deleted notes. To bring it back, turn on Deleted in the notes section and pick Restore in the note's menu.",
       "confirm": "Delete"
     },
+    "with_deleted": "Deleted ({count})",
+    "deleted": "Deleted",
+    "restore": "Restore",
     "page_title": "Note",
     "title": "Note title",
     "description": "Description",
@@ -358,7 +361,6 @@
     "local": {
       "task": "Here: the task \"{title}\" in the workspace \"{workspace}\"",
       "note": "Here: the note \"{title}\" of the task \"{task}\"",
-      "note_alone": "Here: the note \"{title}\" of no task",
       "file": "Here: another file, {size}",
       "deleted": "(in the bin)"
     },
@@ -389,7 +391,8 @@
       "not_found": "Journal entry not found"
     },
     "note": {
-      "not_found": "Note not found"
+      "not_found": "Note not found",
+      "not_deleted": "The note isn't deleted — nothing to restore"
     },
     "file": {
       "not_found": "The file is not in this task",

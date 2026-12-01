@@ -21,45 +21,24 @@
   "home": {
     "badge": "Experimental project",
     "title": "Uroboros.Workbench",
-    "lead": "A workbench for a developer and the agent that carries out their work. The person sets a task, the agent runs it over MCP, and everything the agent does shows up here as a page right away. The work stays in the database and outlives the agent's session.",
-    "hint": "Sections are on the left. Start with a workspace: tasks live inside it.",
-    "flow": {
-      "title": "The path of one task",
-      "steps": {
-        "workspace": "Workspace",
-        "brief": "Brief",
-        "plan": "Plan",
-        "stages": "Stages",
-        "handover": "Handover"
-      }
-    },
-    "capabilities": {
-      "mcp": {
-        "title": "Twenty-eight tools",
-        "text": "The agent connects over MCP and runs the work with them: creates tasks, writes the plan, closes stages, leaves journal entries. A ready-made connection config is on the “MCP servers” page."
-      },
-      "workspace": {
-        "title": "The workspace is chosen once",
-        "text": "It separates work from personal and one client from another. The agent names it when connecting, and after that no tool takes a workspace as an argument — there is nothing to get wrong in a single call."
-      },
-      "evidence": {
-        "title": "A stage can't be closed with “done”",
-        "text": "Closing requires a pointer to the proof: a command with its result, a file path, a diff summary. A step marked done without a trace makes every step after it reason on something nobody checked."
-      },
-      "journal": {
-        "title": "The journal is append-only",
-        "text": "Decisions, findings and facts stay as written: an entry can be closed once and never rewritten. Changed your mind — that is a new entry, not an edit of the old one."
-      }
+    "lead": "A workplace for a person and coding agents. The person sets tasks and keeps the handbooks here, and the agent works with the same data over MCP: reads the rules, takes a task, writes the plan and reports on the progress.",
+    "groups": {
+      "tasks": "Tasks in workspaces: brief, plan, stages, a journal of decisions, notes and files. The agent runs a task over MCP, and the progress shows here.",
+      "handbook": "Handbooks — development rules shared between projects: trees of notes mounted into workspaces. The agent reads them before the work.",
+      "research": "Research by topic: areas, web searches, sources with their review and notes with conclusions.",
+      "web_search": "Link search through Tavily, Firecrawl and Grok, and fetching the pages found as Markdown by the primary and the fallback route.",
+      "app": "MCP servers with a ready config to connect an agent, integrations with external services, interface and module settings, background jobs and the server."
     }
   },
   "nav": {
-    "mcp": "MCP",
     "workspace": "Workspace",
     "data": "Data",
     "tasks": "Tasks",
-    "codex": "Knowledge base",
+    "handbook": "Handbook",
+    "research": "Research",
+    "web_search": "Web search",
     "settings": "Settings",
-    "about": "About",
+    "app": "Application",
     "development": "Development"
   },
   "action": {
@@ -118,7 +97,8 @@
     "internal_error": "Internal server error",
     "transfer_not_archive": "This is not a transfer archive: the file is damaged or of another kind",
     "transfer_foreign_format": "This is an archive of another kind ({format}) — it is not imported here",
-    "transfer_newer_format": "The archive was made by a newer version of the app (format {version}, this one reads up to {supported}) — update the app",
+    "transfer_newer_format": "The archive was made by a newer version of the app (format {version}, this one reads only {supported}) — update the app",
+    "transfer_older_format": "The archive was made by an older version of the app (format {version}, this one reads only {supported}) — export it again from an updated app",
     "transfer_manifest_invalid": "The archive's description is damaged or unreadable",
     "transfer_entry_not_allowed": "The archive holds an extra file \"{name}\" — such an archive is not accepted",
     "transfer_inventory_mismatch": "The archive's contents differ from its description (missing: {missing}; extra: {extra})",
@@ -129,7 +109,7 @@
     "transfer_upload_not_found": "The uploaded archive is not found — choose the file again",
     "transfer_plan_changed": "The data changed while the options were being chosen — check the conflicts again",
     "transfer_decision_invalid": "No valid option is chosen for {id}",
-    "transfer_depth_exceeded": "With these options the record {record} would lie deeper than {levels} levels — choose \"Replace\" for the knowledge base or \"Update\" for the records above it"
+    "transfer_depth_exceeded": "With these options the record {record} would lie deeper than {levels} levels — choose \"Replace\" for the handbook or \"Update\" for the records above it"
   },
   "task_status": {
     "button": "Task status",
@@ -325,12 +305,19 @@
         "code": "Code",
         "code_of": {
           "TASK": "Task code",
-          "TASKGROUP": "Group code",
-          "STAGE": "Stage code",
-          "JOURNAL": "Entry code",
-          "NOTE": "Note code",
+          "TASK_GROUP": "Group code",
+          "TASK_STAGE": "Stage code",
+          "TASK_JOURNAL": "Entry code",
+          "TASK_NOTE": "Note code",
           "FILE": "File code",
-          "IMAGE": "File code"
+          "IMAGE": "File code",
+          "WEB_SEARCH": "Web search code",
+          "WEB_PAGE": "Page code",
+          "RESEARCH_GROUP": "Group code",
+          "RESEARCH": "Research code",
+          "RESEARCH_AREA": "Area code",
+          "RESEARCH_NOTE": "Note code",
+          "RESEARCH_QUERY": "Search code"
         },
         "download": "Download"
       }

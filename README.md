@@ -20,7 +20,7 @@ The agent may extend and refine the brief of any task, including one the person 
 
 A task of any type can also keep **notes** — documents written while working out how to do it: a data schema, a comparison of options, a concept with a diagram. A note belongs to its task alone.
 
-Every entity has its own prefixed code — `WORKSPACE@`, `TASKGROUP@`, `TASK@`, `STAGE@`, `JOURNAL@`, `NOTE@`. The code is both the page address and the argument to any tool.
+Every entity has its own prefixed code — `WORKSPACE@`, `TASK_GROUP@`, `TASK@`, `TASK_STAGE@`, `TASK_JOURNAL@`, `TASK_NOTE@`. The code is both the page address and the argument to any tool.
 
 ## What the agent can do
 
@@ -130,7 +130,7 @@ The command stops running MCP server instances, blocks new ones from starting wh
 └── tools/     # utility scripts (demo data seeding)
 ```
 
-There are nine modules. Four are application modules, stacked in levels — a module uses only the ones below it: `workspace` (workspaces — the shared isolation level) and `notes` (markdown documents with no owner, which the modules above link to) at the bottom, `tasks` (groups, the task tree, plan, journal) above them, and `workbench` on top — the agent surface: the `workbench` MCP server with all its tools and skills, built on the modules below. The other five are infrastructure: `core_setup` (editing `.env`), `core_interface` (appearance settings), `core_monitoring` (background jobs), `core_mcp` (MCP server introspection), `core_changes` (the change feed behind live updates).
+The application is assembled from the modules listed in `src/apps/app/modules.py`. The application modules are stacked in levels, and a module imports only the ones below it: `workspace` (workspaces — the shared isolation level) and `web_search` (web searches and the pages they find, fetched as markdown) at the bottom; `tasks` (groups, the task tree, plan, journal and notes), `handbook` (development rules shared across projects) and `research` (researches with their areas, sources and notes, over the searches of `web_search`) above them; `workbench` — the agent surface: the `workbench` and `research` MCP servers with all their tools and skills — and `data_migration` (the import of a full urb-research export) on the third level; `content_repair` (bringing the entity codes quoted in texts to the current words) on top. The infrastructure modules sit under all of them: `core_setup` (editing `.env`), `core_interface` (appearance settings), `core_monitoring` (background jobs), `core_mcp` (MCP server introspection), `core_changes` (the change feed behind live updates), `core_lookup` (what an entity code stands for), `core_storage` (file storage), `core_storage_upload` (taking files in), `core_storage_view` (serving them), `core_transfer` (moving entities between installations) and `core_connectors` (access to external services).
 
 ## For developers
 

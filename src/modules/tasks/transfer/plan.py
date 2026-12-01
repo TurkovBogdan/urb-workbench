@@ -5,8 +5,8 @@ it depends on what holds it:
 
 - a task of THIS workspace — «update» or «replace»; of another — «replace» only: a task does not
   move between workspaces. A subtask follows its root: it may be updated only with the root.
-- a note of the target task — «update» (with its task) or «replace»; a document of no task —
-  either; a note of another task — «replace» only: a note belongs to one task.
+- a note of the target task — «update» (with its task) or «replace»; a note of another task —
+  «replace» only: a note belongs to one task.
 - a file — by «code + sha256» (``core_transfer.files``): the same bytes are never a conflict; a
   code holding other bytes — «replace» only, the bytes here are shared and never change.
 - a stage, a journal entry — no choice of their own: they follow their task, and one whose code
@@ -24,6 +24,7 @@ from datetime import datetime
 from typing import Any
 
 from src.core.utils.date import datetime_to_agent
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_transfer.conflicts import Conflict, Side, both_ways, only_replace, plan_token
 from src.modules.core_transfer.container import ArchiveReader
 from src.modules.core_transfer.errors import ARCHIVE_INCONSISTENT, TransferError
@@ -37,14 +38,12 @@ from src.modules.core_transfer.files import (
 )
 from src.modules.core_transfer.manifest import Manifest
 from src.modules.core_transfer.rows import check_rows
-from src.modules.notes.constants import BODY_MAX as NOTE_BODY_MAX
-from src.modules.notes.models.note import Note
 from src.modules.tasks.constants import (
     ACTOR_KINDS,
-    FILE_CODE_PREFIX,
     FILE_STORE,
     JOURNAL_CODE_PREFIX,
     JOURNAL_TYPES,
+    NOTE_BODY_MAX,
     NOTE_CODE_PREFIX,
     STAGE_CODE_PREFIX,
     TASK_CODE_PREFIX,
@@ -66,6 +65,8 @@ from src.modules.tasks.transfer.constants import (
     ENTITY_NOTES,
     ENTITY_STAGES,
     ENTITY_TASKS,
+    NOTE_DOCUMENT,
+    NOTE_LINK,
     REASON_FILE_OTHER_CONTENT,
     REASON_NOTE_OTHER_TASK,
     REASON_TASK_OTHER_WORKSPACE,
@@ -260,8 +261,8 @@ def read_content(reader: ArchiveReader) -> ArchiveContent:
     check_rows(TasksLink, list(links.values()))
     check_rows(TasksStage, stages)
     check_rows(TasksJournal, journal)
-    check_rows(Note, [row["note"] for row in notes], omit=("body", "deleted_at"))
-    check_rows(TasksNote, [row["link"] for row in notes])
+    check_rows(NOTE_DOCUMENT, [row["note"] for row in notes])
+    check_rows(NOTE_LINK, [row["link"] for row in notes])
     check_rows(TasksFile, [row["binding"] for row in files])
 
     return ArchiveContent(
@@ -278,7 +279,7 @@ class ImportPlan:
     same_install: bool
     conflicts: list[Conflict]
     local_tasks: dict[str, TasksTask]
-    local_notes: dict[str, tuple[Note, TasksNote | None]]
+    local_notes: dict[str, TasksNote]
     local_stages: dict[str, TasksStage]
     local_journal: dict[str, TasksJournal]
     verdicts: dict[str, FileVerdict]
@@ -316,9 +317,7 @@ async def build_plan(reader: ArchiveReader, *, workspace_code: str, install: str
         task_conflict[row["code"]] = conflict
         conflicts.append(conflict)
 
-    holder_titles = await _task_titles(
-        link.task_code for _, link in local_notes.values() if link is not None
-    )
+    holder_titles = await _task_titles(note.task_code for note in local_notes.values())
     for row in content.notes:
         code = row["note"]["code"]
         if code not in local_notes:
@@ -374,11 +373,11 @@ async def _task_conflict(row, local: TasksTask, workspace_code: str, titles: dic
     return both_ways(conflict_id, entity, row["title"], described, here=here, archive=archive)
 
 
-def _note_conflict(row, local: tuple[Note, TasksNote | None], task_conflict: dict[str, Conflict],
+def _note_conflict(row, note: TasksNote, task_conflict: dict[str, Conflict],
                    holder_titles: dict[str, str]) -> Conflict:
-    note, link = local
     code = row["note"]["code"]
     archive_task = row["link"]["task_code"]
+    holder_task = note.task_code
     conflict_id = f"{NOTE_CODE_PREFIX}@{code}"
     here = Side(updated_at=_stamp(note.updated_at), created_at=_stamp(note.created_at))
     archive = Side(updated_at=row["note"].get("updated_at"), created_at=row["note"].get("created_at"))
@@ -386,14 +385,12 @@ def _note_conflict(row, local: tuple[Note, TasksNote | None], task_conflict: dic
         "kind": "note",
         "code": conflict_id,
         "title": note.title,
-        "holder": f"{TASK_CODE_PREFIX}@{link.task_code}" if link is not None else "",
-        "holder_title": holder_titles.get(link.task_code, "") if link is not None else "",
+        "holder": f"{TASK_CODE_PREFIX}@{holder_task}",
+        "holder_title": holder_titles.get(holder_task, ""),
         "deleted": "1" if note.deleted_at is not None else "",
     }
     title = row["note"]["title"]
-    if link is None:
-        return both_ways(conflict_id, "note", title, described, here=here, archive=archive)
-    holder = task_conflict.get(link.task_code) if link.task_code == archive_task else None
+    holder = task_conflict.get(holder_task) if holder_task == archive_task else None
     if holder is None or "update" not in holder.options:
         return only_replace(conflict_id, "note", title, described, here=here, archive=archive,
                             reason=REASON_NOTE_OTHER_TASK,

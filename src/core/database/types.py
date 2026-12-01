@@ -21,9 +21,16 @@ def timestamp() -> TypeEngine[Any]:
     return DateTime().with_variant(TIMESTAMP(precision=0), "postgresql")
 
 
-def json_value() -> TypeEngine[Any]:
-    """Structured JSON: PG → ``JSONB``, SQLite → ``JSON`` (stored as TEXT)."""
-    return JSON().with_variant(JSONB(), "postgresql")
+def json_value(*, none_as_null: bool = False) -> TypeEngine[Any]:
+    """Structured JSON: PG → ``JSONB``, SQLite → ``JSON`` (stored as TEXT).
+
+    By default Python ``None`` is stored as the JSON ``null`` literal, so ``IS NULL`` never
+    matches it. ``none_as_null=True`` stores it as SQL ``NULL`` — for a nullable column whose
+    "no value" a query has to find.
+    """
+    return JSON(none_as_null=none_as_null).with_variant(
+        JSONB(none_as_null=none_as_null), "postgresql"
+    )
 
 
 __all__ = ["json_value", "timestamp"]

@@ -33,6 +33,7 @@ import {
   type TaskImportPlan,
   type TaskImportReport,
 } from '../api'
+import { taskPath } from '../paths'
 
 const open = defineModel<boolean>({ required: true })
 
@@ -115,9 +116,7 @@ function describe(conflict: TransferConflict): string {
     return t('tasks.transfer.local.task', { title: local.title, workspace: local.workspace }) + deleted
   }
   if (local.kind === 'note') {
-    return local.holder
-      ? t('tasks.transfer.local.note', { title: local.title, task: local.holder_title || local.holder }) + deleted
-      : t('tasks.transfer.local.note_alone', { title: local.title }) + deleted
+    return t('tasks.transfer.local.note', { title: local.title, task: local.holder_title || local.holder }) + deleted
   }
   return t('tasks.transfer.local.file', { size: sizeText(conflict.dates.local.size, locale.value) })
 }
@@ -142,7 +141,7 @@ async function apply(): Promise<void> {
   open.value = false
   pushToast(t('tasks.transfer.done', { title: report.task.title }), 'success')
   emit('imported', report.task.code)
-  void router.push(`/tasks/task/${encodeURIComponent(report.task.code)}`)
+  void router.push(taskPath(report.task.code))
 }
 </script>
 

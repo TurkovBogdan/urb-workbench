@@ -26,6 +26,7 @@ from src.modules.tasks.constants import (
 )
 from src.modules.tasks.crud import stage as stage_crud
 from src.modules.tasks.crud import task as task_crud
+from src.modules.workbench.codes import known_code
 from src.modules.workbench.dto import AgentStageChanged, AgentStageCreated, AgentStageRow
 from src.modules.workbench.scope import require_scope
 
@@ -39,7 +40,7 @@ STAGE_OUTCOMES = (STATUS_DONE, STATUS_CANCELED)
 
 
 def _stage_code(value: str) -> str:
-    return bare_code(value, STAGE_CODE_PREFIX) or ""
+    return bare_code(known_code(value), STAGE_CODE_PREFIX) or ""
 
 
 async def _changed(stage, active) -> AgentStageChanged:
@@ -94,7 +95,7 @@ def register(mcp: "FastMCP") -> None:
             number: Position in the plan. Omit for next in line. A number already taken is
                 refused naming who holds it — move that one first, or leave numbering alone.
         """
-        bare = bare_code(task_code, TASK_CODE_PREFIX) or ""
+        bare = bare_code(known_code(task_code), TASK_CODE_PREFIX) or ""
         active = await require_scope(TASK_CODE_PREFIX, bare)
         row = await stage_crud.stage_create(
             task_code=bare,
@@ -128,7 +129,7 @@ def register(mcp: "FastMCP") -> None:
         answer tells you where the task itself stands and the two do not drift apart unnoticed.
 
         Args:
-            stage_code: The stage to change — a STAGE@ code.
+            stage_code: The stage to change — a TASK_STAGE@ code.
             title: New one-line name.
             description: New short "what this is about".
             number: New position. A number already taken is refused naming who holds it.
@@ -163,7 +164,7 @@ def register(mcp: "FastMCP") -> None:
         reason on a claim nobody checked.
 
         Args:
-            stage_code: The stage to close — a STAGE@ code.
+            stage_code: The stage to close — a TASK_STAGE@ code.
             evidence: The proof — a command and its outcome, a path, a diff summary. Kept short
                 on purpose: a command's full output does not belong here, a pointer to it does.
             outcome: done (default) or canceled. A canceled stage takes evidence too — why it

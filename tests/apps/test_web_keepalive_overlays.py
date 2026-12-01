@@ -13,7 +13,7 @@ place:
   ``usePanelPlacement`` built on it).
 
 What text cannot see — an overlay opened from code, a node view — is covered in the browser; the
-checks are listed in the codex, ``/urb-core-template/shell/keepalive``.
+checks are listed in the handbook, ``/urb-core-template/shell/keepalive``.
 
 Sources are read as text, as in the neighbouring ``test_web_*`` checks: no build, hence ``pure``.
 The analysis behind the rule — AREA@1f55c60a67 in the research catalogue, TASK@230D528502.
@@ -43,13 +43,44 @@ PAGES_WITHOUT_LAYOUT = {
     "views/errors/NotFoundView.vue",
     # A sheet of paper printed from a hidden frame, which no one navigates away from; the page
     # frame's scrolling zone would cut the print down to its first page.
-    "features/codex/views/CodexPrintView.vue",
+    "features/handbook/views/HandbookPrintView.vue",
+    "features/research/views/ResearchPrintView.vue",
     "features/tasks/views/TaskNotePrintView.vue",
 }
+
+# A detail page draws no frame of its own: it fills the rail of the shared detail frame (the
+# import is its mark, as in `test_web_page_header.py`) and is routed as a child of `DetailShell`,
+# which stands on PageLayout for every page it frames. Leaving the shell deactivates its
+# PageLayout; moving between two pages inside it does not — an overlay left open there is a browser
+# check (`/urb-core-template/shell/keepalive`).
+DETAIL_MARK = "@/layout/detailRail"
+DETAIL_SHELL = WEB_SRC / "layout" / "templates" / "DetailShell.vue"
 
 
 def _rel(path: Path) -> str:
     return path.relative_to(WEB_SRC).as_posix()
+
+
+def _shell_children(routes: str) -> str:
+    """The `children` array of the route that carries `DetailShell` — the pages the shell frames."""
+    shell_at = routes.find("DetailShell.vue")
+    start = routes.find("children: [", shell_at) if shell_at != -1 else -1
+    if start == -1:
+        return ""
+    depth = 0
+    for index in range(start, len(routes)):
+        if routes[index] == "[":
+            depth += 1
+        elif routes[index] == "]":
+            depth -= 1
+            if depth == 0:
+                return routes[start:index]
+    return ""
+
+
+def _framed_by_the_shell(path: Path) -> bool:
+    routes = path.parent.parent / "routes.ts"
+    return routes.is_file() and f"./views/{path.name}" in _shell_children(routes.read_text(encoding="utf-8"))
 
 
 VUE_FILES = sorted(WEB_SRC.rglob("*.vue"))
@@ -90,11 +121,21 @@ def test_page_layout_disables_every_overlay_in_use() -> None:
     assert not missing, f"PageLayout does not close these overlays on leaving the page: {missing}"
 
 
+def test_the_detail_shell_stands_on_page_layout() -> None:
+    assert "<PageLayout" in DETAIL_SHELL.read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("path", PAGES, ids=_rel)
 def test_every_page_stands_on_page_layout(path: Path) -> None:
     if _rel(path) in PAGES_WITHOUT_LAYOUT:
         return
-    assert "<PageLayout" in path.read_text(encoding="utf-8"), (
+    text = path.read_text(encoding="utf-8")
+    if DETAIL_MARK in text:
+        assert _framed_by_the_shell(path), (
+            f"{_rel(path)}: a detail page routed outside DetailShell stands on no PageLayout"
+        )
+        return
+    assert "<PageLayout" in text, (
         f"{_rel(path)}: a routed page without PageLayout keeps its overlays open after it is left"
     )
 

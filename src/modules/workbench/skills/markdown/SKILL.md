@@ -1,13 +1,13 @@
 ---
 name: markdown
-description: Read before writing long text or putting a file into one — what the interface renders in a brief, a plan, a stage, a journal entry, a task note or a codex note: FILE@ and IMAGE@ codes, galleries, and which diagram types come out as real diagrams instead of a block of code.
+description: Read before writing long text or putting a file into one — what the interface renders in a brief, a plan, a stage, a journal entry, a task note or a handbook page: FILE@ and IMAGE@ codes, galleries, and which diagram types come out as real diagrams instead of a block of code.
 ---
 
 # What content renders as
 
 Content fields are markdown and are shown rendered: a task's brief (`context`, `constraints`,
 `criteria`) and its work (`plan`, `progress`, `result`), the `body` and the `evidence` of a
-stage, the `body` of a journal entry, of a task note and of a codex note. The goal
+stage, the `body` of a journal entry, of a task note and of a handbook page. The goal
 (`description`) renders too, as plain paragraphs.
 
 Ordinary markdown works — headings, lists, tables, links, inline code, fenced code with

@@ -33,10 +33,10 @@ export interface EntityRowLabels {
 </script>
 
 <script setup lang="ts" generic="T extends EntityRow">
-// Entity rows, and the order they stand in — the workspaces, groups and available codexes pages.
+// Entity rows, and the order they stand in — the workspaces, groups and available handbooks pages.
 //
 // The line is shared, the middle is the caller's: by default the counters and the last change,
-// and a page with other columns (the codexes' switches) puts its own into the `columns` slot,
+// and a page with other columns (the handbooks' switches) puts its own into the `columns` slot,
 // dividers included. The menu and an extra row class follow the same rule — unset, a row offers
 // edit/delete or restore/purge. A click on a live row always edits it.
 //
@@ -94,7 +94,7 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-  /** After the name, before the deleted mark — a secondary name such as a codex's code. */
+  /** After the name, before the deleted mark — a secondary name such as a handbook's code. */
   'title-extra'?: (props: { item: T }) => unknown
   /** Everything between the name block and the actions, its dividers included. */
   columns?: (props: { item: T }) => unknown
@@ -104,8 +104,13 @@ function badgeIcon(item: T): Component {
   return !item.icon && props.fallbackIcon ? props.fallbackIcon : iconByName(item.icon)
 }
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { copy, isCopied } = useClipboard()
+
+/** A counter's number as the rest of the interface writes it: grouped by its language. */
+function countText(count: number): string {
+  return count.toLocaleString(locale.value)
+}
 
 /** The task list's move duration: one gesture must feel the same on every page. */
 const ANIMATION_MS = 150
@@ -248,7 +253,7 @@ function menuItems(item: T): ActionMenuItem[] {
                and keeps its width, so the dividers still line up. -->
           <div class="entity-row__counts">
             <span v-for="counter in counters?.(item) ?? []" :key="counter.key" class="entity-row__counter">
-              <span class="entity-row__count">{{ counter.count }}</span>
+              <span class="entity-row__count">{{ countText(counter.count) }}</span>
               <span class="entity-row__count-label">{{ counter.label }}</span>
             </span>
           </div>

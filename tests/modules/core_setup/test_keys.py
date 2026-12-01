@@ -29,7 +29,7 @@ def test_vite_port_is_shown_only_in_developer_mode():
 def test_update_branch_offers_the_lines_the_project_keeps():
     """The branch goes into git args; a typo in it surfaces only after the install is stopped."""
     assert FIELD_BY_KEY["UPDATE_BRANCH"].choices == UPDATE_BRANCHES
-    assert set(UPDATE_BRANCHES) == {"main", "dev"}
+    assert set(UPDATE_BRANCHES) == {"main", "develop"}
 
 
 def test_the_count_of_update_copies_is_a_number_kept_ten_by_default():

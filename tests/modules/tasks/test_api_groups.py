@@ -75,22 +75,22 @@ async def test_lower_case_codes_in_the_path_and_query_find_their_rows(client):
     group = await group_crud.group_create(workspace_code=workspace.code, title="Биллинг")
 
     listed = await client.get(GROUPS, params={"workspace": workspace.code.lower()})
-    one = await client.get(f"{GROUPS}/taskgroup@{group.code.lower()}")
+    one = await client.get(f"{GROUPS}/task_group@{group.code.lower()}")
 
-    assert [row["code"] for row in listed.json()] == [f"TASKGROUP@{group.code}"]
+    assert [row["code"] for row in listed.json()] == [f"TASK_GROUP@{group.code}"]
     assert one.status_code == 200
-    assert one.json()["code"] == f"TASKGROUP@{group.code}"
+    assert one.json()["code"] == f"TASK_GROUP@{group.code}"
 
 
-async def test_a_code_under_the_retired_group_prefix_still_finds_its_row(client):
-    """``GROUP@`` links written before the rename keep opening; the answer uses the new word."""
+@pytest.mark.parametrize("word", ["GROUP", "TASKGROUP"])
+async def test_a_code_under_a_retired_group_word_is_refused(client, word):
+    """The switch to ``TASK_GROUP@`` is whole: a link under an old word opens nothing."""
     workspace = await _workspace()
     group = await group_crud.group_create(workspace_code=workspace.code, title="Биллинг")
 
-    one = await client.get(f"{GROUPS}/GROUP@{group.code}")
+    one = await client.get(f"{GROUPS}/{word}@{group.code}")
 
-    assert one.status_code == 200
-    assert one.json()["code"] == f"TASKGROUP@{group.code}"
+    assert one.status_code == 400
 
 
 async def test_create_in_a_missing_workspace_is_404(client):
@@ -227,7 +227,7 @@ async def test_move_files_every_task_under_the_target(client):
     _, group, other, root, child, trashed = await _group_with_tasks()
 
     response = await client.delete(
-        f"{GROUPS}/{group.code}", params={"tasks": "move", "target": f"TASKGROUP@{other.code}"}
+        f"{GROUPS}/{group.code}", params={"tasks": "move", "target": f"TASK_GROUP@{other.code}"}
     )
 
     assert response.status_code == 204
@@ -352,7 +352,7 @@ async def test_reorder_accepts_the_anchor_with_its_prefix(client):
     second = await group_crud.group_create(workspace_code=workspace.code, title="Интерфейс")
 
     response = await client.post(
-        f"{GROUPS}/{second.code}/reorder", json={"before_code": f"TASKGROUP@{first.code}"}
+        f"{GROUPS}/{second.code}/reorder", json={"before_code": f"TASK_GROUP@{first.code}"}
     )
 
     assert response.status_code == 200

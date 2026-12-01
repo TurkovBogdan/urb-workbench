@@ -20,7 +20,6 @@ from src.modules.tasks.constants import (
     TYPE_EXTENDED,
     TYPE_STANDARD,
 )
-from src.modules.notes.crud import note as notes_crud
 from src.modules.tasks.crud import group as group_crud
 from src.modules.tasks.crud import journal as journal_crud
 from src.modules.tasks.crud import note as note_crud
@@ -70,13 +69,6 @@ async def test_a_task_note_reaches_the_workspace_through_its_task(workspace):
     assert await workspace_of(NOTE_CODE_PREFIX, note.code) == workspace.code
 
 
-async def test_a_note_no_task_holds_has_no_workspace(workspace):
-    """A document of the ``notes`` module with no task is not a task note — not found here."""
-    orphan = await notes_crud.note_create(title="Ничей")
-
-    assert await workspace_of(NOTE_CODE_PREFIX, orphan.code) is None
-
-
 async def test_a_code_with_no_row_behind_it_is_not_the_fence_s_business(workspace):
     """The tool itself says "not found" — its wording is more precise than a generic one."""
     assert await workspace_of(TASK_CODE_PREFIX, "0" * 10) is None
@@ -84,4 +76,4 @@ async def test_a_code_with_no_row_behind_it_is_not_the_fence_s_business(workspac
 
 async def test_a_type_this_module_does_not_own_is_refused(workspace):
     with pytest.raises(ValueError, match="not an entity of this module"):
-        await workspace_of("SOURCE", "0" * 10)
+        await workspace_of("RESEARCH_SOURCE", "0" * 10)

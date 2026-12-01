@@ -24,8 +24,8 @@ from typing import TYPE_CHECKING
 from src.modules.tasks.constants import GROUP_CODE_PREFIX, JOURNAL_CODE_PREFIX
 from src.modules.workbench.codes import bare_code, code_prefix
 from src.modules.workbench.contracts import Deletable, Detachable, by_prefix
-from src.modules.workbench.entities.codex import CodexDeletion
 from src.modules.workbench.entities.file import FileDeletion, as_file_code
+from src.modules.workbench.entities.handbook import HandbookDeletion
 from src.modules.workbench.entities.tasks import NoteDeletion, StageDeletion, TaskDeletion
 from src.modules.workbench.scope import require_visible
 from src.modules.workspace.constants import WORKSPACE_CODE_PREFIX
@@ -34,7 +34,7 @@ if TYPE_CHECKING:  # fastmcp fork — backend only (via mcp_server(ctx))
     from fastmcp import FastMCP
 
 DELETABLE: dict[str, Deletable] = by_prefix(
-    TaskDeletion(), StageDeletion(), NoteDeletion(), CodexDeletion(), FileDeletion()
+    TaskDeletion(), StageDeletion(), NoteDeletion(), HandbookDeletion(), FileDeletion()
 )
 
 # Why not — per type. The text reaches the agent as is, so it names the way out, not the ban.
@@ -66,29 +66,29 @@ def register(mcp: "FastMCP") -> None:
         TASK@ — the task and the whole branch under it, reversibly: it goes to the bin, and a
         person can bring it back. You cannot: restoring is theirs, so say so rather than
         creating a replacement.
-        STAGE@ — removed outright, with the files attached at it: they leave the task, and their
-        codes in any text stop resolving. Attach a file to the task itself to keep it past the
-        stage. A plan has no hidden steps; a step you decided against is closed with
+        TASK_STAGE@ — removed outright, with the files attached at it: they leave the task, and
+        their codes in any text stop resolving. Attach a file to the task itself to keep it past
+        the stage. A plan has no hidden steps; a step you decided against is closed with
         stage_close(outcome="canceled"), which keeps why. Deleting leaves a gap in the
         numbering, and that is fine — numbers order the plan, they do not count it.
-        NOTE@ — the task note, reversibly: it leaves the task's list, and a person can bring it
-        back. Its files stay in the task.
-        CODEX@ — a codex note, reversibly, and only alone: one with child notes is refused with
-        their list — delete those first. Only where the mount lets you write; a codex itself is
-        the person's.
+        TASK_NOTE@ — the task note, reversibly: it leaves the task's list, and a person can bring
+        it back. Its files stay in the task.
+        HANDBOOK@ — a handbook page, reversibly, and only alone: one with child pages is refused
+        with their list — delete those first. Only where the mount lets you write; deleting a
+        handbook itself is the person's.
         FILE@ — the file is taken out of its place here: its binding goes, and the stored bytes
         go once nothing holds them. Held in one place here, that one; held in several, the call
         refuses, changes nothing and lists them — repeat with `holder` naming the place. Taking
-        a file out of a codex note needs the mount's write right, out of a task a live task.
+        a file out of a handbook page needs the mount's write right, out of a task a live task.
 
         A journal entry is not deletable, and neither is a group or a workspace.
 
         Args:
-            code: The entity to delete — a TASK@, STAGE@, NOTE@, CODEX@ (a note) or FILE@ code
-                (an IMAGE@ names the same file).
-            holder: FILE@ only — the place to take the file out of: a TASK@ or a CODEX@ note.
-                A NOTE@ or STAGE@ names its task: the file leaves the whole task, wherever in it
-                it was brought in. There is no taking a file out of a note alone.
+            code: The entity to delete — a TASK@, TASK_STAGE@, TASK_NOTE@, HANDBOOK@ (a page) or
+                FILE@ code (an IMAGE@ names the same file).
+            holder: FILE@ only — the place to take the file out of: a TASK@ or a HANDBOOK@ page.
+                A TASK_NOTE@ or TASK_STAGE@ names its task: the file leaves the whole task,
+                wherever in it it was brought in. There is no taking a file out of a note alone.
         """
         code = as_file_code(code)
         prefix = code_prefix(code)
@@ -103,8 +103,8 @@ def register(mcp: "FastMCP") -> None:
             )
         if handler is None and not prefix and "/" in code:
             raise ValueError(
-                f"{code!r} looks like a codex path — delete takes the note's CODEX@ code; "
-                f"codex_get([{code!r}]) returns it."
+                f"{code!r} looks like a handbook path — delete takes the page's HANDBOOK@ code; "
+                f"handbook_get([{code!r}]) returns it."
             )
         if handler is None:
             raise ValueError(

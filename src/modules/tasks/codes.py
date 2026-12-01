@@ -1,7 +1,7 @@
 """``tasks`` entity codes: generation, the presentation prefix, and stripping it.
 
 The stored code (the PK and every FK in the module) is a **bare hex hash** of length
-``CODE_LEN``, as ``random_hash`` returns it. The type prefix (``WORKSPACE@`` / ``TASKGROUP@`` /
+``CODE_LEN``, as ``random_hash`` returns it. The type prefix (``WORKSPACE@`` / ``TASK_GROUP@`` /
 ``TASK@``) is **presentation**: it lets the person and the agent tell one entity from another at
 a glance and turns a free-floating code into a typed reference. The wire form is ``type@hash``:
 ``@`` reads as "reference in a namespace" and never occurs in the hex alphabet.
@@ -24,10 +24,10 @@ here is what makes the case not matter. The rows written before the switch were 
 ``tsm_007_codes_upper``.
 
 ``bare_code`` also checks that the prefix is **the right one**. A code of another type
-(``TASKGROUP@`` where a task is expected) is not "not found" but a mixed-up argument; the refusal
+(``TASK_GROUP@`` where a task is expected) is not "not found" but a mixed-up argument; the refusal
 names both types, and the agent fixes the call on the first try instead of concluding the row
-was deleted. A retired type word (``GROUP@``, see ``LEGACY_CODE_PREFIXES``) is read as its
-current one, so codes quoted before a rename keep resolving.
+was deleted. A retired type word is not read: the switch to new words is whole, and an old code
+is as foreign here as any other word.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from typing import Annotated
 from pydantic import PlainSerializer
 
 from src.core.utils.hashing import random_hash
-from src.modules.tasks.constants import CODE_LEN, LEGACY_CODE_PREFIXES
+from src.modules.tasks.constants import CODE_LEN
 
 
 def new_code() -> str:
@@ -50,15 +50,10 @@ def new_code() -> str:
 
 
 def code_prefix(value: str) -> str:
-    """The type word of an incoming code (``TASK`` from ``task@<hash>``); ``""`` — a bare code.
-
-    A retired word comes back as its current one (``GROUP`` → ``TASKGROUP``): every check and
-    dispatch by type goes through here, so an old code is accepted everywhere at once.
-    """
+    """The type word of an incoming code (``TASK`` from ``task@<hash>``); ``""`` — a bare code."""
     if "@" not in value:
         return ""
-    word = value.split("@", 1)[0].upper()
-    return LEGACY_CODE_PREFIXES.get(word, word)
+    return value.split("@", 1)[0].upper()
 
 
 def strip_prefix(value: str | None) -> str | None:
@@ -103,7 +98,7 @@ def tagged(prefix: str, value: str | None) -> str | None:
 def prefixed(prefix: str):
     """A ``str`` type whose JSON form carries ``prefix@`` (input still accepts the bare hash).
 
-    ``prefix`` is the bare type word (``TASK``/``TASKGROUP``/…); the ``@`` separator is appended
+    ``prefix`` is the bare type word (``TASK``/``TASK_GROUP``/…); the ``@`` separator is appended
     here so the constant does not mix the type name with reference syntax. For the module's future
     DTOs.
     """

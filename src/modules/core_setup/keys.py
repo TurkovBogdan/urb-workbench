@@ -62,9 +62,9 @@ GROUP_LABELS: dict[str, str] = {
 }
 
 # The code lines the project maintains: the stable installation follows `main`, the working one
-# follows `dev`. The list is closed not out of distrust but because the branch goes into git's
+# follows `develop`. The list is closed not out of distrust but because the branch goes into git's
 # arguments: free input here is a typo discovered only after the installation has stopped.
-UPDATE_BRANCHES = ("main", "dev")
+UPDATE_BRANCHES = ("main", "develop")
 
 FIELDS: tuple[SetupField, ...] = (
     SetupField(

@@ -40,6 +40,7 @@ from src.core.update.selection import (
     argv_is_vetoed,
     descendants,
     select_kill_targets,
+    serves_this_checkout,
 )
 
 # Long enough for uvicorn to finish the requests in flight: a search-backed MCP call takes
@@ -58,6 +59,7 @@ CONTINUE_SIGNAL = getattr(signal, "SIGCONT", None)
 
 MATCH_RECORDED = "recorded"
 MATCH_DESCENDANT_OF_RECORD = "descendant"
+MATCH_ANCESTOR_OF_RECORD = "ancestor"
 MATCH_GROUP_MEMBER = "group member"
 MATCH_UNREGISTERED = "unregistered"
 
@@ -222,7 +224,9 @@ def plan_stop(
             covered |= {member.pid for member in verdict.group.members}
             continue
         notes.append(verdict.refusal)
-        for target in _one_by_one(record, table, own=own, recorded_pids=recorded_pids):
+        for target in _one_by_one(
+            record, table, checkout=checkout, own=own, recorded_pids=recorded_pids
+        ):
             if target.pid not in covered:
                 covered.add(target.pid)
                 singles.append(target)
@@ -340,7 +344,7 @@ def _group_verdict(
             refusal=f"group {record.pgid} is the updater's own — stopping pid {record.pid} by pid"
         )
 
-    chain = _chain_to_leader(record, table, checkout=checkout, own=own)
+    chain = {link.pid for link in _chain_to_leader(record, table, checkout=checkout, own=own)}
     members = _group_members(table, record.pgid)
     if not members:
         return _GroupVerdict(
@@ -387,15 +391,20 @@ def _chain_to_leader(
     *,
     checkout: Path,
     own: OwnIdentity,
-) -> set[int]:
-    """The ancestors between the record and its group leader that are ours.
+) -> list[Process]:
+    """The ancestors between the record and its group leader that are ours, nearest first.
 
     The walk stops at the first one that is not — a launcher script from outside the checkout, or
     the shell that started the updater. Whatever it stopped at stays an unexplained member of the
     group, which is what denies the group and names it to the operator.
+
+    A record without a process group has no chain: there is no group to stay in and no leader to
+    walk up to.
     """
+    if record.pgid is None:
+        return []
     by_pid = {process.pid: process for process in table}
-    chain: set[int] = set()
+    chain: list[Process] = []
     walker = by_pid.get(record.pid)
     while walker is not None and walker.pid != record.pgid:
         parent = by_pid.get(walker.ppid)
@@ -407,7 +416,7 @@ def _chain_to_leader(
         )
         if not started_the_install:
             return chain
-        chain.add(parent.pid)  # type: ignore[union-attr] — checked above
+        chain.append(parent)  # type: ignore[arg-type] — checked above
         walker = parent
     return chain
 
@@ -416,10 +425,12 @@ def _one_by_one(
     record: ProcessRecord,
     table: Sequence[Process],
     *,
+    checkout: Path,
     own: OwnIdentity,
     recorded_pids: set[int],
 ) -> list[StopTarget]:
-    """The record and its descendants, deepest first — a parent that dies first orphans the rest."""
+    """The record's descendants deepest first, the record, then the wrappers that launched it —
+    a parent that dies first orphans the rest."""
     targets = [
         _as_target(process, MATCH_DESCENDANT_OF_RECORD)
         for process in reversed(descendants(table, record.pid))
@@ -428,10 +439,40 @@ def _one_by_one(
     if record.pid == own.pid:
         return targets
     row = next((process for process in table if process.pid == record.pid), None)
+    wrappers = _launch_wrappers(
+        record, table, checkout=checkout, own=own, recorded_pids=recorded_pids
+    )
     return [
         *targets,
         _as_target(row, MATCH_RECORDED) if row is not None else _record_as_target(record),
+        *(_as_target(wrapper, MATCH_ANCESTOR_OF_RECORD) for wrapper in wrappers),
     ]
+
+
+def _launch_wrappers(
+    record: ProcessRecord,
+    table: Sequence[Process],
+    *,
+    checkout: Path,
+    own: OwnIdentity,
+    recorded_pids: set[int],
+) -> list[Process]:
+    """The links of the launch chain that launch this checkout themselves — `uv run python
+    src/app.py …` — nearest first, up to the first link that does not.
+
+    Left out, such a wrapper is what the stray sweep finds by its argv, and the whole stop is
+    refused over it. Nothing above it is taken: a group denied over a stranger may be a
+    terminal's, an IDE's or an agent harness's, and their shells share the group and the checkout
+    as working directory — only the argv tells the install's launcher from them. A launcher
+    script is left to exit by itself once its wrapper returns. A recorded link ends the walk as
+    well: it is stopped as its own record, under its own label.
+    """
+    wrappers: list[Process] = []
+    for link in _chain_to_leader(record, table, checkout=checkout, own=own):
+        if link.pid in recorded_pids or not serves_this_checkout(link, checkout):
+            break
+        wrappers.append(link)
+    return wrappers
 
 
 def _record_as_target(record: ProcessRecord) -> StopTarget:
@@ -592,6 +633,7 @@ def _stopped_summary(plan: StopPlan, latecomers: Sequence[StopTarget]) -> str:
 __all__ = [
     "CONTINUE_SIGNAL",
     "KILL_GRACE_SECONDS",
+    "MATCH_ANCESTOR_OF_RECORD",
     "MATCH_DESCENDANT_OF_RECORD",
     "MATCH_GROUP_MEMBER",
     "MATCH_RECORDED",

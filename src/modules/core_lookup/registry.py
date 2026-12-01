@@ -11,7 +11,7 @@ position is the classic way such a loader returns one entity's title under anoth
 
 **Filters are soft.** The lookup passes them to the handler as they came and does not read them:
 whether ``workspace`` narrows a type, and how, is the type's own knowledge — a task carries its
-workspace, a stage reaches it through its task, a codex through its mounts, a workspace is the
+workspace, a stage reaches it through its task, a handbook through its mounts, a workspace is the
 boundary itself.
 """
 
@@ -25,7 +25,7 @@ from enum import StrEnum
 # prefixed code. A handler whose type does not live in a workspace ignores it.
 WORKSPACE_FILTER = "workspace"
 
-# The entity whose page shows the codes (``TASK@…``, ``CODEX@…``), as a prefixed code. A handler
+# The entity whose page shows the codes (``TASK@…``, ``HANDBOOK@…``), as a prefixed code. A handler
 # whose entities sit in several places at once may prefer what this one says about them; the
 # others ignore it.
 HOLDER_FILTER = "holder"
@@ -68,11 +68,11 @@ PreviewHandler = Callable[[list[str], Filters], Awaitable[PreviewResult]]
 
 @dataclass(frozen=True)
 class LookupType:
-    """One code prefix and its handler; ``aliases`` — retired words still quoted in old bodies."""
+    """One code prefix and its handler. A retired word has no place here: a code quoted under it
+    is "not found", like a word nobody registered."""
 
     prefix: str
     preview: PreviewHandler
-    aliases: tuple[str, ...] = ()
 
 
 _BY_WORD: dict[str, LookupType] = {}
@@ -81,23 +81,20 @@ _BY_WORD: dict[str, LookupType] = {}
 def register_type(kind: LookupType) -> None:
     """Register a prefix. Repeating the same registration (an app rebuilt in tests) is not an error;
     a second handler for a taken word is — two modules answering for one code would race."""
-    words = (kind.prefix, *kind.aliases)
-    for word in words:
-        existing = _BY_WORD.get(word)
-        if existing is not None and existing != kind:
-            raise ValueError(f"Lookup prefix {word}@ is already registered for {existing.prefix}@")
-    for word in words:
-        _BY_WORD[word] = kind
+    existing = _BY_WORD.get(kind.prefix)
+    if existing is not None and existing != kind:
+        raise ValueError(f"Lookup prefix {kind.prefix}@ is already registered for {existing.prefix}@")
+    _BY_WORD[kind.prefix] = kind
 
 
 def type_for(word: str) -> LookupType | None:
-    """The type answering for a prefix word (``TASK``, or a retired ``GROUP``); ``None`` — nobody."""
+    """The type answering for a prefix word (``TASK``); ``None`` — nobody."""
     return _BY_WORD.get(word)
 
 
 def registered_types() -> list[LookupType]:
-    """Every registered type once, aliases folded into their type."""
-    return list(dict.fromkeys(_BY_WORD.values()))
+    """Every registered type, in the order of registration."""
+    return list(_BY_WORD.values())
 
 
 def clear_types() -> None:

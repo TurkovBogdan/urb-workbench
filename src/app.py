@@ -164,7 +164,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="MCP stdio shim role: the client spawns it over stdio, the shim lazily brings up "
         "backend + browser and bridges calls to its /mcp/<code> (see apps/app/mcp_stdio.py). "
         "CODE — which of the mounted servers to proxy (overrides MCP_STDIO_CODE); "
-        "without a value the only mounted one is used",
+        "without a value the only mounted one is used, or workbench when there are several",
     )
     p.add_argument(
         "--mcp-workspace",

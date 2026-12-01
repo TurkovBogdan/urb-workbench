@@ -2,6 +2,70 @@
 
 English · [Русский](docs/changelog/ru.md)
 
+## [1.0.3] — 2026-12-01
+
+### Added
+
+#### Integrations
+
+- A new "Integrations" page under "Settings" holds the connections to Tavily, Firecrawl, SimpleWebScraper, OpenRouter and xAI: keys, balance and an access check.
+- A service can have several connections, say direct and through a VPN; the first one is the default.
+- Keys are stored encrypted with the installation's master key (`SECRETS_KEY`) and never leave the server.
+
+#### Web search
+
+- A new "Web search" section. "Searches" runs a search with Tavily, Firecrawl or Grok (xAI) and fetches the pages found as markdown; "Pages" shows the text and the fetch attempts of every page.
+- Pages are fetched by the primary engine, and blocked, unavailable and empty ones by the fallback. The engines and their domain zones are chosen in "Modules" among the connections of "Integrations".
+- A failed attempt names its reason and the site's HTTP status. A page that failed for a temporary reason is fetched again on its own: after five minutes, then after a pause twice as long, up to an hour; how many times is "Fetch retries" in "Modules".
+- "Fetch again" fetches a page anew, and "Fetch the missing again" on a search fetches all its pages without text.
+- `WEB_SEARCH@` and `WEB_PAGE@` codes in a text become pills with a preview.
+
+#### Research
+
+- A new "Research" section: the researches as a table or tiles, with a search in their texts, areas, notes and source material, and "Research groups".
+- The pages of a research, an area and a source show the text, the areas, the notes and the sources — with status, relevance, review note and fetched material.
+- The agent runs a research through the MCP server `research`: it splits the topic into areas, searches each through "Web search", reviews the sources found and writes the text citing the ones it kept.
+- Errors reach the agent with their reason: a failed search does not pass for an empty result, a research in the trash for an empty list, and a field over its limit is not cut short.
+- Sources without material can be fetched again — one, or all of a research or an area.
+- Deleting moves a research, an area, a search, a note or a group to the trash with everything under it; from "Deleted" they are restored or deleted for good.
+- A research can be saved as PDF. Open pages update by themselves while the agent writes.
+- `RESEARCH@`, `RESEARCH_AREA@`, `RESEARCH_QUERY@`, `RESEARCH_SOURCE@`, `RESEARCH_NOTE@` and `RESEARCH_GROUP@` codes in a text become pills with a preview.
+
+#### Error repair
+
+- A new "Error repair" page under "Settings" brings the codes in the texts of every section, the trash included, from the old words to the current ones: `NOTE@` becomes `TASK_NOTE@` or `TASK_JOURNAL@`, `CODEX@` becomes `HANDBOOK@`, `AREA@` becomes `RESEARCH_AREA@`, and so on. A 22-character urb-research code is shortened to its first ten. A code the installation does not hold stays as it is.
+- The check starts by the button, takes a backup first and walks the texts piece by piece with counters; a repeated check changes nothing it has repaired. A text that would not fit its field after the repair is left as it is and listed on the page.
+- "Agent instructions" copies a prompt by which the agent brings its own files — instructions, memory, skills — to the new codes, tool names and wording.
+
+#### Migration
+
+- A new "Migration" page under "Settings" imports a full Uroboros.Research export (`.urbk`): groups, researches, areas, notes, searches and sources, together with the web search pages.
+- Before the first write the archive is checked whole and a backup of the installation is taken; a foreign or damaged archive writes nothing.
+- Texts land as they are, row codes by their first ten characters; the old words and long codes in the texts are left to "Error repair". What the installation holds stays: a repeated import changes nothing.
+- The import goes piece by piece with counters; leaving the page stops it, and starting it again finishes it.
+
+#### Tasks
+
+- A deleted task note can be brought back: "Deleted (N)" in the notes section shows it in its place, and "Restore" returns it with its code, text and files.
+
+### Changed
+
+- The menu is regrouped: "Tasks", "Handbook", "Research", "Web search", then "Application" — "MCP servers", "Settings" and "Version and update". The home page shows a card for every group with links to its pages.
+- The codex module is now `handbook`, and its codes are `HANDBOOK@` instead of `CODEX@`. The update moves every handbook, page, mount and file binding into the new tables and drops the old ones. The interface calls the section "Handbook" instead of "Knowledge base".
+- The agent's tools are `handbook_index`, `handbook_get`, `handbook_tree`, `handbook_search`, `handbook_add` and `handbook_update`; the `codex_*` tools are no longer accepted. The agent edits the root page of a handbook where its mount allows writing.
+- The codes of a task's parts start with the word of the tasks: `TASK_GROUP@`, `TASK_STAGE@`, `TASK_JOURNAL@` and `TASK_NOTE@`; a task stays `TASK@`. The old words — `TASKGROUP@`, `GROUP@`, `STAGE@`, `JOURNAL@`, `NOTE@`, `CODEX@`, `SEARCH@` and `PAGE@` — are no longer read: in a text they are plain text, and the tools answer that no such entity exists.
+- Archives of the old formats are not imported: a handbook travels as `.uhdb` instead of `.ucdx`, a task as `.utsk` of version 2. Export them again from an updated installation.
+- The research server is reached through the bridge `--mcp-stdio=research`, and the "MCP servers" page suggests `urb-research` for it; the bridge without a code still opens `workbench`. Through the bridge the agent now receives the server's instructions and the application's version.
+- Dependencies are updated to their latest versions: fastmcp 4 on the MCP Python SDK 2 (the `2026-07-28` protocol; clients of earlier versions keep working), FastAPI 0.165, SQLAlchemy 2.1, pydantic 2.14 and the rest.
+- After the update reconnect the MCP clients: their bridges keep running the old code. Fix the agent instructions that name `codex_*` and the old codes — "Agent instructions" copies the prompt for that.
+
+### Fixed
+
+- `./run.sh stop` stops a `./run.sh dev` session whole — the backend, its `uv` wrapper and Vite.
+- Numbers over a thousand in the totals under lists and in counters group their digits the way the interface language does: `1–100 of 58,348`, `2,614`.
+- A task, its note and a handbook page open from the lists under the address a pill leads to — with `@` in the code, not `%40`.
+- "Check" on the "Version and update" page reaches an origin recorded under a `~/.ssh/config` alias: the HTTPS retry asks the host behind the alias. It used to answer "Could not ask the remote".
+
 ## [0.10.16] — 2026-10-28
 
 ### Added

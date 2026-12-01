@@ -6,7 +6,6 @@ import { fileURLToPath, URL } from 'node:url'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '../', '')
   const vitePort    = parseInt(env.SERVER_VITE_PORT    || '13406')
-  const previewPort = parseInt(env.SERVER_PREVIEW_PORT || String(vitePort + 1))
   const serverPort  = parseInt(env.SERVER_PORT         || '13405')
 
   const apiProxy = {
@@ -38,10 +37,6 @@ export default defineConfig(({ mode }) => {
     ],
   },
   publicDir: 'static',
-  preview: {
-    port: previewPort,
-    proxy: apiProxy,
-  },
   build: {
     outDir: 'dist',
   },

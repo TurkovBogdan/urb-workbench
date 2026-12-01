@@ -1,0 +1,166 @@
+{
+  "nav": "Integrations",
+  "page": {
+    "title": "Integrations",
+    "description": "Keys and balance of external services"
+  },
+  "group": {
+    "search": {
+      "name": "Search services",
+      "description": "Services that find links for a text query"
+    },
+    "scraping": {
+      "name": "Fetching page content",
+      "description": "Services that fetch the content of pages"
+    },
+    "models": {
+      "name": "Models",
+      "description": "LLM providers"
+    },
+    "other": {
+      "name": "Other",
+      "description": "Services that belong to no group"
+    }
+  },
+  "connector": {
+    "tavily": {
+      "description": "Web search and page extraction. A cloud service that needs an API key. [Service link](https://www.tavily.com)",
+      "field": {
+        "api_key": {
+          "label": "API key",
+          "description": "Get one: [app.tavily.com](https://app.tavily.com/home)"
+        }
+      }
+    },
+    "firecrawl": {
+      "description": "Scraping, search and crawling of sites. A cloud service that needs an API key. [Service link](https://www.firecrawl.dev)",
+      "field": {
+        "api_key": {
+          "label": "API key",
+          "description": "Get one: [firecrawl.dev](https://www.firecrawl.dev/app/api-keys)"
+        }
+      }
+    },
+    "xai": {
+      "description": "Grok: web search and search over X. A cloud service that needs an API key. [Service link](https://x.ai/api)",
+      "field": {
+        "api_key": {
+          "label": "API key",
+          "description": "Get one: [console.x.ai](https://console.x.ai)"
+        },
+        "management_api_key": {
+          "label": "Management key",
+          "description": "For the balance. Create one: [console.x.ai](https://console.x.ai) → Settings → Management Keys"
+        }
+      }
+    },
+    "openrouter": {
+      "description": "A gateway to LLMs of different providers. A cloud service that needs an API key. [Service link](https://openrouter.ai)",
+      "field": {
+        "api_key": {
+          "label": "API key",
+          "description": "Get one: [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)"
+        }
+      }
+    },
+    "simple_web_scraper": {
+      "description": "A local scraper of pages to Markdown. Requires installing it yourself. [Repository link](https://github.com/TurkovBogdan/simple-web-scraper)",
+      "field": {
+        "base_url": {
+          "label": "Daemon address"
+        },
+        "api_key": {
+          "label": "Token",
+          "description": "Leave empty if no authorization is required"
+        }
+      }
+    }
+  },
+  "action": {
+    "refresh": "Refresh",
+    "connect_service": "Connect {name}",
+    "configure_service": "Configure the connection to {name}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "check_service": "Check {name}"
+  },
+  "connection": {
+    "add": "Add",
+    "untitled": "Connection {n}",
+    "count": "Connections: {n}"
+  },
+  "status": {
+    "ok": "Ready",
+    "error": "Error",
+    "disabled": "Off",
+    "unconfigured": "Not configured",
+    "undecryptable": "Not decryptable",
+    "absent": "Not connected",
+    "loading": "Loading"
+  },
+  "status_hint": {
+    "disabled": "The connection is switched off",
+    "unconfigured": "Required fields are not filled in",
+    "undecryptable": "The keys do not decrypt: the SECRETS_KEY master key is gone or changed"
+  },
+  "form": {
+    "title": "Connection to {name}",
+    "connection_title": {
+      "label": "Title",
+      "placeholder": "For example, “Through VPN”"
+    },
+    "enabled_on": "The connection is on",
+    "enabled_off": "The connection is off"
+  },
+  "remove": {
+    "title": "Delete the connection?",
+    "text": "“{name}” is deleted together with its keys."
+  },
+  "check": {
+    "ok": "Answered in {ms} ms",
+    "failed": "The check failed"
+  },
+  "balance": {
+    "used_percent": "{percent}% used",
+    "metric": {
+      "credits": "Credits",
+      "balance": "Balance",
+      "key_limit": "Key limit"
+    },
+    "unsupported": "Balance unavailable",
+    "unlimited": "No limits",
+    "unconfigured": "The service is not connected"
+  },
+  "empty": "No integrations",
+  "setting": {
+    "balance_timeout": {
+      "label": "Balance request timeout, s",
+      "description": "How long to wait for the service"
+    }
+  },
+  "error": {
+    "access": {
+      "not_found": "The connection is not found: it has been deleted",
+      "undecryptable": "The connection's keys do not decrypt: the SECRETS_KEY master key is gone or changed",
+      "unconfigured": "The connection is not configured: no record, or required fields are empty",
+      "disabled": "The connection is switched off"
+    },
+    "connector": {
+      "unknown": "The connector “{connector}” is not registered"
+    },
+    "check": {
+      "unsupported": "{name} has no check: neither a balance nor a probe of its own"
+    },
+    "poll": {
+      "deadline": "The service did not answer in the time allowed"
+    },
+    "service": {
+      "http_error": "The service answered HTTP {status} ({host})",
+      "unreachable": "The service is unreachable: {error}"
+    },
+    "balance": {
+      "management_key_missing": "Balance unknown: the management key is required"
+    }
+  }
+}

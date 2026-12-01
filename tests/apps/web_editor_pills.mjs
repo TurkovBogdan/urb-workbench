@@ -41,14 +41,14 @@ const { pastedSlice } = await import(src('components/markdown/editor/behavior/ma
 const { resolveFeatures } = await import(src('components/markdown/editor/modes.ts'))
 const { REF_CODE } = await import(src('components/markdown/shared/contracts.ts'))
 const { TASK_BRIEF_FEATURES, TASK_DOCUMENT_FEATURES } = await import(src('features/tasks/editor.ts'))
-const { CODEX_DOCUMENT_FEATURES } = await import(src('features/codex/editor.ts'))
+const { HANDBOOK_DOCUMENT_FEATURES } = await import(src('features/handbook/editor.ts'))
 const { Schema } = await import(pm('model'))
 const { EditorState, TextSelection } = await import(pm('state'))
 
 const FIELDS = {
   TASK_DOCUMENT_FEATURES: resolveFeatures('full', TASK_DOCUMENT_FEATURES),
   TASK_BRIEF_FEATURES: resolveFeatures('full', TASK_BRIEF_FEATURES),
-  CODEX_DOCUMENT_FEATURES: resolveFeatures('full', CODEX_DOCUMENT_FEATURES),
+  HANDBOOK_DOCUMENT_FEATURES: resolveFeatures('full', HANDBOOK_DOCUMENT_FEATURES),
 }
 const DOCUMENT = FIELDS.TASK_DOCUMENT_FEATURES
 
@@ -87,7 +87,7 @@ const A = 'IMAGE@0123456789'
 const B = 'IMAGE@ABCDEF0123'
 const T = 'TASK@1A2B3C4D5E'
 const F = 'FILE@FEEDFACE00'
-const C = 'CODEX@C0DEC0DE00'
+const H = 'HANDBOOK@C0DEC0DE00'
 
 const pill = (code, marks = []) => ({ type: 'entityRef', attrs: { code }, ...(marks.length ? { marks } : {}) })
 const text = (value, marks = []) => ({ type: 'text', text: value, ...(marks.length ? { marks } : {}) })
@@ -163,8 +163,8 @@ const SCENARIOS = {
   },
 
   'two-pills-side-by-side-keep-both-codes'() {
-    // FILE@ and CODEX@ begin with hex letters: glued after a code, they ate it.
-    for (const [first, second] of [[T, F], [A, C], [B, A]]) {
+    // FILE@ begins with a hex letter: glued after a code ending in a letter or a digit, it ate it.
+    for (const [first, second] of [[T, F], [A, F], [B, A]]) {
       const printed = docToMarkdown(paragraphOf(pill(first), pill(second)))
       assert.equal(printed, `${first} ${second}`)
       assert.deepEqual(codesIn(printed), [first, second])
@@ -182,7 +182,7 @@ const SCENARIOS = {
   },
 
   'a-code-glued-before-is-separated-on-the-next-save'() {
-    // The body the paste left behind (JOURNAL@5CED8D5129).
+    // The body the paste left behind (TASK_JOURNAL@5CED8D5129).
     const once = throughTheEditor(`${B.slice(0, 6)}57BC79FAA6Текст со ссылкой`)
     assert.equal(once, 'IMAGE@57BC79FAA6 Текст со ссылкой')
     assert.equal(throughTheEditor(once), once)
@@ -289,7 +289,7 @@ const SCENARIOS = {
     const body = [
       `Экран: ${A} ${B}`,
       `**жирный ${T} рядом** и *курсив ${F}*.`,
-      `- ${C}: правило\n- **${T}**`,
+      `- ${H}: правило\n- **${T}**`,
     ].join('\n\n')
     for (const [name, features] of Object.entries(FIELDS)) {
       assert.equal(saved(loaded(body, features)), body, name)

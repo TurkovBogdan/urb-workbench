@@ -23,6 +23,7 @@ import { useRouter } from 'vue-router'
 import {
   IconAlertCircle,
   IconBook,
+  IconCategory,
   IconCheck,
   IconCopy,
   IconDownload,
@@ -31,10 +32,17 @@ import {
   IconFileText,
   IconLayoutGrid,
   IconListCheck,
+  IconListSearch,
   IconNotebook,
+  IconNotes,
   IconPhoto,
+  IconSearch,
   IconSitemap,
   IconSquareCheck,
+  IconTarget,
+  IconTelescope,
+  IconWorldSearch,
+  IconWorldWww,
 } from '@tabler/icons-vue'
 import { downloadHref, downloadName, startDownload } from '@/components/files/download'
 import { useClipboard } from '@/composables/useClipboard'
@@ -45,14 +53,22 @@ const props = defineProps<{ code: string }>()
 
 const TYPE_ICONS: Record<RefType, Component> = {
   TASK: IconSquareCheck,
-  TASKGROUP: IconSitemap,
-  STAGE: IconListCheck,
-  JOURNAL: IconNotebook,
-  NOTE: IconFileText,
+  TASK_GROUP: IconSitemap,
+  TASK_STAGE: IconListCheck,
+  TASK_JOURNAL: IconNotebook,
+  TASK_NOTE: IconFileText,
   WORKSPACE: IconLayoutGrid,
-  CODEX: IconBook,
+  HANDBOOK: IconBook,
   FILE: IconFile,
   IMAGE: IconPhoto,
+  WEB_SEARCH: IconSearch,
+  WEB_PAGE: IconWorldWww,
+  RESEARCH_GROUP: IconCategory,
+  RESEARCH: IconTelescope,
+  RESEARCH_AREA: IconTarget,
+  RESEARCH_NOTE: IconNotes,
+  RESEARCH_QUERY: IconListSearch,
+  RESEARCH_SOURCE: IconWorldSearch,
 }
 
 const ICON = { size: 16, strokeWidth: 1.8 }
@@ -70,8 +86,8 @@ const { copy, isCopied } = useClipboard()
 const copyLabel = computed(() => (isCopied(props.code) ? t('common.action.copied') : t('common.action.copy_code')))
 
 // "Task code", "Note code"… says whose code it is — where that name is short: the button shares one
-// row with two others. A type with a long name (a workspace) or an ambiguous one (`CODEX@` is a
-// codex and its entries alike) has no entry in the dictionary and keeps the plain "Code".
+// row with two others. A type with a long name (a workspace) or an ambiguous one (`HANDBOOK@` is
+// a handbook and its pages alike) has no entry in the dictionary and keeps the plain "Code".
 const codeLabel = computed(() => {
   const key = `common.editor.ref.preview.code_of.${props.code.split('@')[0].toUpperCase()}`
   return te(key) ? t(key) : t('common.editor.ref.preview.code')

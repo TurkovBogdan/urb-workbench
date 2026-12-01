@@ -8,8 +8,8 @@
 
 // Entity cross-references: a `TYPE@<hash>` code in a body is a typed link to that entity — every
 // type the backend lookup answers for (`core_lookup`). The order is free: `TASK` inside
-// `TASKGROUP@…` fails on the `@` and the alternation backtracks to the whole word.
-export const REF_TYPES = ['TASKGROUP', 'TASK', 'STAGE', 'JOURNAL', 'NOTE', 'WORKSPACE', 'CODEX', 'FILE', 'IMAGE'] as const
+// `TASK_GROUP@…` fails on the `_` and the alternation backtracks to the whole word.
+export const REF_TYPES = ['TASK_GROUP', 'TASK', 'TASK_STAGE', 'TASK_JOURNAL', 'TASK_NOTE', 'WORKSPACE', 'HANDBOOK', 'FILE', 'IMAGE', 'WEB_SEARCH', 'WEB_PAGE', 'RESEARCH_GROUP', 'RESEARCH', 'RESEARCH_AREA', 'RESEARCH_NOTE', 'RESEARCH_QUERY', 'RESEARCH_SOURCE'] as const
 
 export type RefType = (typeof REF_TYPES)[number]
 
@@ -20,12 +20,22 @@ export type RefType = (typeof REF_TYPES)[number]
 // preview carries. Part of the contract because both zones navigate: one address for both.
 const REF_PATH: Record<RefType, ((code: string) => string) | null> = {
   TASK: (code) => `/tasks/task/${code}`,
-  TASKGROUP: () => '/tasks/groups',
+  TASK_GROUP: () => '/tasks/groups',
   WORKSPACE: () => '/workspaces',
-  CODEX: (code) => `/codex/materials/${code}`,
-  STAGE: null,
-  JOURNAL: null,
-  NOTE: null,
+  HANDBOOK: (code) => `/handbook/materials/${code}`,
+  WEB_SEARCH: (code) => `/web-search/searches/${code}`,
+  WEB_PAGE: (code) => `/web-search/pages/${code}`,
+  // A research group's page shares the registry's segment with a research's: the word tells them
+  // apart.
+  RESEARCH_GROUP: (code) => `/research/researches/${code}`,
+  RESEARCH: (code) => `/research/researches/${code}`,
+  RESEARCH_AREA: (code) => `/research/areas/${code}`,
+  RESEARCH_NOTE: (code) => `/research/notes/${code}`,
+  RESEARCH_QUERY: (code) => `/research/queries/${code}`,
+  RESEARCH_SOURCE: (code) => `/research/sources/${code}`,
+  TASK_STAGE: null,
+  TASK_JOURNAL: null,
+  TASK_NOTE: null,
   FILE: null,
   IMAGE: null,
 }

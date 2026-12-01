@@ -6,6 +6,7 @@ One process, one engine. The session factory and the engine live at module level
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
@@ -41,13 +42,47 @@ _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
+class _Turn:
+    """One session at a time over the in-memory database's single connection.
+
+    In-memory SQLite is one driver connection (StaticPool) that every session shares, and two
+    transactions on one connection are one: a commit of either lands the other's half-done
+    writes. Since SQLAlchemy 2.1 keeps a cursor open until its result closes, such a commit
+    fails outright — "cannot commit transaction - SQL statements in progress". So the sessions
+    take turns; a scope nested in the task that holds the turn joins it rather than waiting for
+    itself. A task the holder spawns and awaits inside its scope would wait forever — none does.
+    """
+
+    def __init__(self) -> None:
+        self._lock = asyncio.Lock()
+        self._holder: asyncio.Task | None = None
+
+    @asynccontextmanager
+    async def taken(self) -> AsyncIterator[None]:
+        task = asyncio.current_task()
+        if task is not None and self._holder is task:
+            yield
+            return
+        async with self._lock:
+            self._holder = task
+            try:
+                yield
+            finally:
+                self._holder = None
+
+
+# Only the in-memory database has to take turns: a file database gives every session a connection
+# of its own, and SQLite queues the writers itself (``BEGIN IMMEDIATE``, ``database/sqlite.py``).
+_memory_turn: _Turn | None = None
+
+
 async def init_database(config: Config) -> AsyncEngine:
     """Create the engine + session factory. Idempotent on a repeated call."""
     # Importing the models registers them in ``Base.metadata``.
     # Done lazily to avoid a circular import at module load.
     import src.core.models  # noqa: F401
 
-    global _engine, _session_factory
+    global _engine, _session_factory, _memory_turn
     if _engine is not None:
         await _engine.dispose()
     _engine = create_async_engine(
@@ -62,16 +97,18 @@ async def init_database(config: Config) -> AsyncEngine:
         autoflush=False,
         expire_on_commit=False,
     )
+    _memory_turn = _Turn() if config.sqlite_in_memory else None
     return _engine
 
 
 async def close_database() -> None:
     """Close the engine and reset the factory."""
-    global _engine, _session_factory
+    global _engine, _session_factory, _memory_turn
     if _engine is not None:
         await _engine.dispose()
     _engine = None
     _session_factory = None
+    _memory_turn = None
 
 
 def get_engine() -> AsyncEngine | None:
@@ -115,17 +152,27 @@ async def write_scope() -> AsyncIterator[AsyncSession]:
 @asynccontextmanager
 async def _scope(*, writing: bool) -> AsyncIterator[AsyncSession]:
     assert _session_factory is not None, "init_database() not called"
-    session = _session_factory()
-    try:
-        if writing:
-            await session.connection(execution_options=WRITE_EXECUTION_OPTIONS)
-        yield session
-        await session.commit()
-    except Exception:
-        await session.rollback()
-        raise
-    finally:
-        await session.close()
+    async with _turn():
+        session = _session_factory()
+        try:
+            if writing:
+                await session.connection(execution_options=WRITE_EXECUTION_OPTIONS)
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()
+
+
+@asynccontextmanager
+async def _turn() -> AsyncIterator[None]:
+    if _memory_turn is None:
+        yield
+        return
+    async with _memory_turn.taken():
+        yield
 
 
 __all__ = [

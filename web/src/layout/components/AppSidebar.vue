@@ -9,7 +9,7 @@ import { useLayoutStore } from '../store'
 import { useSettingsStore } from '@/stores/settings'
 import { useAppStore } from '@/stores/app'
 import { isGroup, isSection, type NavEntry, type NavLink, type NavSection, type NavSectionEntry } from '@/shared/nav'
-import { IconPalette, IconServerCog, IconClock, IconServerBolt, IconTypography, IconInfoCircle, IconChecklist, IconSitemap, IconBook2, IconAdjustments } from '@tabler/icons-vue'
+import { IconPalette, IconServerCog, IconClock, IconServerBolt, IconTypography, IconInfoCircle, IconChecklist, IconBook2, IconAdjustments, IconPlugConnected, IconSearch, IconWorldWww, IconCategory, IconTelescope, IconSettings, IconTool, IconDatabaseImport } from '@tabler/icons-vue'
 
 const layout = useLayoutStore()
 const settings = useSettingsStore()
@@ -39,29 +39,45 @@ function navLabel(entry: { label: string; labelKey?: string }): string {
 
 const navSections: NavSection[] = [
   { kind: 'section', code: 'tasks', labelKey: 'common.nav.tasks', order: 20 },
-  // The codex section, called "knowledge base" in the interface — a test implementation
-  // (TASK@8EAB179834).
-  { kind: 'section', code: 'codex', labelKey: 'common.nav.codex', order: 25 },
-  { kind: 'section', code: 'mcp', labelKey: 'common.nav.mcp', order: 30 },
-  { kind: 'section', code: 'settings', labelKey: 'common.nav.settings', order: 50 },
-  { kind: 'section', code: 'about', labelKey: 'common.nav.about', order: 60 },
+  // The handbook section — a test implementation (TASK@8EAB179834).
+  { kind: 'section', code: 'handbook', labelKey: 'common.nav.handbook', order: 25 },
+  // Right above the material it is built of: a research's sources are web search's pages.
+  { kind: 'section', code: 'research', labelKey: 'common.nav.research', order: 35 },
+  { kind: 'section', code: 'web_search', labelKey: 'common.nav.web_search', order: 40 },
+  // The application itself: its MCP servers, its settings in one group, and its version.
+  { kind: 'section', code: 'app', labelKey: 'common.nav.app', order: 60 },
   { kind: 'section', code: 'development', labelKey: 'common.nav.development', order: 70, devOnly: true },
 ]
 
 const navEntries: NavSectionEntry[] = [
   // The task page is part of the tasks section, even though its address isn't under `/tasks/list`.
   { section: 'tasks', order: 10, path: '/tasks/list', activeOn: ['/tasks/task'], label: 'Tasks', labelKey: 'tasks.nav_tasks', icon: IconChecklist },
-  { section: 'tasks', order: 20, path: '/tasks/groups', label: 'Groups', labelKey: 'tasks.nav_groups', icon: IconSitemap },
-  // Materials — the canvas editor, its node pages under the same prefix; available — every codex
-  // and its mount. The prefixes do not nest (`features/codex/paths.ts`).
-  { section: 'codex', order: 10, path: '/codex/materials', label: 'Knowledge base', labelKey: 'codex.nav_materials', icon: IconBook2 },
-  { section: 'codex', order: 20, path: '/codex/available', label: 'Manage', labelKey: 'codex.nav_available', icon: IconAdjustments },
-  { section: 'mcp', order: 10, path: '/mcp-servers', label: 'MCP servers', labelKey: 'core_mcp.nav', icon: IconServerBolt },
-  { section: 'settings', order: 10, path: '/settings/interface', label: 'Interface', labelKey: 'settings.interface.nav', icon: IconTypography },
-  { section: 'settings', order: 30, path: '/settings/modules', label: 'Modules', labelKey: 'settings.nav_modules', icon: IconAdjustments },
-  { section: 'settings', order: 40, path: '/monitoring', label: 'Job monitoring', labelKey: 'core_monitoring.nav', icon: IconClock },
-  { section: 'settings', order: 50, path: '/settings/core', label: 'Server', labelKey: 'setup.nav', icon: IconServerCog },
-  { section: 'about', order: 10, path: '/about', label: 'Version and update', labelKey: 'about.nav', icon: IconInfoCircle },
+  { section: 'tasks', order: 20, path: '/tasks/groups', label: 'Task groups', labelKey: 'tasks.nav_groups', icon: IconCategory },
+  // Materials — the canvas editor, its node pages under the same prefix; available — every handbook
+  // and its mount. The prefixes do not nest (`features/handbook/paths.ts`).
+  { section: 'handbook', order: 10, path: '/handbook/materials', label: 'Handbook', labelKey: 'handbook.nav_materials', icon: IconBook2 },
+  { section: 'handbook', order: 20, path: '/handbook/available', label: 'Manage', labelKey: 'handbook.nav_available', icon: IconAdjustments },
+  // A research and a group open under the registry's prefix; an area, a query, a note and a source
+  // live under prefixes of their own (the shared detail frame) and are part of the registry too.
+  { section: 'research', order: 10, path: '/research/researches', activeOn: ['/research/areas', '/research/queries', '/research/notes', '/research/sources'], label: 'Researches', labelKey: 'research.nav', icon: IconTelescope },
+  { section: 'research', order: 20, path: '/research/groups', label: 'Research groups', labelKey: 'research.nav_groups', icon: IconCategory },
+  // A run and a page open under their list's prefix, so the prefixes light the items by themselves.
+  { section: 'web_search', order: 10, path: '/web-search/searches', label: 'Searches', labelKey: 'web_search.nav_searches', icon: IconSearch },
+  { section: 'web_search', order: 20, path: '/web-search/pages', label: 'Pages', labelKey: 'web_search.nav_pages', icon: IconWorldWww },
+  { section: 'app', order: 10, path: '/mcp-servers', label: 'MCP servers', labelKey: 'core_mcp.nav', icon: IconServerBolt },
+  {
+    section: 'app', order: 20, label: 'Settings', labelKey: 'common.nav.settings', icon: IconSettings,
+    children: [
+      { path: '/settings/interface', label: 'Interface', labelKey: 'settings.interface.nav', icon: IconTypography },
+      { path: '/integrations', label: 'Integrations', labelKey: 'core_connectors.nav', icon: IconPlugConnected },
+      { path: '/settings/modules', label: 'Modules', labelKey: 'settings.nav_modules', icon: IconAdjustments },
+      { path: '/monitoring', label: 'Job monitoring', labelKey: 'core_monitoring.nav', icon: IconClock },
+      { path: '/settings/migration', label: 'Migration', labelKey: 'data_migration.nav', icon: IconDatabaseImport },
+      { path: '/settings/content-repair', label: 'Error repair', labelKey: 'content_repair.nav', icon: IconTool },
+      { path: '/settings/core', label: 'Server', labelKey: 'setup.nav', icon: IconServerCog },
+    ],
+  },
+  { section: 'app', order: 30, path: '/about', label: 'Version and update', labelKey: 'about.nav', icon: IconInfoCircle },
   // design-system is template chrome (not a module) — link inlined.
   { section: 'development', order: 10, path: '/design-system', label: 'Design system', labelKey: 'design-system.nav', icon: IconPalette },
 ]
@@ -96,11 +112,23 @@ function isGroupActive(group: NavEntry): boolean {
   return isGroup(group) && group.children.some(isActive)
 }
 
-const openGroups = ref<Record<string, boolean>>(
-  Object.fromEntries(
-    navEntries.filter(isGroup).map(g => [g.label, isGroupActive(g)]),
-  ),
-)
+// The open groups, by label: the list's own state (`v-model:opened` with the group's `value`) —
+// `VListGroup` takes no model of its own. A group opens by itself when its page becomes current, on
+// load and on any navigation, so the highlighted item is never hidden in a closed group.
+const openedGroups = ref<string[]>([])
+
+function openActiveGroups() {
+  const activeClosed = navEntries.filter(isGroup)
+    .filter(group => isGroupActive(group) && !openedGroups.value.includes(group.label))
+  if (activeClosed.length) openedGroups.value = [...openedGroups.value, ...activeClosed.map(group => group.label)]
+}
+
+watch(() => route.path, openActiveGroups, { immediate: true })
+
+// An open group shows its current page itself; the group's own line lights up only while closed.
+function groupShowsActive(group: NavEntry): boolean {
+  return isGroup(group) && isGroupActive(group) && !openedGroups.value.includes(group.label)
+}
 
 const drawerWidth = computed(() => (mobile.value ? 280 : collapsed.value ? 56 : 250))
 </script>
@@ -157,6 +185,7 @@ const drawerWidth = computed(() => (mobile.value ? 280 : collapsed.value ? 56 : 
     </template>
 
     <VList
+      v-model:opened="openedGroups"
       density="compact"
       nav
       class="sidebar-nav"
@@ -241,14 +270,14 @@ const drawerWidth = computed(() => (mobile.value ? 280 : collapsed.value ? 56 : 
 
           <VListGroup
             v-else-if="isGroup(entry)"
-            v-model="openGroups[entry.label]"
+            :value="entry.label"
           >
             <template #activator="{ props }">
               <VListItem
                 v-bind="props"
                 :prepend-icon="entry.icon"
                 :title="navLabel(entry)"
-                :active="isGroupActive(entry)"
+                :active="groupShowsActive(entry)"
                 rounded="lg"
                 class="nav-item nav-group-activator"
               />

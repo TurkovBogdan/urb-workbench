@@ -2,9 +2,9 @@
  * The settings field contract: how the backend (`core._settings`) describes a configurable field.
  *
  * Fields arrive as a union type discriminated by `kind`. The contract lives in `shared/`, not in
- * the settings module, because shell components render it (`components/settings/`), and it has
- * more than one reader: today it is the settings screen, and there used to be the "Integrations"
- * screen too — it described credentials with the same descriptors.
+ * the settings module, because shell components render it (`components/settings/`), and it has two
+ * readers: the settings screen and «Integrations» (`core_connectors` describes credentials with the
+ * same descriptors).
  */
 
 export type FieldKind =

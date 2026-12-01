@@ -2,8 +2,8 @@
 
 The agent works with a TASK note, not a free-standing document: it is created with its task,
 lives in that task's workspace and is reached through it. So the tools are ``task_note_*``, the
-way stages are ``stage_*`` and the journal ``journal_*``. The code is ``NOTE@`` — the name of the
-``notes`` module's entity, not of the place it sits in.
+way stages are ``stage_*`` and the journal ``journal_*``. The code is ``TASK_NOTE@``: the note
+belongs to the task system, as ``TASK_STAGE@`` and ``TASK_JOURNAL@`` do.
 
 The text itself is edited by ``content_*`` with the field ``body``; here are creating it, reading
 it whole, and the two short fields that are not content.
@@ -13,11 +13,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.modules.notes.crud import note as notes_crud
-from src.modules.notes.models.note import Note
 from src.modules.tasks.codes import bare_code
 from src.modules.tasks.constants import NOTE_CODE_PREFIX, TASK_CODE_PREFIX
 from src.modules.tasks.crud import note as note_crud
+from src.modules.tasks.models.note import TasksNote
+from src.modules.workbench.codes import known_code
 from src.modules.workbench.dto import AgentTaskNote, AgentTaskNoteCreated, AgentTaskNoteUpdated
 from src.modules.workbench.entities.tasks import require_live_task
 from src.modules.workbench.scope import require_scope
@@ -27,22 +27,20 @@ if TYPE_CHECKING:  # fastmcp fork — backend only (via mcp_server(ctx))
     from fastmcp import FastMCP
 
 
-async def _task_note(note_code: str, *, writing: bool) -> tuple[Workspace, str, Note]:
+async def _task_note(note_code: str, *, writing: bool) -> tuple[Workspace, str, TasksNote]:
     """The fenced workspace, the owning task and the live note — or a refusal.
 
-    A note no task holds, and a deleted one, do not exist for the agent: the first is not a task
-    note at all, the second is the person's to restore. A note of a deleted task reads, and does
-    not take writes.
+    A deleted note does not exist for the agent: it is the person's to restore. A note of a
+    deleted task reads, and does not take writes.
     """
-    bare = bare_code(note_code, NOTE_CODE_PREFIX) or ""
+    bare = bare_code(known_code(note_code), NOTE_CODE_PREFIX) or ""
     active = await require_scope(NOTE_CODE_PREFIX, bare)
-    task_code = await note_crud.task_note_task(bare)
-    note = await notes_crud.note_get(bare) if task_code else None
-    if task_code is None or note is None:
+    note = await note_crud.task_note_get(bare)
+    if note is None:
         raise ValueError(f"Task note {NOTE_CODE_PREFIX}@{bare} does not exist (or is deleted).")
     if writing:
-        await require_live_task(task_code)
-    return active, task_code, note
+        await require_live_task(note.task_code)
+    return active, note.task_code, note
 
 
 def register(mcp: "FastMCP") -> None:
@@ -72,7 +70,7 @@ def register(mcp: "FastMCP") -> None:
             body: The document, markdown — skill_get('markdown'). Over 65536 characters is
                 refused, not trimmed.
         """
-        bare = bare_code(task_code, TASK_CODE_PREFIX) or ""
+        bare = bare_code(known_code(task_code), TASK_CODE_PREFIX) or ""
         active = await require_scope(TASK_CODE_PREFIX, bare)
         note = await note_crud.task_note_add(
             task_code=bare, title=title, description=description, body=body
@@ -88,7 +86,7 @@ def register(mcp: "FastMCP") -> None:
         task_get lists a task's notes by title and description only; open the one you need here.
 
         Args:
-            note_code: The note to read — a NOTE@ code from task_get or task_note_add.
+            note_code: The note to read — a TASK_NOTE@ code from task_get or task_note_add.
         """
         active, task_code, note = await _task_note(note_code, writing=False)
         return AgentTaskNote(
@@ -112,12 +110,12 @@ def register(mcp: "FastMCP") -> None:
         content_set_section / content_add with the field "body".
 
         Args:
-            note_code: The note to change — a NOTE@ code.
+            note_code: The note to change — a TASK_NOTE@ code.
             title: New one-line name.
             description: New "what it is about and when to open it"; an empty string clears it.
         """
         active, task_code, note = await _task_note(note_code, writing=True)
-        row = await notes_crud.note_update(note.code, title=title, description=description)
+        row = await note_crud.task_note_update(note.code, title=title, description=description)
         if row is None:
             raise ValueError(
                 f"Task note {NOTE_CODE_PREFIX}@{note.code} does not exist (or is deleted)."

@@ -1,10 +1,8 @@
 // Registry of the icons the backend may name: kebab name -> tabler component.
 //
-// Both backends that used to name icons from this set are gone (`research` group icons and
-// `core_connectors` group icons, retired 2026-09-20), so today the registry is read only by the
-// frontend itself. It is kept whole: it is the only place that turns such a name into something
-// renderable, and the next backend that names an icon needs it intact. The imports are explicit
-// on purpose:
+// The backend that names icons from this set is `core_connectors`: its connector groups
+// (`core_connectors/connectors/groups.py`, fixed in code). This file is the other half — the only
+// place that turns such a name into something renderable. The imports are explicit on purpose:
 // `@tabler/icons-vue` ships ~6000 components, so a runtime lookup over the whole package would
 // pull all of them into the bundle and kill tree-shaking.
 //

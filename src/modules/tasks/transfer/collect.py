@@ -5,8 +5,9 @@ notes, and the files they hold — the binding rows and the bytes. What does not
 workspace (the import asks for them), the tree edge of the root (the import places it), deleted
 subtasks and notes. A file whose place was a note left behind stays in the task without a place.
 
-References out of the archive — to other tasks, groups, codexes — are not followed: that would
-drag half the base along. They are named in the manifest instead.
+References out of the archive — to other tasks, groups, handbooks, researches, under any word the
+installation registers — are not followed: that would drag half the base along. They are named in
+the manifest instead.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from ulid import ULID
 
 from src.core.utils.date import datetime_to_agent
 from src.core.version import app_version
+from src.modules.core_storage.constants import FILE_CODE_PREFIX
 from src.modules.core_storage.services.files import file_path
 from src.modules.core_transfer.container import ArchiveWriter
 from src.modules.core_transfer.install import install_id
@@ -26,7 +28,6 @@ from src.modules.core_transfer.manifest import Manifest, ManifestRoot, ManifestS
 from src.modules.core_transfer.naming import archive_file_name
 from src.modules.core_transfer.rows import row_to_json
 from src.modules.tasks.constants import (
-    FILE_CODE_PREFIX,
     JOURNAL_CODE_PREFIX,
     NOTE_CODE_PREFIX,
     STAGE_CODE_PREFIX,
@@ -44,18 +45,30 @@ from src.modules.tasks.transfer.constants import (
     ENTITY_TASKS,
     FILE_TEXTS,
     JOURNAL_TEXTS,
+    NOTE_DOCUMENT,
+    NOTE_LINK,
     NOTE_TEXTS,
-    OUTSIDE_REFERENCES,
     STAGE_TEXTS,
     TASK_ARCHIVE,
     TASK_TEXTS,
     file_entry,
     note_body_entry,
+    outside_references,
     rows_entry,
 )
+from src.modules.tasks.models.note import TasksNote
 from src.modules.workspace.crud.workspace import workspace_get
 
 _TASK_OMITTED = ("workspace_code", "group_code")
+
+
+def _archived_note(note: TasksNote) -> dict[str, dict[str, Any]]:
+    """A note as the archive keeps it: its place in the task and the document, without the text."""
+    values = {**row_to_json(note), "note_code": note.code}
+    return {
+        "link": {column.name: values[column.name] for column in NOTE_LINK.__table__.columns},
+        "note": {column.name: values[column.name] for column in NOTE_DOCUMENT.__table__.columns},
+    }
 
 
 @dataclass(frozen=True)
@@ -79,7 +92,7 @@ async def export_task(code: str, path: Path) -> ExportedArchive:
     stages = await transfer_crud.stages_of(task_codes)
     journal = await transfer_crud.journal_of(task_codes)
     notes = await transfer_crud.live_notes_of(task_codes)
-    live_note_codes = {note.code for _, note in notes}
+    live_note_codes = {note.code for note in notes}
     files = [view for task_code in task_codes for view in await task_file_views(task_code)]
 
     texts: list[str | None] = []
@@ -100,11 +113,8 @@ async def export_task(code: str, path: Path) -> ExportedArchive:
         archive.add_rows(rows_entry(ENTITY_JOURNAL), [row_to_json(entry) for entry in journal])
         texts += [getattr(entry, field) for entry in journal for field in JOURNAL_TEXTS]
 
-        archive.add_rows(
-            rows_entry(ENTITY_NOTES),
-            [{"link": row_to_json(link), "note": row_to_json(note, omit=("body", "deleted_at"))} for link, note in notes],
-        )
-        for _, note in notes:
+        archive.add_rows(rows_entry(ENTITY_NOTES), [_archived_note(note) for note in notes])
+        for note in notes:
             archive.add_text(note_body_entry(note.code), note.body)
             texts += [getattr(note, field) for field in NOTE_TEXTS] + [note.body]
 
@@ -174,9 +184,10 @@ async def export_task(code: str, path: Path) -> ExportedArchive:
 
 
 def _dangling(texts: list[str | None], present: dict[str, set[str]]) -> list[str]:
+    outside = outside_references()
     mentioned: set[tuple[str, str]] = set()
     for text in texts:
-        mentioned |= OUTSIDE_REFERENCES.collect(text)
+        mentioned |= outside.collect(text)
     return sorted(
         f"{word}@{code}" for word, code in mentioned if code not in present.get(word, set())
     )

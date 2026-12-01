@@ -75,7 +75,7 @@ async def test_a_file_s_binding_lifecycle_refers_to_its_task_and_stage(feed):
 
     file_id = f"FILE@{bound.file_code}"
     assert [(c["event"], c["ids"]) for c in created] == [("created", [file_id])]
-    assert set(created[0]["refs"]) == {f"TASK@{task.code}", f"STAGE@{stage.code}"}
+    assert set(created[0]["refs"]) == {f"TASK@{task.code}", f"TASK_STAGE@{stage.code}"}
     assert [(c["event"], c["ids"]) for c in updated] == [("updated", [file_id])]
     assert [(c["event"], c["ids"]) for c in deleted] == [("deleted", [file_id])]
-    assert set(deleted[0]["refs"]) == {f"TASK@{task.code}", f"STAGE@{stage.code}"}
+    assert set(deleted[0]["refs"]) == {f"TASK@{task.code}", f"TASK_STAGE@{stage.code}"}

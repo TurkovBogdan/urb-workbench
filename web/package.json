@@ -1,13 +1,12 @@
 {
   "name": "urb-workbench-web",
-  "version": "0.10.16",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "watch": "vite build --watch",
-    "preview": "vite preview",
     "type-check": "vue-tsc --noEmit"
   },
   "dependencies": {
