@@ -104,8 +104,13 @@ function badgeIcon(item: T): Component {
   return !item.icon && props.fallbackIcon ? props.fallbackIcon : iconByName(item.icon)
 }
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { copy, isCopied } = useClipboard()
+
+/** A counter's number as the rest of the interface writes it: grouped by its language. */
+function countText(count: number): string {
+  return count.toLocaleString(locale.value)
+}
 
 /** The task list's move duration: one gesture must feel the same on every page. */
 const ANIMATION_MS = 150
@@ -248,7 +253,7 @@ function menuItems(item: T): ActionMenuItem[] {
                and keeps its width, so the dividers still line up. -->
           <div class="entity-row__counts">
             <span v-for="counter in counters?.(item) ?? []" :key="counter.key" class="entity-row__counter">
-              <span class="entity-row__count">{{ counter.count }}</span>
+              <span class="entity-row__count">{{ countText(counter.count) }}</span>
               <span class="entity-row__count-label">{{ counter.label }}</span>
             </span>
           </div>

@@ -11,7 +11,7 @@ import SearchField from '@/components/SearchField.vue'
 
 import { useHandbookListStore } from '../stores/handbook-list.store'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const store = useHandbookListStore()
 
 const DELETED = 'deleted'
@@ -31,7 +31,12 @@ const applied = computed<AppliedFilter[]>(() => {
   return out
 })
 
-const total = computed(() => t('handbook.filter.total', { shown: store.visible.length, all: store.items.length }))
+const total = computed(() =>
+  t('handbook.filter.total', {
+    shown: store.visible.length.toLocaleString(locale.value),
+    all: store.items.length.toLocaleString(locale.value),
+  }),
+)
 
 function drop(key: string) {
   if (key === 'query') store.query = ''

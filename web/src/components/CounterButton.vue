@@ -11,7 +11,8 @@
 //
 // Click and Enter don't propagate past the button: on them a task row opens the task, and
 // collapsing a branch and leaving the list in one press is not what the person asked for.
-import type { Component } from 'vue'
+import { computed, type Component } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-vue'
 
 const props = defineProps<{
@@ -26,6 +27,12 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ toggle: [] }>()
+
+const { locale } = useI18n()
+
+// A group can hold thousands of tasks, and a count grouped by the interface language reads at
+// a glance — «1 204», «1,204».
+const countText = computed(() => props.count?.toLocaleString(locale.value))
 </script>
 
 <template>
@@ -38,7 +45,7 @@ const emit = defineEmits<{ toggle: [] }>()
     @keydown.enter.stop
   >
     <component :is="props.icon" v-if="props.icon" :size="14" :stroke-width="1.6" />
-    <span v-if="props.count !== undefined" class="counter-button__number">{{ props.count }}</span>
+    <span v-if="props.count !== undefined" class="counter-button__number">{{ countText }}</span>
     <component :is="props.folded ? IconChevronRight : IconChevronDown" :size="14" :stroke-width="1.8" />
     <VTooltip activator="parent" location="top">{{ props.label }}</VTooltip>
   </button>

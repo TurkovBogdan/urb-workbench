@@ -31,7 +31,7 @@ import { useResearchDetailStore } from '../stores/research-detail.store'
 import { setResearchGroup, UNGROUPED_CODE } from '../api'
 import { NOTE_KIND_COLOR } from '../labels'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const store = useResearchDetailStore()
 
@@ -205,7 +205,7 @@ useDetailRail(() => ({
         value: store.search,
         update: (query: string) => { store.search = query },
         summary: store.searching
-          ? t('research.research.detail.found', { n: store.matchCount })
+          ? t('research.research.detail.found', { n: store.matchCount.toLocaleString(locale.value) })
           : '',
         pending: store.deepSearching ? t('research.research.detail.searching') : '',
       }
