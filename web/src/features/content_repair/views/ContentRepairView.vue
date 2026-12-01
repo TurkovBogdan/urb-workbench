@@ -6,13 +6,12 @@
 // page sends the pieces one by one (`runner.ts`) and the counters of fixes grow after each. Leaving
 // the page stops the run after the piece in flight — or before its first one, if the copy is still
 // being taken: under the global KeepAlive the page is not unmounted, so the stop rides
-// `onDeactivated`. The outcome — the counters, the copy's path, the texts left as they were —
-// stays on the page until the next run.
+// `onDeactivated`. The outcome — the counters and the texts left as they were — stays on the page
+// until the next run.
 import { computed, onActivated, onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { IconInfoCircle, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-vue'
+import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-vue'
 
-import Callout from '@/components/Callout.vue'
 import PageHeader from '@/layout/components/PageHeader.vue'
 import PageLayout from '@/layout/templates/PageLayout.vue'
 import { errorText } from '@/api/errorText'
@@ -26,14 +25,12 @@ type Phase = 'idle' | 'copying' | 'running' | 'stopped' | 'finished' | 'failed'
 
 const loading = ref(true)
 const loadError = ref<string | null>(null)
-const contentVersion = ref<number | null>(null)
 // The kinds in the server's order with their rows; the run's plan replaces the overview's.
 const kinds = ref<{ kind: string; total: number }[]>([])
 
 const phase = ref<Phase>('idle')
 const runError = ref<string | null>(null)
 const runCode = ref('')
-const backup = ref<string | null>(null)
 const fixed = ref(new Map<string, number>())
 const processed = ref(new Map<string, number>())
 const skipped = ref<SkippedText[]>([])
@@ -73,7 +70,6 @@ async function loadOverview() {
   loadError.value = null
   try {
     const overview = await getOverview({ report: false })
-    contentVersion.value = overview.content_version
     kinds.value = overview.kinds
   } catch (e) {
     loadError.value = errorText(e)
@@ -85,7 +81,6 @@ async function loadOverview() {
 async function start() {
   runError.value = null
   runCode.value = ''
-  backup.value = null
   skipped.value = []
   fixed.value = new Map()
   processed.value = new Map()
@@ -99,7 +94,6 @@ async function start() {
   try {
     const plan = await startRun({ report: false })
     runCode.value = plan.code
-    backup.value = plan.backup
     kinds.value = plan.kinds
     phase.value = 'running'
     phase.value = await current.run(plan.kinds)
@@ -109,8 +103,8 @@ async function start() {
     runError.value = errorText(e)
     phase.value = 'failed'
   }
-  // The version the run left; the counters of fixes stay as the run made them. A page left
-  // meanwhile asks nothing: it reads the overview when the person comes back.
+  // The rows as they stand after the run; the counters of fixes stay as the run made them. A page
+  // left meanwhile asks nothing: it reads the overview when the person comes back.
   if (onScreen) void loadOverview()
 }
 
@@ -134,122 +128,128 @@ function kindLabel(kind: string): string {
     <PageHeader
       :title="t('content_repair.page.title')"
       :description="t('content_repair.page.description')"
-    >
-      <template #actions>
-        <VBtn
-          v-if="phase === 'running'"
-          variant="outlined"
-          :prepend-icon="IconPlayerStop"
-          @click="stopRun"
-        >
-          {{ t('content_repair.action.stop') }}
-        </VBtn>
-        <VBtn
-          color="primary"
-          variant="flat"
-          :prepend-icon="IconPlayerPlay"
-          :loading="busy"
-          :disabled="loading || busy"
-          @click="start"
-        >
-          {{ t('content_repair.action.start') }}
-        </VBtn>
-      </template>
-    </PageHeader>
+    />
 
-    <div class="repair">
-      <Callout :icon="IconInfoCircle" :title="t('content_repair.panel.title')">
-        {{ t('content_repair.panel.text') }}
-      </Callout>
+    <VCard variant="outlined" rounded="lg" class="repair">
+      <VCardTitle class="text-h6">{{ t('content_repair.check.title') }}</VCardTitle>
+      <p class="repair__description">{{ t('content_repair.check.description') }}</p>
+      <VDivider />
+      <VCardText class="repair__body">
+        <div class="repair__actions">
+          <VBtn
+            color="primary"
+            variant="flat"
+            :prepend-icon="IconPlayerPlay"
+            :loading="busy"
+            :disabled="loading || busy"
+            @click="start"
+          >
+            {{ t('content_repair.action.start') }}
+          </VBtn>
+          <VBtn
+            v-if="phase === 'running'"
+            variant="outlined"
+            :prepend-icon="IconPlayerStop"
+            @click="stopRun"
+          >
+            {{ t('content_repair.action.stop') }}
+          </VBtn>
+        </div>
 
-      <div v-if="contentVersion !== null" class="repair__version">
-        {{ t('content_repair.version', { version: contentVersion }) }}
-      </div>
+        <VAlert v-if="loadError" type="error" variant="tonal" density="compact">
+          {{ loadError }}
+        </VAlert>
+        <VSkeletonLoader v-else-if="loading" type="text@3" />
 
-      <VAlert v-if="loadError" type="error" variant="tonal" density="compact">
-        {{ loadError }}
-      </VAlert>
-      <VSkeletonLoader v-else-if="loading" type="text@3" />
-
-      <div v-else class="repair__counters">
-        <div v-for="kind in kinds" :key="kind.kind" class="counter">
-          <div class="counter__label">{{ kindLabel(kind.kind) }}</div>
-          <div class="counter__total">{{ kind.total }}</div>
-          <!-- A kind is checked once a piece of it has come back: before that, and for the kinds a
-               stopped or refused run never reached, a dash rather than a zero. -->
-          <div class="counter__fixed">
-            {{
-              processed.has(kind.kind)
-                ? t('content_repair.counter.fixed', { n: fixed.get(kind.kind) ?? 0 })
-                : t('content_repair.counter.not_checked')
-            }}
+        <div v-else class="repair__counters">
+          <div v-for="kind in kinds" :key="kind.kind" class="counter">
+            <div class="counter__label">{{ kindLabel(kind.kind) }}</div>
+            <div class="counter__total">{{ kind.total }}</div>
+            <!-- A kind is checked once a piece of it has come back: before that, and for the kinds a
+                 stopped or refused run never reached, a dash rather than a zero. -->
+            <div class="counter__fixed">
+              {{
+                processed.has(kind.kind)
+                  ? t('content_repair.counter.fixed', { n: fixed.get(kind.kind) ?? 0 })
+                  : t('content_repair.counter.not_checked')
+              }}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div v-if="phase !== 'idle'" class="repair__run">
-        <VProgressLinear
-          v-if="busy"
-          :model-value="progress"
-          :indeterminate="phase === 'copying'"
-          color="primary"
-          height="6"
-          rounded
-        />
-        <div class="repair__status" :class="`repair__status--${phase}`">
-          <template v-if="phase === 'copying'">{{ t('content_repair.status.copying') }}</template>
-          <template v-else-if="phase === 'failed'">{{ runError }}</template>
-          <template v-else>
-            {{
-              t(`content_repair.status.${phase}`, {
-                done: processedRows,
-                total: totalRows,
-                fixed: fixedTotal,
-              })
-            }}
-          </template>
+        <div v-if="phase !== 'idle'" class="repair__run">
+          <VProgressLinear
+            v-if="busy"
+            :model-value="progress"
+            :indeterminate="phase === 'copying'"
+            color="primary"
+            height="6"
+            rounded
+          />
+          <div class="repair__status" :class="`repair__status--${phase}`">
+            <template v-if="phase === 'copying'">{{ t('content_repair.status.copying') }}</template>
+            <template v-else-if="phase === 'failed'">{{ runError }}</template>
+            <template v-else>
+              {{
+                t(`content_repair.status.${phase}`, {
+                  done: processedRows,
+                  total: totalRows,
+                  fixed: fixedTotal,
+                })
+              }}
+            </template>
+          </div>
+          <div v-if="phase === 'failed' && processedRows" class="repair__note">
+            {{ t('content_repair.status.partial', { done: processedRows, fixed: fixedTotal }) }}
+          </div>
         </div>
-        <div v-if="phase === 'failed' && processedRows" class="repair__note">
-          {{ t('content_repair.status.partial', { done: processedRows, fixed: fixedTotal }) }}
-        </div>
-        <div v-if="backup" class="repair__note">
-          {{ t('content_repair.backup') }} <span class="repair__mono">{{ backup }}</span>
-        </div>
-      </div>
 
-      <div v-if="skipped.length" class="repair__skipped">
-        <div class="repair__skipped-title">
-          {{ t('content_repair.skipped.title', { n: skipped.length }) }}
+        <div v-if="skipped.length" class="repair__skipped">
+          <div class="repair__skipped-title">
+            {{ t('content_repair.skipped.title', { n: skipped.length }) }}
+          </div>
+          <ul class="repair__skipped-list">
+            <li v-for="(text, index) in skipped" :key="index">
+              <span class="repair__mono">{{ text.codes.join(' · ') }}</span>
+              {{
+                t('content_repair.skipped.item', {
+                  kind: kindLabel(text.kind),
+                  field: text.field,
+                  length: text.length,
+                  limit: text.limit,
+                })
+              }}
+            </li>
+          </ul>
         </div>
-        <ul class="repair__skipped-list">
-          <li v-for="(text, index) in skipped" :key="index">
-            <span class="repair__mono">{{ text.codes.join(' · ') }}</span>
-            {{
-              t('content_repair.skipped.item', {
-                kind: kindLabel(text.kind),
-                field: text.field,
-                length: text.length,
-                limit: text.limit,
-              })
-            }}
-          </li>
-        </ul>
-      </div>
-    </div>
+      </VCardText>
+    </VCard>
   </PageLayout>
 </template>
 
 <style scoped>
 .repair {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
   max-width: 1100px;
 }
 
-.repair__version {
-  font-size: 12px;
+.repair__description {
+  margin: 0;
+  padding: 0 16px 16px;
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--text-muted);
+}
+
+.repair__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.repair__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .repair__counters {
@@ -307,7 +307,7 @@ function kindLabel(kind: string): string {
   color: var(--text-muted);
 }
 
-/* A path and codes read as identifiers, without the accent the document's `code` carries. */
+/* Codes read as identifiers, without the accent the document's `code` carries. */
 .repair__mono {
   font-family: var(--font-mono);
   font-size: 12px;
