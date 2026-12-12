@@ -19,6 +19,7 @@ import SearchField from '@/components/SearchField.vue'
 import SectionError from '@/components/SectionError.vue'
 import { useChangeSubscription } from '@/composables/useChangeSubscription'
 import { useFindShortcut } from '@/composables/useFindShortcut'
+import { usePageTitle } from '@/composables/usePageTitle'
 
 import ResearchesList from '../components/ResearchesList.vue'
 import TrashBanner from '../components/TrashBanner.vue'
@@ -45,6 +46,13 @@ const deleted = computed(() => Boolean(group.value?.deleted_at))
 const title = computed(() => (
   ungrouped.value ? t('research.group.ungrouped.title') : group.value?.title ?? t('research.group.detail.title')
 ))
+
+// The tab names the group, the pseudo-group "No group" by its caption. The previous group, kept until
+// the next one loads, does not lend its name.
+usePageTitle(() => {
+  if (ungrouped.value) return t('research.group.ungrouped.title')
+  return group.value?.code === groupCode.value.toUpperCase() ? group.value.title : null
+})
 
 const description = computed(() => (
   ungrouped.value

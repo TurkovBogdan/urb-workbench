@@ -16,6 +16,7 @@ import DescriptionCard from '../components/DescriptionCard.vue'
 import TitleEditor from '../components/TitleEditor.vue'
 import TrashBanner from '../components/TrashBanner.vue'
 import { useDetailReload } from '../composables/useDetailReload'
+import { useDetailTitle } from '../composables/useDetailTitle'
 import { useLiveReload } from '../composables/useLiveReload'
 import { useNoteDetailStore } from '../stores/note-detail.store'
 import { NOTE_KIND_COLOR } from '../labels'
@@ -24,6 +25,7 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const store = useNoteDetailStore()
 const { reload } = useDetailReload(store.load)
+useDetailTitle(() => store.note, (note) => note.title)
 
 // A note belongs to its research only — it has no area, so the level up is always one.
 const parentPath = computed(() =>

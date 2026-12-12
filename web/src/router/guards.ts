@@ -2,6 +2,7 @@ import { watch } from 'vue'
 import type { RouteLocationNormalized, Router } from 'vue-router'
 import { startNavigationProgress, stopNavigationProgress } from './progress'
 import { recordNavigation } from '@/composables/useNavigationHistory'
+import { pageTitle } from '@/composables/usePageTitle'
 import { beginRouteTransition, endRouteTransition } from '@/composables/useRouteTransition'
 import { clearShellError } from '@/composables/useShellError'
 import { i18n } from '@/plugins/i18n'
@@ -9,11 +10,13 @@ import { i18n } from '@/plugins/i18n'
 const APP_NAME = 'Uroboros.Workbench'
 
 // The tab title is part of navigation, not decoration: a route change doesn't update it by itself,
-// a screen reader reads it first, and research work means many open tabs. A route without
-// `meta.title` leaves just the app name rather than a made-up string.
+// a screen reader reads it first, and research work means many open tabs. The page's own subject
+// (`usePageTitle`) tells two tabs of one route apart; without it the route's `meta.title` stands,
+// and a route without that leaves just the app name rather than a made-up string.
 function applyDocumentTitle(to: RouteLocationNormalized): void {
   const key = to.meta.title
-  document.title = key ? `${i18n.global.t(key)} — ${APP_NAME}` : APP_NAME
+  const heading = pageTitle.value ?? (key ? i18n.global.t(key) : null)
+  document.title = heading ? `${heading} | ${APP_NAME}` : APP_NAME
 }
 
 // After a transition focus stays on the clicked link: for keyboard and screen reader users
@@ -60,6 +63,7 @@ export function setupGuards(router: Router): void {
   // Aborted/failed navigation never reaches afterEach — clear the bar here too.
   router.onError(() => stopNavigationProgress())
 
-  // Switching the language is not a navigation, so afterEach never re-titles the tab.
-  watch(i18n.global.locale, () => applyDocumentTitle(router.currentRoute.value))
+  // Neither switching the language nor a page naming its subject is a navigation: afterEach would
+  // never re-title the tab.
+  watch([i18n.global.locale, pageTitle], () => applyDocumentTitle(router.currentRoute.value))
 }

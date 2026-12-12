@@ -14,6 +14,7 @@ import StatusBadge from '@/components/StatusBadge.vue'
 
 import TrashBanner from '../components/TrashBanner.vue'
 import { useDetailReload } from '../composables/useDetailReload'
+import { useDetailTitle } from '../composables/useDetailTitle'
 import { useLiveReload } from '../composables/useLiveReload'
 import { useQueryDetailStore } from '../stores/query-detail.store'
 import { SOURCE_STATUS_COLOR } from '../labels'
@@ -22,6 +23,8 @@ const { t } = useI18n()
 const router = useRouter()
 const store = useQueryDetailStore()
 const { reload } = useDetailReload(store.load)
+// A query's name is the query itself, as in the page's heading.
+useDetailTitle(() => store.query, (query) => query.query)
 
 // A query belongs to an area: one level up is the area. Above it lies the research, but its own
 // button leads there — the way up is walked one level per press.

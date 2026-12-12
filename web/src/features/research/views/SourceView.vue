@@ -17,6 +17,7 @@ import { fmtDateTime, fmtRelative } from '@/shared/utils/date'
 import BodySection from '../components/BodySection.vue'
 import TrashBanner from '../components/TrashBanner.vue'
 import { useDetailReload } from '../composables/useDetailReload'
+import { useDetailTitle } from '../composables/useDetailTitle'
 import { useLiveReload } from '../composables/useLiveReload'
 import { useSourceDetailStore } from '../stores/source-detail.store'
 import { SOURCE_STATUS_COLOR, useFetchErrorLabels } from '../labels'
@@ -25,6 +26,8 @@ const { t, locale } = useI18n()
 const { fetchErrorText } = useFetchErrorLabels()
 const store = useSourceDetailStore()
 const { reload } = useDetailReload(store.load)
+// A page that came without a title is known by its address, as in the page's heading.
+useDetailTitle(() => store.source, (source) => source.title || source.url)
 
 // A source lies deepest of all, but one level up from it is one area — the one whose search found
 // it. Further up leads that area's own button: a press takes one level off.
