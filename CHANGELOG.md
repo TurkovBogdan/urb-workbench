@@ -2,7 +2,7 @@
 
 English · [Русский](docs/changelog/ru.md)
 
-## [Unreleased]
+## [1.0.4] — 2026-12-13
 
 ### Changed
 
