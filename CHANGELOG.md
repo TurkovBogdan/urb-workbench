@@ -2,6 +2,12 @@
 
 English · [Русский](docs/changelog/ru.md)
 
+## [1.0.4] — 2026-12-13
+
+### Changed
+
+- The browser tab shows the name of the open record: a task and its note, a handbook and its page, a research with its areas, searches, notes and sources, a research group — "Record name | Uroboros.Workbench". Other pages are named after the page, as before.
+
 ## [1.0.3] — 2026-12-01
 
 ### Added

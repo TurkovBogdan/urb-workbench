@@ -19,6 +19,7 @@ import SourcesSection from '../components/SourcesSection.vue'
 import TitleEditor from '../components/TitleEditor.vue'
 import TrashBanner from '../components/TrashBanner.vue'
 import { useDetailReload } from '../composables/useDetailReload'
+import { useDetailTitle } from '../composables/useDetailTitle'
 import { useLiveReload } from '../composables/useLiveReload'
 import { useAreaDetailStore } from '../stores/area-detail.store'
 
@@ -112,6 +113,7 @@ async function saveDescription(description: string) {
 watch(() => store.area?.code, () => { editingDescription.value = false })
 
 const { reload } = useDetailReload(store.load)
+useDetailTitle(() => store.area, (area) => area.title)
 
 // Deleted for good: the address leads nowhere any more, and going back in history would return here.
 function onPurged() {

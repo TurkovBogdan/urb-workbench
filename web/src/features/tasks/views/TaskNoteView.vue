@@ -26,6 +26,7 @@ import SectionError from '@/components/SectionError.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import { errorText } from '@/api/errorText'
 import { useChangeSubscription } from '@/composables/useChangeSubscription'
+import { usePageTitle } from '@/composables/usePageTitle'
 import { usePrint } from '@/composables/usePrint'
 import type { Change } from '@/stores/changes'
 import { providePreviewWorkspace } from '@/stores/preview'
@@ -71,6 +72,9 @@ providePreviewWorkspace(
   () => (task.value?.code === taskCode.value ? task.value.workspace_code : undefined),
   taskCode,
 )
+// The tab names the note, as the task page names the task: not the previous note while the next one
+// loads.
+usePageTitle(() => (note.value?.code === noteCode.value ? note.value.title : null))
 // The note's files are the task's: a picture shown full screen is named as the task names it.
 provide(FILE_BINDING_EDITOR, taskFileEditor(() => taskCode.value, () => readonly.value))
 const taskAddress = computed(() => taskPath(taskCode.value))

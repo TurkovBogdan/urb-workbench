@@ -50,6 +50,7 @@ import IconSwatch from '@/components/IconSwatch.vue'
 import InvisibleField from '@/components/InvisibleField.vue'
 import VSelectSearch from '@/components/VSelectSearch.vue'
 import { useChangeSubscription } from '@/composables/useChangeSubscription'
+import { usePageTitle } from '@/composables/usePageTitle'
 import { fmtDateTime, fmtRelative } from '@/shared/utils/date'
 import type { Change } from '@/stores/changes'
 import { providePreviewWorkspace } from '@/stores/preview'
@@ -113,6 +114,9 @@ providePreviewWorkspace(
   () => (task.value?.code === code.value ? task.value.workspace_code : undefined),
   code,
 )
+// The tab names the task itself, so two open tasks are told apart. The previous task does not lend
+// its title either: until the next one loads, the tab keeps the route's.
+usePageTitle(() => (task.value?.code === code.value ? task.value.title : null))
 // A picture of the task shown full screen: its title and description are the task's to edit.
 provide(FILE_BINDING_EDITOR, taskFileEditor(() => code.value, () => deleted.value))
 
