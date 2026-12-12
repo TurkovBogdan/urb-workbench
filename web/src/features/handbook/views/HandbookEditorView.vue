@@ -45,6 +45,7 @@ import { pushToast } from '@/composables/useToasts'
 import { useChangeSubscription } from '@/composables/useChangeSubscription'
 import { useFindShortcut } from '@/composables/useFindShortcut'
 import { useClipboard } from '@/composables/useClipboard'
+import { usePageTitle } from '@/composables/usePageTitle'
 import { usePrint } from '@/composables/usePrint'
 import { IconCheck, IconCopy, IconDotsVertical, IconFileText, IconFileTypePdf, IconSettings } from '@tabler/icons-vue'
 import type { Change } from '@/stores/changes'
@@ -161,6 +162,11 @@ provide(
   FILE_BINDING_EDITOR,
   pageFileEditor(() => (page.value?.code === code.value ? code.value : null), () => Boolean(page.value?.deleted_at)),
 )
+// The tab names the open handbook or page — not the record before it while the next one loads.
+usePageTitle(() => {
+  const record = handbook.value ?? page.value
+  return record?.code === code.value ? record.title : null
+})
 
 /** Every node of the canvas by code, with its parent's code and its handbook's. */
 const index = computed(() => {
