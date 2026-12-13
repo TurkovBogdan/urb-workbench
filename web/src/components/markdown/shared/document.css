@@ -185,13 +185,15 @@
   padding-left: calc((var(--depth, 0) + 1) * var(--prose-indent));
 }
 
-/* The decoration marker — same column and colour as the browser's `::marker` in the viewer. */
+/* The decoration marker — same column and colour as the browser's `::marker` in the viewer.
+   Like that marker it hangs off its right edge and stays on one line, so a number wider than the
+   indent («10.») grows to the left. A fixed-width box broke it digit by digit: the editable root
+   sets `overflow-wrap: break-word`, and the pseudo-element inherits it. */
 .md-body ul[data-list] li::before {
   content: attr(data-marker);
   position: absolute;
-  left: calc(var(--depth, 0) * var(--prose-indent));
-  width: calc(var(--prose-indent) - 0.45em);
-  text-align: right;
+  right: calc(100% - (var(--depth, 0) + 1) * var(--prose-indent) + 0.45em);
+  white-space: nowrap;
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
 }
