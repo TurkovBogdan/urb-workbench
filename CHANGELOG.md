@@ -2,6 +2,12 @@
 
 English · [Русский](docs/changelog/ru.md)
 
+## [Unreleased]
+
+### Fixed
+
+- A list number in the editor stays on one line: `10.` and longer no longer break digit by digit.
+
 ## [1.0.4] — 2026-12-13
 
 ### Changed
