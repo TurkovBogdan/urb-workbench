@@ -19,6 +19,7 @@ from src.modules.research.crud import note as note_crud
 from src.modules.research.crud import research as research_crud
 from src.modules.research.crud import source_document as source_document_crud
 from src.modules.research.crud import source_query as source_query_crud
+from src.modules.research.crud.move import move_to_research
 from src.modules.research.module import CHANGE_ENTITIES
 from src.modules.research.services.refetch import refetch_sources
 from src.modules.research.services.search_run import run_area_search
@@ -260,3 +261,30 @@ async def test_a_search_run_reaches_the_feed_as_a_search_and_its_sources_under_t
     )
     assert set(by_key[("research.source", "created")]["ids"]) == {f"RESEARCH_SOURCE@{doc.code}" for doc, _ in found}
     assert set(by_key[("research.source", "created")]["refs"]) == up | {f"RESEARCH_QUERY@{search.code}"}
+
+
+async def test_a_move_concerns_both_researches_and_names_the_branch_it_carried(feed):
+    """A research's page recognises «about me» by its research: the area and the note name the one
+    they left and the one they joined, and the bulk statements of the branch name their codes."""
+    branch = await tree()
+    part = await research_crud.research_create(title="Часть")
+    await feed()
+
+    await move_to_research(part.code, area_codes=[branch["area"]], note_codes=[branch["note"]])
+    changes = await feed()
+
+    assert _named(changes) == _expected(branch, ("area", "note", "query", "document"), "updated")
+    both = {f"RESEARCH@{branch['research']}", f"RESEARCH@{part.code}"}
+    refs = {change["entity"]: set(change["refs"]) for change in changes}
+    assert (refs["research.area"], refs["research.note"]) == (both, both)
+
+
+async def test_a_repeated_move_reaches_the_feed_with_nothing(feed):
+    branch = await tree()
+    part = await research_crud.research_create(title="Часть")
+    await move_to_research(part.code, area_codes=[branch["area"]], note_codes=[branch["note"]])
+    await feed()
+
+    await move_to_research(part.code, area_codes=[branch["area"]], note_codes=[branch["note"]])
+
+    assert await feed() == []
