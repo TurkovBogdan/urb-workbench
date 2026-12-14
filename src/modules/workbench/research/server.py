@@ -6,8 +6,9 @@
 references the function without calling it, so ``build_modules()`` does not pull the fork in.
 
 **The order of registration is the order of the tool list** a client sees — urb-research's, so an
-agent that knew that server finds every tool where it was; it is pinned with every schema in
-``tests/modules/workbench/research/research_surface.json``.
+agent that knew that server finds its tools where they were, and ``move``, which urb-research did
+not have, right after ``delete``: both pick what they do by the type word of a code. The order is
+pinned with every schema in ``tests/modules/workbench/research/research_surface.json``.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from src.modules.workbench.research.tools.body import register as _register_body
 from src.modules.workbench.research.tools.delete import register as _register_delete
 from src.modules.workbench.research.tools.group import register as _register_group
 from src.modules.workbench.research.tools.interface import register as _register_interface
+from src.modules.workbench.research.tools.move import register as _register_move
 from src.modules.workbench.research.tools.note import register as _register_note
 from src.modules.workbench.research.tools.research import register as _register_research
 from src.modules.workbench.research.tools.skill import register as _register_skill
@@ -163,6 +165,8 @@ _INSTRUCTIONS = (
     "it in the app, and "
     "only the user can: until then it is gone for you, and every tool answers its code as not "
     "found. A source is not deletable: review it or refetch it.\n"
+    "Moving: move(codes, research_code) — move areas (with their searches and sources) and notes "
+    "to another research in one transaction.\n"
     "Skills (the server's own reference material): skills_list() — what it can teach you, one line "
     "each; skill_get(skill_name, section?) — the guide, or one section of it. `body-markup` covers "
     "writing a body: codes as links, the markdown that renders, how to shape a section. `mermaid` "
@@ -199,6 +203,7 @@ def research_mcp_server(ctx: "McpServerContext") -> "FastMCP":
     _register_note(mcp)
     _register_body(mcp)
     _register_delete(mcp)
+    _register_move(mcp)
     _register_skill(mcp)
     _register_interface(mcp)
     return mcp
