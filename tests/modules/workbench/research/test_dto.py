@@ -89,6 +89,9 @@ AGENT_SHAPES = {
     dto.AgentBodyReplaced: {"code", "replaced", "edits"},
     dto.AgentBodySectionSet: {"code", "removed", "removed_length", "stopped_at"},
     dto.AgentBodyAdded: {"code", "edit"},
+    dto.AgentMovedArea: {"code", "from_research_code", "searches", "sources"},
+    dto.AgentMovedNote: {"code", "from_research_code"},
+    dto.AgentMoved: {"areas", "notes", "unchanged"},
 }
 
 

@@ -190,11 +190,12 @@ async def require_live_research(s: AsyncSession, code: str) -> Research:
     )
 
 
-async def require_live_area(s: AsyncSession, code: str) -> ResearchArea:
+async def require_live_area(s: AsyncSession, code: str, *, lock: bool = False) -> ResearchArea:
     """The live area ``code``; missing or deleted — a refusal naming it. Its research is live by
-    the tree's rule."""
+    the tree's rule. ``lock`` holds the row until the transaction ends: a row written under the
+    area then takes the research a concurrent move gave it (``crud.move``)."""
     return _alive(
-        await s.get(ResearchArea, code),
+        await s.get(ResearchArea, code, with_for_update=True if lock else None),
         code,
         noun="Area",
         prefix=AREA_CODE_PREFIX,

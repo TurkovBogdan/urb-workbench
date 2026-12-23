@@ -290,6 +290,35 @@ class AgentBodyAdded(BaseModel):
     edit: str
 
 
+# ── moving ────────────────────────────────────────────────────────────────────
+# An area that moved, the research it left, and how many of its searches and sources went with it —
+# the live ones, the rows the agent can read: the count is what the agent cannot see from the codes
+# it sent.
+class AgentMovedArea(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    code: AreaCode
+    from_research_code: ResearchCode
+    searches: int
+    sources: int
+
+
+class AgentMovedNote(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    code: NoteCode
+    from_research_code: ResearchCode
+
+
+# The answer of move, without the target: the agent named it itself, and the way up is not the
+# artifact's. ``unchanged`` — the codes that were in the target already, with their type word: areas
+# and notes in one list, as they were sent.
+class AgentMoved(BaseModel):
+    areas: list[AgentMovedArea] = []
+    notes: list[AgentMovedNote] = []
+    unchanged: list[str] = []
+
+
 # ── builders ──────────────────────────────────────────────────────────────────
 def agent_research_row(row: Research, group: ResearchGroup | None) -> AgentResearchRow:
     """A row of research_list: the research's own fields and its group's name, by the join."""
@@ -381,6 +410,9 @@ __all__ = [
     "AgentBodySet",
     "AgentGroupCreated",
     "AgentGroupScan",
+    "AgentMoved",
+    "AgentMovedArea",
+    "AgentMovedNote",
     "AgentNoteCreated",
     "AgentNoteDetail",
     "AgentNoteScan",

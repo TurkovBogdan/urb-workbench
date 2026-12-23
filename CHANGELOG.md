@@ -2,6 +2,16 @@
 
 English · [Русский](docs/changelog/ru.md)
 
+## [1.1.1] — 2026-12-23
+
+### Added
+
+- The agent can split a research into several or merge two: the `move` tool of the research server carries areas, with their searches and sources, and notes into another research in one call.
+
+### Fixed
+
+- A list number in the editor stays on one line: `10.` and longer no longer break digit by digit.
+
 ## [1.0.4] — 2026-12-13
 
 ### Changed

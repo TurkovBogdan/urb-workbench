@@ -34,7 +34,7 @@ async def source_query_create(
 ) -> ResearchSourceQuery:
     """A new search of a live area, tied to the run ``search_code``."""
     async with writing(session) as s:
-        area = await require_live_area(s, area_code)
+        area = await require_live_area(s, area_code, lock=True)
         row = ResearchSourceQuery(
             code=await free_code(s, ResearchSourceQuery),
             research_code=area.research_code,

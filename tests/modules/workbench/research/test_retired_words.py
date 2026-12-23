@@ -5,8 +5,9 @@ an old word of the tasks, the handbook's ``CODEX@`` or a research's own word fro
 ``RESEARCH_`` (``AREA@``, ``SOURCE@``, …), even over the hash of the very row it once named: every
 argument that takes a code answers it as a code that does not exist, with no hint of the word that
 took its place. ``sources_refetch`` reports per code rather than refusing, and reports an old code
-as not found. The arguments are swept from the server's own schemas, so a new tool or argument that
-takes a code joins the table below or fails the sweep.
+as not found; ``move`` refuses its whole list over one old code in it. The arguments are swept from
+the server's own schemas, so a new tool or argument that takes a code joins the table below or fails
+the sweep.
 """
 
 from __future__ import annotations
@@ -83,8 +84,11 @@ _CASES = {
     ("body_set_section", "code"): lambda w: {"heading": "# Тело", "text": "х"},
     ("body_add", "code"): lambda w: {"text": "х", "position": "end"},
     ("delete", "code"): lambda w: {},
+    ("move", "research_code"): lambda w: {"codes": [f"RESEARCH_AREA@{w.bare['area']}"]},
     ("interface_open", "code"): lambda w: {},
 }
+# A list of codes refused whole over one of them: the old code goes in as its only item.
+_LISTED = {("move", "codes"): lambda w: {"research_code": w.research}}
 _PER_CODE = {("sources_refetch", "codes")}
 
 
@@ -161,7 +165,7 @@ async def test_every_code_argument_is_in_the_table(mcp):
         if name in _CODE_ARGUMENTS
     }
 
-    assert swept == set(_CASES) | _PER_CODE, "a tool or an argument that takes a code is missing"
+    assert swept == set(_CASES) | set(_LISTED) | _PER_CODE, "a tool or an argument that takes a code is missing"
 
 
 @pytest.mark.parametrize("retired", RETIRED)
@@ -172,6 +176,21 @@ async def test_a_retired_word_does_not_exist_for_any_code_argument(call, world, 
     for (tool, argument), rest in sorted(_CASES.items()):
         with pytest.raises(ToolError) as refused:
             await call(tool, **{**rest(world), argument: old})
+        message = str(refused.value)
+        assert f" {old} does not exist." in message, (tool, argument, message)
+        assert not CURRENT_WORD.search(message), (tool, argument, message)
+
+    assert await _state(world) == before
+
+
+@pytest.mark.parametrize("retired", RETIRED)
+async def test_a_retired_word_in_a_list_of_codes_does_not_exist(call, world, retired):
+    old = f"{retired}@{world.hashes[retired]}"
+    before = await _state(world)
+
+    for (tool, argument), rest in sorted(_LISTED.items()):
+        with pytest.raises(ToolError) as refused:
+            await call(tool, **{**rest(world), argument: [old]})
         message = str(refused.value)
         assert f" {old} does not exist." in message, (tool, argument, message)
         assert not CURRENT_WORD.search(message), (tool, argument, message)

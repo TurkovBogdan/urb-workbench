@@ -31,7 +31,7 @@ pytestmark = pytest.mark.pure
 SNAPSHOT = Path(__file__).with_name("research_surface.json")
 
 # urb-research's thirty, in its order of registration: an agent that knew that server finds every
-# tool where it was.
+# tool where it was. ``move``, which urb-research did not have, stands next to ``delete``.
 URB_RESEARCH_TOOLS = [
     "group_create",
     "group_list",
@@ -60,6 +60,7 @@ URB_RESEARCH_TOOLS = [
     "body_set_section",
     "body_add",
     "delete",
+    "move",
     "skills_list",
     "skill_get",
     "interface_open",
@@ -92,6 +93,11 @@ _REFUSAL_CALLS = (
     ("research_get", {"research_code": f"RESEARCH_AREA@{_HASH}"}),
     ("group_get", {"group_code": f"TASK_GROUP@{_HASH}"}),
     ("note_get", {"note_code": f"TASK_NOTE@{_HASH}"}),
+    ("move", {"codes": [], "research_code": f"RESEARCH@{_HASH}"}),
+    ("move", {"codes": [f"RESEARCH_AREA@{_HASH}"] * 51, "research_code": f"RESEARCH@{_HASH}"}),
+    ("move", {"codes": [f"RESEARCH_SOURCE@{_HASH}"], "research_code": f"RESEARCH@{_HASH}"}),
+    ("move", {"codes": [_HASH], "research_code": f"RESEARCH@{_HASH}"}),
+    ("move", {"codes": [f"RESEARCH_AREA@{_HASH}"], "research_code": f"RESEARCH_AREA@{_HASH}"}),
     # A retired word of the web search: named nothing, answered as a code that does not exist.
     ("interface_open", {"code": f"SEARCH@{_HASH}"}),
     # And a research's own word from before it took ``RESEARCH_``.
@@ -142,7 +148,7 @@ async def test_the_surface_matches_the_snapshot():
     assert surface == json.loads(SNAPSHOT.read_text(encoding="utf-8"))
 
 
-async def test_the_tools_are_urb_research_s_thirty_in_its_order():
+async def test_the_tools_keep_urb_research_s_order_with_move_after_delete():
     async with Client(_server()) as client:
         names = [tool.name for tool in await client.list_tools()]
 
